@@ -177,48 +177,93 @@ export default function PlatformOwnerPage() {
   const selectedRoomDef = roomDefs.find(room => room.id === selectedRoom);
   const usersPageCount = Math.max(1, Math.ceil((usersTotal ?? 0) / usersPageSize));
 
-  return <main dir={ar ? "rtl" : "ltr"} lang={locale} style={styles.shell}>
-    <aside style={styles.sidebar}>
-      <Link href="/owner" style={styles.brand}><span style={styles.brandMark}>W</span><span><strong>WASLA</strong><small>OWNER OFFICE</small></span></Link>
-      <div style={styles.navLabel}>{ar ? "الإدارة العليا" : "EXECUTIVE"}</div>
-      <nav style={styles.nav}>{nav.map((item, index) => <a key={item.id} href={item.href} style={{ ...styles.navItem, ...(index === 0 ? styles.navActive : {}) }}><span style={styles.navIcon}>{item.icon}</span>{item.label}</a>)}</nav>
-      <div style={styles.sidebarBottom}>
+  return <main dir={ar ? "rtl" : "ltr"} lang={locale} style={styles.shell} className="owner-mobile-shell">
+    <style>{`
+      @media (max-width: 760px) {
+        .owner-mobile-shell { display:flex !important; flex-direction:column !important; width:100%; overflow-x:hidden; }
+        .owner-mobile-sidebar { width:100% !important; min-width:0 !important; min-height:0 !important; height:auto !important; padding:12px 12px 10px !important; }
+        .owner-mobile-brand { padding:2px 6px 12px !important; }
+        .owner-mobile-nav-label { display:none !important; }
+        .owner-mobile-nav { display:flex !important; flex-direction:row !important; gap:6px !important; overflow-x:auto !important; overflow-y:hidden !important; padding:0 0 7px !important; scrollbar-width:thin; -webkit-overflow-scrolling:touch; }
+        .owner-mobile-nav a { flex:0 0 auto; white-space:nowrap; padding:10px 11px !important; font-size:11px !important; }
+        .owner-mobile-sidebar-bottom { display:none !important; }
+        .owner-mobile-main { width:100%; min-width:0 !important; }
+        .owner-mobile-topbar { min-height:0 !important; padding:12px 14px !important; gap:10px !important; flex-wrap:nowrap !important; }
+        .owner-mobile-topbar > div:first-child { min-width:0; }
+        .owner-mobile-breadcrumb { font-size:8px !important; letter-spacing:1px !important; }
+        .owner-mobile-top-title { font-size:12px !important; }
+        .owner-mobile-top-profile { gap:7px !important; min-width:0; }
+        .owner-mobile-top-profile img,.owner-mobile-top-profile > div:first-child { width:34px !important; height:34px !important; flex:0 0 34px; }
+        .owner-mobile-profile-text { display:none !important; }
+        .owner-mobile-content { padding:22px 13px 20px !important; }
+        .owner-mobile-welcome { display:grid !important; grid-template-columns:minmax(0,1fr); gap:14px !important; margin-bottom:18px !important; }
+        .owner-mobile-welcome h1 { font-size:clamp(23px,7vw,30px) !important; line-height:1.25 !important; overflow-wrap:anywhere; }
+        .owner-mobile-welcome p { font-size:12px !important; line-height:1.8 !important; }
+        .owner-mobile-badge { width:100%; box-sizing:border-box; padding:11px 13px !important; }
+        .owner-mobile-metrics { grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:9px !important; }
+        .owner-mobile-metric { min-width:0; padding:13px 11px !important; gap:6px !important; }
+        .owner-mobile-metric strong { font-size:22px !important; overflow-wrap:anywhere; }
+        .owner-mobile-metric small { font-size:10px !important; }
+        .owner-mobile-metric-foot { font-size:9px !important; line-height:1.5; }
+        .owner-mobile-room-heading { display:block !important; }
+        .owner-mobile-room-heading h2 { font-size:19px !important; line-height:1.4; }
+        .owner-mobile-room-grid { grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:8px !important; }
+        .owner-mobile-room-card { min-width:0; min-height:118px !important; padding:11px !important; gap:6px !important; overflow-wrap:anywhere; }
+        .owner-mobile-panel { padding:16px 12px !important; border-radius:13px !important; }
+        .owner-mobile-panel h2 { font-size:18px !important; line-height:1.4; }
+        .owner-mobile-panel p { font-size:11px !important; line-height:1.8 !important; }
+        .owner-mobile-table { min-width:650px; }
+        .owner-mobile-lower-grid { grid-template-columns:minmax(0,1fr) !important; gap:10px !important; }
+        .owner-mobile-footer-panel { align-items:flex-start !important; }
+        .owner-mobile-permission-list span { max-width:100%; overflow-wrap:anywhere; }
+      }
+      @media (max-width: 380px) {
+        .owner-mobile-metrics,.owner-mobile-room-grid { grid-template-columns:minmax(0,1fr) !important; }
+        .owner-mobile-topbar { padding-inline:10px !important; }
+        .owner-mobile-content { padding-inline:10px !important; }
+      }
+    `}</style>
+    <aside style={styles.sidebar} className="owner-mobile-sidebar">
+      <Link href="/owner" style={styles.brand} className="owner-mobile-brand"><span style={styles.brandMark}>W</span><span><strong>WASLA</strong><small>OWNER OFFICE</small></span></Link>
+      <div style={styles.navLabel} className="owner-mobile-nav-label">{ar ? "الإدارة العليا" : "EXECUTIVE"}</div>
+      <nav style={styles.nav} className="owner-mobile-nav">{nav.map((item, index) => <a key={item.id} href={item.href} style={{ ...styles.navItem, ...(index === 0 ? styles.navActive : {}) }}><span style={styles.navIcon}>{item.icon}</span>{item.label}</a>)}</nav>
+      <div style={styles.sidebarBottom} className="owner-mobile-sidebar-bottom">
         <div style={styles.sideStatus}><span style={styles.onlineDot}/><span>{copy.verified}</span></div>
         <Link href="/account" style={styles.sideAccount}>{copy.account} ↗</Link>
       </div>
     </aside>
 
-    <div style={styles.main}>
-      <header style={styles.topbar}>
-        <div><div style={styles.breadcrumb}>WASLA <span>/</span> OWNER OFFICE</div><div style={styles.topTitle}>{copy.title}</div></div>
-        <div style={styles.topProfile}>
+    <div style={styles.main} className="owner-mobile-main">
+      <header style={styles.topbar} className="owner-mobile-topbar">
+        <div><div style={styles.breadcrumb} className="owner-mobile-breadcrumb">WASLA <span>/</span> OWNER OFFICE</div><div style={styles.topTitle} className="owner-mobile-top-title">{copy.title}</div></div>
+        <div style={styles.topProfile} className="owner-mobile-top-profile">
           {profile.image ? <img src={profile.image} alt={ownerName} style={styles.avatar}/> : <div style={styles.avatarFallback}>{initials}</div>}
-          <div style={styles.profileText}><strong>{ownerName}</strong><small>{copy.owner}</small></div>
+          <div style={styles.profileText} className="owner-mobile-profile-text"><strong>{ownerName}</strong><small>{copy.owner}</small></div>
           <Link href="/account" style={styles.profileAction} aria-label={copy.openAccount}>⚙</Link>
         </div>
       </header>
 
-      <section id="overview" style={styles.content}>
-        <div style={styles.welcomeRow}>
+      <section id="overview" style={styles.content} className="owner-mobile-content">
+        <div style={styles.welcomeRow} className="owner-mobile-welcome">
           <div><div style={styles.eyebrow}>{copy.welcome}</div><h1>{copy.title}</h1><p>{copy.description}</p></div>
-          <div style={styles.ownerBadge}><span style={styles.badgeCrown}>♛</span><span><strong>{copy.role}</strong><small>{copy.verified}</small></span></div>
+          <div style={styles.ownerBadge} className="owner-mobile-badge"><span style={styles.badgeCrown}>♛</span><span><strong>{copy.role}</strong><small>{copy.verified}</small></span></div>
         </div>
 
-        <div style={styles.metrics}>
-          <article style={styles.metric}><span style={styles.metricIcon}>♙</span><small>{copy.userCount}</small><strong>{overview ? overview.totals.users : (usersLoading ? "—" : (usersTotal ?? users.length))}</strong><span style={styles.metricFoot}>{ar ? "عدد الحسابات المسجلة فعلياً" : "Actual registered accounts"}</span></article>
+        <div style={styles.metrics} className="owner-mobile-metrics">
+          <article style={styles.metric} className="owner-mobile-metric"><span style={styles.metricIcon}>♙</span><small>{copy.userCount}</small><strong>{overview ? overview.totals.users : (usersLoading ? "—" : (usersTotal ?? users.length))}</strong><span style={styles.metricFoot} className="owner-mobile-metric-foot">{ar ? "عدد الحسابات المسجلة فعلياً" : "Actual registered accounts"}</span></article>
           <article style={styles.metric}><span style={styles.metricIcon}>▣</span><small>{copy.storeCount}</small><strong>{overview ? overview.totals.stores : "—"}</strong><span style={styles.metricFoot}>{ar ? "المتاجر المسجلة في المنصة" : "Stores registered on the platform"}</span></article>
           <article style={styles.metric}><span style={styles.metricIcon}>▦</span><small>{copy.businessCount}</small><strong>{overview ? overview.totals.accounts : "—"}</strong><span style={styles.metricFoot}>{ar ? "حسابات الأعمال المسجلة" : "Registered business accounts"}</span></article>
         </div>
 
         <section style={styles.roomSection}>
-          <div style={styles.roomHeading}><div><span style={styles.panelEyebrow}>PLATFORM DEPARTMENTS</span><h2>{ar ? "غرف إدارة المنصة" : "Platform management rooms"}</h2><p>{ar ? "كل قسم له غرفة مستقلة لعرض أرقامه ومتابعة أعماله." : "Each department has its own room for metrics and operational oversight."}</p></div><span style={styles.readOnly}>{ar ? "مركز المالك" : "OWNER CONTROL"}</span></div>
+          <div style={styles.roomHeading} className="owner-mobile-room-heading"><div><span style={styles.panelEyebrow}>PLATFORM DEPARTMENTS</span><h2>{ar ? "غرف إدارة المنصة" : "Platform management rooms"}</h2><p>{ar ? "كل قسم له غرفة مستقلة لعرض أرقامه ومتابعة أعماله." : "Each department has its own room for metrics and operational oversight."}</p></div><span style={styles.readOnly}>{ar ? "مركز المالك" : "OWNER CONTROL"}</span></div>
           {overviewError ? <p style={styles.notice}>{ar ? "تعذر تحميل الإحصاءات المباشرة." : "Could not load live platform metrics."}</p> : null}
-          <div style={styles.roomGrid}>{roomDefs.map(room => <button key={room.id} type="button" onClick={() => room.id === "member-catalog" ? router.push("/owner/member-products") : room.id === "ai" ? router.push("/owner/ai") : room.id === "ratings" ? router.push("/admin/reviews") : room.id === "complaints" ? router.push("/admin/order-disputes") : room.id === "orders" ? router.push("/owner/official-store/orders") : room.id === "subscriptions" ? router.push("/owner/subscriptions") : room.id === "trade" ? router.push("/trade") : room.id === "messages" ? router.push("/messages") : setSelectedRoom(room.id)} style={{ ...styles.roomCard, ...(selectedRoom === room.id ? styles.roomCardSelected : {}) }}>
+          <div style={styles.roomGrid} className="owner-mobile-room-grid">{roomDefs.map(room => <button className="owner-mobile-room-card" key={room.id} type="button" onClick={() => room.id === "member-catalog" ? router.push("/owner/member-products") : room.id === "ai" ? router.push("/owner/ai") : room.id === "ratings" ? router.push("/admin/reviews") : room.id === "complaints" ? router.push("/admin/order-disputes") : room.id === "orders" ? router.push("/owner/official-store/orders") : room.id === "subscriptions" ? router.push("/owner/subscriptions") : room.id === "trade" ? router.push("/trade") : room.id === "messages" ? router.push("/messages") : setSelectedRoom(room.id)} style={{ ...styles.roomCard, ...(selectedRoom === room.id ? styles.roomCardSelected : {}) }}>
             <span style={styles.roomIcon}>{room.icon}</span><strong>{ar ? room.ar : room.en}</strong><span style={styles.roomCount}>{room.available ? (room.count ?? "—") : (ar ? "قريباً" : "PLANNED")}</span><small>{room.available ? (room.id === "ai" ? (ar ? "افتح مساعد المالك الذكي" : "Open owner AI copilot") : (ar ? "بيانات من قاعدة البيانات" : "Live database records")) : (ar ? "بانتظار بناء وربط الوحدة" : "Module integration pending")}</small>
           </button>)}</div>
         </section>
 
-        <section style={styles.panel}>
+        <section style={styles.panel} className="owner-mobile-panel">
           <div style={styles.panelHead}><div><span style={styles.panelEyebrow}>ROOM / {selectedRoom.toUpperCase()}</span><h2>{selectedRoomDef ? (ar ? selectedRoomDef.ar : selectedRoomDef.en) : copy.overview}</h2></div><span style={styles.readOnly}>{selectedRoomDef?.available ? (ar ? "بيانات متاحة" : "DATA CONNECTED") : (ar ? "قيد التطوير" : "IN DEVELOPMENT")}</span></div>
           {selectedRoom === "stores" ? <><p>{ar ? "عدد المتاجر التابعة للتجار والشركات، وليس المتجر الرسمي المستقل لـ WASLA. افتح دليل المتاجر لمعاينة تجربة التصفح العامة كما يراها العميل." : "Member-owned stores only; this excludes the separate official WASLA Store. Open the public directory to preview the customer-facing shopping experience."}</p><div style={styles.roomStats}>{(overview?.storesByStatus || []).map(row => <div key={row.status}><small>{row.status}</small><strong>{row.total}</strong></div>)}</div><Link href="/store-directory" target="_blank" rel="noopener noreferrer" style={styles.actionLink}>{ar ? "معاينة المتاجر كزبون ↗" : "Preview stores as a customer ↗"}</Link></> :
           ["company","manufacturer","supplier","brand","trader"].includes(selectedRoom) ? <><p>{ar ? "ملخص الحسابات حسب حالة التسجيل. يمكنك فتح دليل الحسابات للبحث عن المستخدمين والجهات المسجلة بالاسم أو البريد الإلكتروني. الدليل للقراءة فقط حالياً." : "Account totals by registration status. Open the account directory to search registered users and organizations by name or email. The directory is currently read-only."}</p><div style={styles.roomStats}>{["active","pending_verification","suspended","deactivated"].map(status => <div key={status}><small>{status}</small><strong>{countTypeStatus(selectedRoom,status)}</strong></div>)}</div><Link href="#users" style={styles.actionLink}>{ar ? "فتح دليل الحسابات ←" : "Open account directory →"}</Link></> :
@@ -237,7 +282,7 @@ export default function PlatformOwnerPage() {
           <div style={styles.panelHead}><div><span style={styles.panelEyebrow}>01 / DIRECTORY</span><h2>{copy.directory}</h2><p>{copy.directoryNote}</p></div><span style={styles.readOnly}>{ar ? "قراءة فقط" : "READ ONLY"}</span></div>
           <input value={userSearch} onChange={event => { setUsersPage(1); setUserSearch(event.target.value); }} placeholder={copy.search} aria-label={copy.search} style={styles.search}/>
           {usersLoading ? <p style={styles.notice}>{copy.loadingUsers}</p> : usersError ? <p style={styles.notice}>{copy.failed}</p> : <div style={{ overflowX: "auto" }}>
-            <table style={styles.table}><thead><tr><th>{copy.name}</th><th>{copy.email}</th><th>{copy.status}</th><th>{copy.verifiedCol}</th><th>{copy.type}</th></tr></thead>
+            <table style={styles.table} className="owner-mobile-table"><thead><tr><th>{copy.name}</th><th>{copy.email}</th><th>{copy.status}</th><th>{copy.verifiedCol}</th><th>{copy.type}</th></tr></thead>
               <tbody>{users.map(user => <tr key={user.id}><td><strong>{user.name}</strong>{user.is_platform_owner ? <small style={styles.ownerTag}>{ar ? "مالك المنصة" : "PLATFORM OWNER"}</small> : null}</td><td>{user.email}</td><td><span style={styles.userStatus}>{user.status}</span></td><td>{user.email_verified ? copy.yes : copy.no}</td><td>{user.registration_type || "—"}</td></tr>)}</tbody>
             </table>
             {!users.length && <p style={styles.notice}>{copy.empty}</p>}
@@ -251,11 +296,11 @@ export default function PlatformOwnerPage() {
           </div>}
         </section>
 
-        <div style={styles.lowerGrid}>
-          <section id="security" style={styles.panel}><span style={styles.panelEyebrow}>02 / SECURITY</span><h2>{copy.securityTitle}</h2><p>{copy.securityNote}</p><div style={styles.securityLine}><span style={styles.onlineDot}/>{copy.verified}</div><div style={styles.permissionCount}>{access.permissions.length} <small>{copy.permissions}</small></div><Link href="/owner/audit" style={styles.actionLink}>{ar ? "فتح سجل التدقيق" : "Open audit log"} ↗</Link></section>
-          <section id="roles" style={styles.panel}><span style={styles.panelEyebrow}>03 / AUTHORIZATION</span><h2>{copy.roles}</h2><p>{ar ? "الصلاحيات الحالية المرتبطة بدور مالك المنصة." : "Current permissions attached to the platform owner role."}</p><div style={styles.permissionList}>{access.permissions.map(permission => <span key={permission}>{permission}</span>)}</div></section>
+        <div style={styles.lowerGrid} className="owner-mobile-lower-grid">
+          <section id="security" style={styles.panel} className="owner-mobile-panel"><span style={styles.panelEyebrow}>02 / SECURITY</span><h2>{copy.securityTitle}</h2><p>{copy.securityNote}</p><div style={styles.securityLine}><span style={styles.onlineDot}/>{copy.verified}</div><div style={styles.permissionCount}>{access.permissions.length} <small>{copy.permissions}</small></div><Link href="/owner/audit" style={styles.actionLink}>{ar ? "فتح سجل التدقيق" : "Open audit log"} ↗</Link></section>
+          <section id="roles" style={styles.panel} className="owner-mobile-panel"><span style={styles.panelEyebrow}>03 / AUTHORIZATION</span><h2>{copy.roles}</h2><p>{ar ? "الصلاحيات الحالية المرتبطة بدور مالك المنصة." : "Current permissions attached to the platform owner role."}</p><div style={styles.permissionList}>{access.permissions.map(permission => <span key={permission}>{permission}</span>)}</div></section>
         </div>
-        <section id="settings" style={styles.footerPanel}><div><strong>{copy.owner}</strong><small>{ownerEmail}</small></div><Link href="/account" style={styles.actionLink}>{copy.openAccount} ↗</Link></section>
+        <section id="settings" style={styles.footerPanel} className="owner-mobile-footer-panel"><div><strong>{copy.owner}</strong><small>{ownerEmail}</small></div><Link href="/account" style={styles.actionLink}>{copy.openAccount} ↗</Link></section>
         <footer style={styles.footer}>WASLA OWNER OFFICE <span>•</span> {ar ? "مساحة إدارية خاصة" : "PRIVATE EXECUTIVE SPACE"}</footer>
       </section>
     </div>
