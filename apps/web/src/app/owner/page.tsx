@@ -201,10 +201,10 @@ export default function PlatformOwnerPage() {
         .owner-mobile-welcome p { font-size:12px !important; line-height:1.8 !important; }
         .owner-mobile-badge { width:100%; box-sizing:border-box; padding:11px 13px !important; }
         .owner-mobile-metrics { grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:9px !important; }
-        .owner-mobile-metric { min-width:0; padding:13px 11px !important; gap:6px !important; }
-        .owner-mobile-metric strong { font-size:22px !important; overflow-wrap:anywhere; }
-        .owner-mobile-metric small { font-size:10px !important; }
-        .owner-mobile-metric-foot { font-size:9px !important; line-height:1.5; }
+        .owner-mobile-metrics > article { min-width:0; padding:13px 11px !important; gap:6px !important; }
+        .owner-mobile-metrics > article strong { font-size:22px !important; overflow-wrap:anywhere; }
+        .owner-mobile-metrics > article small { font-size:10px !important; }
+        .owner-mobile-metrics > article > span:last-child { font-size:9px !important; line-height:1.5; }
         .owner-mobile-room-heading { display:block !important; }
         .owner-mobile-room-heading h2 { font-size:19px !important; line-height:1.4; }
         .owner-mobile-room-grid { grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:8px !important; }
@@ -278,7 +278,7 @@ export default function PlatformOwnerPage() {
           {overview?.notes?.stores && selectedRoom === "stores" ? <small style={styles.roomFootnote}>{ar ? overview.notes.stores : overview.notes.stores}</small> : null}
         </section>
 
-        <section id="users" style={styles.panel}>
+        <section id="users" style={styles.panel} className="owner-mobile-panel">
           <div style={styles.panelHead}><div><span style={styles.panelEyebrow}>01 / DIRECTORY</span><h2>{copy.directory}</h2><p>{copy.directoryNote}</p></div><span style={styles.readOnly}>{ar ? "قراءة فقط" : "READ ONLY"}</span></div>
           <input value={userSearch} onChange={event => { setUsersPage(1); setUserSearch(event.target.value); }} placeholder={copy.search} aria-label={copy.search} style={styles.search}/>
           {usersLoading ? <p style={styles.notice}>{copy.loadingUsers}</p> : usersError ? <p style={styles.notice}>{copy.failed}</p> : <div style={{ overflowX: "auto" }}>
@@ -298,7 +298,7 @@ export default function PlatformOwnerPage() {
 
         <div style={styles.lowerGrid} className="owner-mobile-lower-grid">
           <section id="security" style={styles.panel} className="owner-mobile-panel"><span style={styles.panelEyebrow}>02 / SECURITY</span><h2>{copy.securityTitle}</h2><p>{copy.securityNote}</p><div style={styles.securityLine}><span style={styles.onlineDot}/>{copy.verified}</div><div style={styles.permissionCount}>{access.permissions.length} <small>{copy.permissions}</small></div><Link href="/owner/audit" style={styles.actionLink}>{ar ? "فتح سجل التدقيق" : "Open audit log"} ↗</Link></section>
-          <section id="roles" style={styles.panel} className="owner-mobile-panel"><span style={styles.panelEyebrow}>03 / AUTHORIZATION</span><h2>{copy.roles}</h2><p>{ar ? "الصلاحيات الحالية المرتبطة بدور مالك المنصة." : "Current permissions attached to the platform owner role."}</p><div style={styles.permissionList}>{access.permissions.map(permission => <span key={permission}>{permission}</span>)}</div></section>
+          <section id="roles" style={styles.panel} className="owner-mobile-panel"><span style={styles.panelEyebrow}>03 / AUTHORIZATION</span><h2>{copy.roles}</h2><p>{ar ? "الصلاحيات الحالية المرتبطة بدور مالك المنصة." : "Current permissions attached to the platform owner role."}</p><div style={styles.permissionList} className="owner-mobile-permission-list">{access.permissions.map(permission => <span key={permission}>{permission}</span>)}</div></section>
         </div>
         <section id="settings" style={styles.footerPanel} className="owner-mobile-footer-panel"><div><strong>{copy.owner}</strong><small>{ownerEmail}</small></div><Link href="/account" style={styles.actionLink}>{copy.openAccount} ↗</Link></section>
         <footer style={styles.footer}>WASLA OWNER OFFICE <span>•</span> {ar ? "مساحة إدارية خاصة" : "PRIVATE EXECUTIVE SPACE"}</footer>
