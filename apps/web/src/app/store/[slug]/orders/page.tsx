@@ -15,6 +15,17 @@ type OrderLine = {
   quantity: number;
   availabilityAtRequest: number;
 };
+type FulfilmentSnapshot = {
+  method: "delivery" | "pickup";
+  serviceArea: string | null;
+  deliveryAddress: string | null;
+  deliveryFee: string | null;
+  feeCurrency: string;
+  feeRequiresConfirmation: boolean;
+  preparationDays: number;
+  deliveryNoteAr: string | null;
+  deliveryNoteEn: string | null;
+};
 type OrderEvent = { id: string; eventType: string; fromStatus: string | null; toStatus: string | null; source: string; reasonCode: string | null; createdAt: string };
 type StoreOrder = {
   id: string;
@@ -24,6 +35,7 @@ type StoreOrder = {
   currency: string;
   items: OrderLine[];
   subtotal: string;
+  fulfilmentSnapshot: FulfilmentSnapshot | null;
   returnPolicySnapshot: Record<string, unknown> | null;
   returnPolicyVersion: number | null;
   buyerNote: string | null;
@@ -345,6 +357,20 @@ export default function MemberStoreOrdersPage() {
               </div>)}
             </div>
             <p className="mt-3 font-bold">{copy.subtotal}: {order.subtotal} {order.currency}</p>
+            {order.fulfilmentSnapshot && <section className="mt-4 rounded-xl border border-[#e5dfd1] bg-[#faf8f3] p-4 text-sm">
+              <strong>{ar ? "تفاصيل التوصيل أو الاستلام وقت الطلب" : "Delivery or pickup details at request time"}</strong>
+              <p className="mt-2 text-slate-700">{ar ? "الطريقة: " : "Method: "}{order.fulfilmentSnapshot.method === "delivery" ? (ar ? "توصيل" : "Delivery") : (ar ? "استلام من المتجر" : "Store pickup")}</p>
+              {order.fulfilmentSnapshot.method === "delivery" && <>
+                {order.fulfilmentSnapshot.serviceArea && <p className="mt-1 text-slate-700">{ar ? "المنطقة: " : "Area: "}{order.fulfilmentSnapshot.serviceArea}</p>}
+                {order.fulfilmentSnapshot.deliveryAddress && <p className="mt-1 whitespace-pre-wrap break-words text-slate-700">{ar ? "عنوان التوصيل: " : "Delivery address: "}{order.fulfilmentSnapshot.deliveryAddress}</p>}
+                <p className="mt-1 text-slate-700">{order.fulfilmentSnapshot.feeRequiresConfirmation
+                  ? (ar ? "رسوم التوصيل: بانتظار تأكيد المتجر" : "Delivery fee: awaiting merchant confirmation")
+                  : (ar ? "رسوم التوصيل المعلنة: " : "Listed delivery fee: ")}{!order.fulfilmentSnapshot.feeRequiresConfirmation && order.fulfilmentSnapshot.deliveryFee !== null ? (order.fulfilmentSnapshot.deliveryFee + " " + order.fulfilmentSnapshot.feeCurrency) : ""}</p>
+              </>}
+              <p className="mt-1 text-slate-700">{ar ? "مدة التجهيز التقديرية: " : "Estimated preparation: "}{order.fulfilmentSnapshot.preparationDays} {ar ? "يوم" : "day(s)"}</p>
+              {(ar ? order.fulfilmentSnapshot.deliveryNoteAr : order.fulfilmentSnapshot.deliveryNoteEn) && <p className="mt-2 whitespace-pre-wrap text-slate-600">{ar ? order.fulfilmentSnapshot.deliveryNoteAr : order.fulfilmentSnapshot.deliveryNoteEn}</p>}
+              <p className="mt-2 text-xs text-slate-500">{ar ? "هذه تفاصيل التوصيل المسجلة عند إرسال الطلب، وليست تأكيداً للشحن أو الدفع." : "These are the fulfilment details recorded when the request was submitted; they do not confirm shipment or payment."}</p>
+            </section>}
             <section className="mt-4 rounded-xl border border-[#e5dfd1] bg-[#faf8f3] p-4 text-sm">
               <strong>{ar ? "سياسة الإرجاع وقت الطلب" : "Return policy at order time"}{order.returnPolicyVersion ? ` · v${order.returnPolicyVersion}` : ""}</strong>
               {order.returnPolicySnapshot?.status === "not_provided" || !order.returnPolicySnapshot
