@@ -26,6 +26,7 @@ export default function BusinessHub({ rtl }: Props) {
   const [productPrice, setProductPrice] = useState("");
   const [productCurrency, setProductCurrency] = useState("USD");
   const [productStock, setProductStock] = useState("1");
+  const [productStatus, setProductStatus] = useState<"active" | "draft">("active");
   const ar = rtl;
   const label = (a: string, b: string) => ar ? a : b;
   const load = async () => {
@@ -73,9 +74,11 @@ export default function BusinessHub({ rtl }: Props) {
     }
     setBusy(true); setMessage("");
     try {
-      const item = await createStoreProduct(storeSlug, { title: productTitle.trim(), description: productDescription.trim(), price: productPrice.trim(), currency: productCurrency.toUpperCase(), stockQuantity: stock, status: "draft" });
-      setProducts(v => [item, ...v]); setProductTitle(""); setProductDescription(""); setProductPrice("");
-      setMessage(label("تم حفظ المنتج كمسودة. راجعه ثم فعّله عند الجاهزية.", "Product saved as a draft. Review it before activating."));
+      const item = await createStoreProduct(storeSlug, { title: productTitle.trim(), description: productDescription.trim(), price: productPrice.trim(), currency: productCurrency.toUpperCase(), stockQuantity: stock, status: productStatus });
+      setProducts(v => [item, ...v]); setProductTitle(""); setProductDescription(""); setProductPrice(""); setProductStatus("active");
+      setMessage(productStatus === "active"
+        ? label("تم نشر المنتج مباشرة دون مراجعة مسبقة. ظهوره للعامة مشروط بتوثيق النشاط وتفعيل المتجر.", "Product published without owner pre-approval. Public visibility still requires a verified business and an active store.")
+        : label("تم حفظ المنتج كمسودة خاصة. يمكنك نشره لاحقاً.", "Product saved as a private draft. You can publish it later."));
     } catch { setMessage(label("تعذر حفظ المنتج. تأكد من صلاحيات المتجر.", "Could not save product. Check store permissions.")); }
     finally { setBusy(false); }
   };
@@ -109,7 +112,7 @@ export default function BusinessHub({ rtl }: Props) {
   };
   const types: BusinessAccountType[] = ["company", "supplier", "manufacturer", "trader", "brand"];
   const typeName = (v: BusinessAccountType) => ({ company: label("شركة", "Company"), supplier: label("مورد", "Supplier"), manufacturer: label("مصنع", "Manufacturer"), trader: label("تاجر", "Trader"), brand: label("علامة", "Brand") })[v];
-  const statusName = (v: StoreProductStatus) => ({ draft: label("مسودة", "Draft"), active: label("نشط", "Active"), archived: label("مؤرشف", "Archived") })[v];
+  const statusName = (v: StoreProductStatus) => ({ draft: label("مسودة", "Draft"), active: label("منشور", "Published"), archived: label("مؤرشف", "Archived") })[v];
   return <View style={s.panel}>
     <Text style={[s.heading, rtl && s.right]}>{label("حساباتي التجارية ومتاجري", "My business accounts & stores")}</Text>
     <Pressable style={s.outline} onPress={() => void load()} disabled={busy}>{busy ? <ActivityIndicator /> : <Text style={s.dark}>{label("تحميل حساباتي", "Load my accounts")}</Text>}</Pressable>
@@ -135,7 +138,11 @@ export default function BusinessHub({ rtl }: Props) {
       <TextInput value={productCurrency} onChangeText={setProductCurrency} autoCapitalize="characters" maxLength={3} placeholder="USD" style={[s.input, s.short]} />
       <TextInput value={productStock} onChangeText={setProductStock} keyboardType="number-pad" placeholder={label("الكمية", "Stock")} style={[s.input, s.short]} />
     </View>
-    <Pressable style={s.primary} onPress={() => void addProduct()} disabled={busy || !storeSlug}><Text style={s.white}>{label("حفظ المنتج كمسودة", "Save product as draft")}</Text></Pressable>
+    <View style={s.types}>
+      <Pressable onPress={() => setProductStatus("active")} style={[s.chip, productStatus === "active" && s.selected]}><Text style={[s.chipText, productStatus === "active" && s.selectedText]}>{label("نشر مباشرة", "Publish now")}</Text></Pressable>
+      <Pressable onPress={() => setProductStatus("draft")} style={[s.chip, productStatus === "draft" && s.selected]}><Text style={[s.chipText, productStatus === "draft" && s.selectedText]}>{label("حفظ كمسودة", "Save as draft")}</Text></Pressable>
+    </View>
+    <Pressable style={s.primary} onPress={() => void addProduct()} disabled={busy || !storeSlug}><Text style={s.white}>{productStatus === "active" ? label("نشر المنتج", "Publish product") : label("حفظ كمسودة", "Save as draft")}</Text></Pressable>
     {products.map(p => <View key={p.id} style={s.item}><Text style={s.dark}>{p.title}</Text><Text style={s.note}>{p.price} {p.currency} · {label("الكمية", "Stock")}: {p.stockQuantity} · {statusName(p.status)}</Text><Pressable onPress={() => void changeStatus(p)} disabled={busy || p.status === "archived"}><Text style={s.action}>{p.status === "active" ? label("إيقاف المنتج", "Move to draft") : label("تفعيل المنتج", "Activate product")}</Text></Pressable></View>)}
     {!!message && <Text style={s.note}>{message}</Text>}
   </View>;
