@@ -16,9 +16,9 @@ type Product = {
   price: string; currency: string; stockQuantity: number;
   imageUrl?: string | null; status: "draft" | "active" | "archived";
 };
-type ProductDraft = { title: string; description: string; sku: string; price: string; currency: string; stockQuantity: string; imageUrl: string };
+type ProductDraft = { title: string; description: string; sku: string; price: string; currency: string; stockQuantity: string; imageUrl: string; status: "active" | "draft" };
 
-const emptyDraft: ProductDraft = { title: "", description: "", sku: "", price: "", currency: "USD", stockQuantity: "0", imageUrl: "" };
+const emptyDraft: ProductDraft = { title: "", description: "", sku: "", price: "", currency: "USD", stockQuantity: "0", imageUrl: "", status: "active" };
 
 export default function PrivateStorePreviewPage() {
   const params = useParams<{ slug: string }>();
@@ -81,18 +81,24 @@ export default function PrivateStorePreviewPage() {
           currency: draft.currency,
           stockQuantity: Number(draft.stockQuantity),
           imageUrl: draft.imageUrl.trim() || null,
-          status: "draft",
+          status: draft.status,
         }),
       });
       const data = await response.json();
       if (!response.ok || data.success !== true) {
-        throw new Error(data.code === "PRODUCT_REVIEW_REQUIRED"
-          ? (ar ? "لا يمكن نشر المنتج مباشرة؛ احفظه كمسودة للمراجعة." : "Products must be saved as drafts for review.")
-          : (ar ? "تعذر حفظ المنتج. تحقق من البيانات وصلاحيات الإضافة." : "Could not save product. Check the fields and your create permission."));
+        throw new Error(ar ? "تعذر حفظ المنتج. تحقق من البيانات وصلاحيات الإضافة." : "Could not save product. Check the fields and your create permission.");
       }
+      const published = data.product?.status === "active";
+      const publiclyVisible = published && store?.status === "active" && store.account_status === "active" && store.verification_status === "verified";
       setDraft(emptyDraft);
       await loadPreview();
-      setSaveMessage(ar ? "تم حفظ المنتج كمسودة خاصة. لم يُنشر للعامة." : "Product saved as a private draft. It has not been published.");
+      setSaveMessage(ar
+        ? (published
+          ? (publiclyVisible ? "تم نشر المنتج وأصبح متاحاً للزوار." : "تم نشر المنتج دون مراجعة مسبقة. سيظهر للزوار بعد تفعيل المتجر وتوثيق حساب النشاط.")
+          : "تم حفظ المنتج كمسودة خاصة، ويمكنك نشره لاحقاً.")
+        : (published
+          ? (publiclyVisible ? "Product published and visible to shoppers." : "Product published without owner pre-approval. It will appear publicly once the store is active and the business is verified.")
+          : "Product saved as a private draft. You can publish it later."));
     } catch (error) {
       setSaveMessage(error instanceof Error ? error.message : (ar ? "حدث خطأ غير متوقع." : "An unexpected error occurred."));
     } finally {
@@ -102,7 +108,7 @@ export default function PrivateStorePreviewPage() {
 
   const statusLabel = (status: string) => {
     if (!ar) return status;
-    const labels: Record<string, string> = { draft: "مسودة", active: "نشط", archived: "مؤرشف" };
+    const labels: Record<string, string> = { draft: "مسودة", active: "منشور", archived: "مؤرشف" };
     return labels[status] || status;
   };
   const fieldClass = "w-full rounded-xl border border-[#dedbd3] bg-white px-3 py-3 text-sm text-[#17263d] outline-none focus:border-[#b99552]";
@@ -121,7 +127,7 @@ export default function PrivateStorePreviewPage() {
         </div>
         <div className="business-alert" role="note" style={{ marginBottom: 20 }}>
           <strong>{ar ? "معاينة خاصة فقط" : "PRIVATE PREVIEW ONLY"}</strong>
-          <p>{ar ? "لن يؤدي فتح هذه الصفحة إلى توثيق النشاط أو نشر المتجر. المنتجات الجديدة تُحفظ كمسودات وتحتاج مراجعة قبل النشر." : "Opening this page does not verify the business or publish the store. New products are saved as drafts and require review before publication."}</p>
+          <p>{ar ? "يمكنك نشر منتجاتك مباشرة دون موافقة مسبقة من مالك المنصة. ظهور المتجر والمنتجات للعامة يتطلب تفعيل المتجر وتوثيق حساب النشاط." : "You can publish products directly without prior platform-owner approval. Public visibility still requires an active store and a verified business account."}</p>
         </div>
         {loading ? <div className="business-loading">{ar ? "جارٍ تحميل المعاينة..." : "Loading preview..."}</div> : error ? (
           <div className="business-alert business-alert-error" role="alert">{error}</div>
@@ -141,9 +147,9 @@ export default function PrivateStorePreviewPage() {
 
             <section className="mt-8 rounded-2xl border border-[#e9e6df] bg-white p-5 md:p-6">
               <div className="mb-5">
-                <span className="business-section-label">DRAFT PRODUCT BUILDER</span>
+                <span className="business-section-label">PRODUCT PUBLISHING</span>
                 <h2 className="mt-1 text-xl font-bold text-[#17263d]">{ar ? "إضافة منتج جديد" : "Add a new product"}</h2>
-                <p className="mt-2 text-sm leading-6 text-slate-500">{ar ? "يُحفظ المنتج كمسودة خاصة فقط. لا يتم تفعيله أو عرضه للمتسوقين تلقائياً." : "The product is saved as a private draft only. It is not activated or shown to shoppers automatically."}</p>
+                <p className="mt-2 text-sm leading-6 text-slate-500">{ar ? "اختر نشر المنتج مباشرة أو حفظه كمسودة. لا توجد مراجعة مسبقة من المالك؛ الظهور العام مشروط بتوثيق النشاط وتفعيل المتجر." : "Publish the product immediately or save it as a draft. No owner pre-approval is required; public visibility depends on business verification and an active store."}</p>
               </div>
               <form onSubmit={createDraftProduct} className="grid gap-4 md:grid-cols-2">
                 <label className="grid gap-2 text-sm font-semibold text-[#34445a] md:col-span-2">
@@ -169,6 +175,13 @@ export default function PrivateStorePreviewPage() {
                   <input className={fieldClass} required type="number" min="0" max="9007199254740991" step="1" value={draft.stockQuantity} onChange={e => updateDraft("stockQuantity", e.target.value)} />
                 </label>
                 <label className="grid gap-2 text-sm font-semibold text-[#34445a]">
+                  {ar ? "حالة المنتج" : "Product status"}
+                  <select className={fieldClass} value={draft.status} onChange={e => updateDraft("status", e.target.value as ProductDraft["status"])}>
+                    <option value="active">{ar ? "نشر مباشرة" : "Publish now"}</option>
+                    <option value="draft">{ar ? "حفظ كمسودة" : "Save as draft"}</option>
+                  </select>
+                </label>
+                <label className="grid gap-2 text-sm font-semibold text-[#34445a]">
                   {ar ? "رمز المنتج (اختياري)" : "SKU (optional)"}
                   <input className={fieldClass} maxLength={80} value={draft.sku} onChange={e => updateDraft("sku", e.target.value)} />
                 </label>
@@ -178,7 +191,7 @@ export default function PrivateStorePreviewPage() {
                 </label>
                 <div className="flex flex-wrap items-center gap-3 md:col-span-2">
                   <button type="submit" disabled={saving} className="rounded-xl bg-[#17263d] px-6 py-3 text-sm font-bold text-white disabled:opacity-60">
-                    {saving ? (ar ? "جارٍ الحفظ..." : "Saving...") : (ar ? "حفظ كمسودة" : "Save as draft")}
+                    {saving ? (ar ? "جارٍ الحفظ..." : "Saving...") : (draft.status === "active" ? (ar ? "نشر المنتج" : "Publish product") : (ar ? "حفظ كمسودة" : "Save as draft"))}
                   </button>
                   {saveMessage && <p role="status" className="text-sm font-medium text-[#536477]">{saveMessage}</p>}
                 </div>
@@ -190,7 +203,7 @@ export default function PrivateStorePreviewPage() {
               <span className="business-count">{products.length}</span>
             </div>
             {products.length === 0 ? (
-              <div className="business-empty"><h2>{ar ? "لا توجد منتجات مضافة بعد" : "No products have been added yet"}</h2><p>{ar ? "يمكنك إضافة أول منتج من النموذج أعلاه، وسيبقى مسودة حتى المراجعة." : "Add your first product using the form above. It will remain a draft until reviewed."}</p></div>
+              <div className="business-empty"><h2>{ar ? "لا توجد منتجات مضافة بعد" : "No products have been added yet"}</h2><p>{ar ? "أضف منتجك الأول وانشره مباشرة أو احفظه كمسودة." : "Add your first product and publish it immediately or save it as a draft."}</p></div>
             ) : (
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {products.map(product => (
