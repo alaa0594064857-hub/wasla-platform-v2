@@ -1,3 +1,39 @@
+# WASLA V2 — Verified operational checkpoint (2026-11-29)
+
+This dated checkpoint records the latest read-only production and repository evidence available on 2026-11-29. It supersedes older deployment and infrastructure observations below where dates conflict. It is **not** a commercial launch certification.
+
+## Current verified state
+
+- Repository `main` is at `73366258b493f7fa28084d9f515153d8fa730ba3`. WASLA CI run `46257597986` completed successfully on this exact commit, including the API/web builds, TypeScript checks, migrations in CI, mobile typecheck and Expo config validation.
+- The active Render API and web services are both reported `live`, but both are on the Free plan in Ohio. Render Free services can spin down after inactivity; a cold wake can take about a minute. Therefore `live` does not mean always-on production availability.
+- A second legacy API service named `wasla-api` still exists on Free with auto-deploy disabled and no retained logs/events in the sampled seven-day window. It has not been deleted; verify no client, environment variable, webhook or old link depends on it before cleanup.
+- Render PostgreSQL `wasla-db` is `available` and `not_suspended`, on legacy Basic 256 MB with a 1 GB disk. Its current `ipAllowList` is empty. The external read-only SQL connector is blocked by this list; that does not prove internal API connectivity is blocked or that the whole network posture is secure. The database Free-plan expiry/deletion date previously shown is 2026-12-04; confirm the current Recovery/plan page and choose an owner-approved retention plan before that date.
+- Render logs show the 15-minute AI scheduler is active. Recent successful runs repeatedly report `seeded: 0` and `processed: 0`; some attempts also time out while waking/calling the Free API, then retry. This is not proof of a broken queue, but no actual specialist task execution has been verified. The queue, owner assignment, provider cooldown and task history remain unverified because production SQL inspection is blocked.
+- Cloudflare has a separate `wasla-web-preview` Worker. Read-only API evidence shows version 6 deployed at 100% on 2026-11-28, with the account `workers.dev` subdomain and this script's subdomain/preview URLs enabled. It is separate from the Render production web service; no production route or `wasla.trade` attachment was configured or changed during this review. Browser-level authentication, API proxy and owner-chat acceptance checks remain open.
+- The `wasla.trade` DNS zone is active and its root A / `www` CNAME point to the current Render web service. Resend-related DKIM, return-path CNAME and DMARC records are present. This does not prove Resend's domain status is `verified`, the production sender is configured, or a real external mailbox received a message.
+- Cloudflare R2 bucket listing returns error 10042 asking to enable R2 in the Dashboard. No bucket, token or paid storage resource was created. Current profile media can fall back to database data URLs; durable object storage is not verified.
+- The repository has no dedicated public `/privacy`, `/terms` or `/legal` App Router page at the reviewed paths. Do not invent legal entity, jurisdiction, address, tax, refund, retention or privacy claims. Owner-confirmed facts and jurisdiction-specific review are required before publishing legal terms.
+- Sampled API/web request-log queries returned no records, and sampled API application logs did not show a current 5xx event. Empty request-log results are not proof that every user journey works. Hosted authenticated two-account testing remains necessary.
+- The weekly on-demand AI activity summary is already present on current `main`; stale PR #136 was closed as superseded because its branch conflicted with current `main`.
+
+## Open acceptance work
+
+1. **#231 — AI scheduler:** verify queue counts by status, owner role/seed keys, provider cooldown/last success, task history and owner-review actions. Do not create duplicate tasks, run production work manually, publish products or consume paid provider usage without authorization.
+2. **#199 — PostgreSQL recovery/network:** verify the actual plan/recovery window, backup/snapshot evidence, isolated restore drill, external access review, disk/capacity and a tested runbook. Do not change the allowlist, plan or database without owner approval.
+3. **#198 — Production email:** verify Resend's domain status, intended sender configuration, external delivery, reset/resend/expiry flows. DNS records alone are insufficient.
+4. **#200 — Media storage:** enable R2 in the Cloudflare Dashboard only after owner approval; then provision a least-privilege bucket/token and verify uploads, access controls, cleanup and migration behavior.
+5. **#197 — Member-store journey:** complete a real two-account flow with a genuinely verified business, public store and published in-stock product. Product publication should not require owner pre-approval; business verification remains a separate public-visibility gate.
+6. **#196 — Sponsored subscriptions:** implementation and billing activation remain separate. No checkout, pledge-based entitlement, payment integration or payout should be enabled without explicit owner approval and verified legal/billing details.
+
+## Owner decisions / blockers
+
+- Render Free availability and the PostgreSQL expiry are material launch risks. Any plan upgrade or billing change requires the owner's explicit decision.
+- The legacy API may be redundant, but deletion is deferred until dependencies are confirmed.
+- R2 activation, production email verification, public legal disclosures, real business verification, provider usage and restore testing require owner access, evidence or approval.
+- No production data, account, DNS, secret, billing plan, paid provider, or database setting was changed for this checkpoint.
+
+---
+
 # WASLA V2 — Master Plan Implementation Status
 
 Last reviewed: 2026-11-10
