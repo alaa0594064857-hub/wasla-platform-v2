@@ -31,19 +31,16 @@ Official references:
 - https://www.paddle.com/help/manage/get-paid/how-do-i-set-up-my-payout-settings
 - https://developer.paddle.com/concepts/sell/supported-countries-locales/
 
-### Candidate B: Lemon Squeezy — secondary candidate for qualifying digital/SaaS subscriptions
+### Candidate B: Lemon Squeezy — do not select for a new WASLA account
 
-Its official bank-payout country list includes Türkiye and Belgium. It supports recurring subscription products and bank payouts, subject to merchant approval, identity checks, account eligibility, and its product policies.
+Lemon Squeezy's official documentation now states that it is no longer accepting new sign-ups and will stop processing transactions on **March 31, 2027**. Existing stores may continue until that date, but this makes it unsuitable as a new provider application for WASLA.
 
-Important limitations:
-- It is designed for digital products/software and acts as merchant of record; it is not a general marketplace payout system.
-- Its payout schedule, minimum payout threshold, holding period, conversion, and fees must be reviewed in the merchant dashboard before selection.
-- The country list alone does not guarantee that a specific IBAN, account holder, or business profile will pass verification.
+Its historical bank-payout country list included Türkiye and its product supported recurring subscriptions, but that historical availability must not be mistaken for current new-merchant eligibility. Do not design a new integration around Lemon Squeezy.
 
 Official references:
+- https://docs.lemonsqueezy.com/migration
 - https://docs.lemonsqueezy.com/help/getting-started/supported-countries
 - https://docs.lemonsqueezy.com/help/getting-started/getting-paid
-- https://www.lemonsqueezy.com/pricing
 
 ### Stripe
 
