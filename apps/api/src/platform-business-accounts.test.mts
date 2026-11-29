@@ -220,7 +220,7 @@ describe("platform business account review queue", () => {
     });
 
     expect(response.status).toBe(409);
-    expect(await response.json()).toMatchObject({ success: false, error: "The account has no active owner" });
+    expect(await response.json()).toMatchObject({ success: false, error: "The account has no active owner; resolve ownership before review" });
     expect(clientQuery.mock.calls.some(call => String(call[0]).includes("UPDATE accounts"))).toBe(false);
     expect(clientQuery.mock.calls.some(call => String(call[0]).includes("INSERT INTO audit_logs"))).toBe(false);
     expect(release).toHaveBeenCalledOnce();
