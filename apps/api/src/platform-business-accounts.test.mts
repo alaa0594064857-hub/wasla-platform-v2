@@ -3,8 +3,10 @@ import type { Server } from "node:http";
 import { createWaslaServer } from "./server.js";
 import { authorizePlatformPermission } from "./platform-security.mjs";
 import { getDatabasePool } from "./database.js";
+import { auth } from "./auth.mjs";
 
 vi.mock("./platform-security.mjs", () => ({ authorizePlatformPermission: vi.fn() }));
+vi.mock("./auth.mjs", () => ({ auth: { api: { getSession: vi.fn() } } }));
 vi.mock("./database.js", async importOriginal => {
   const actual = await importOriginal<typeof import("./database.js")>();
   return { ...actual, getDatabasePool: vi.fn() };
@@ -13,6 +15,10 @@ vi.mock("./database.js", async importOriginal => {
 let server: Server | undefined;
 const query = vi.fn();
 const connect = vi.fn();
+const clientQuery = vi.fn();
+const release = vi.fn();
+const ownerId = "11111111-1111-4111-8111-111111111111";
+const accountId = "22222222-2222-4222-8222-222222222222";
 
 async function startServer() {
   server = createWaslaServer();
@@ -25,14 +31,35 @@ async function startServer() {
   return `http://127.0.0.1:${address.port}`;
 }
 
+function prepareReviewTransaction(ownerCount = 1) {
+  clientQuery.mockReset();
+  clientQuery
+    .mockResolvedValueOnce({ rows: [] }) // BEGIN
+    .mockResolvedValueOnce({ rows: [{
+      id: accountId,
+      status: "pending_verification",
+      account_type: "company",
+      verification_status: "unverified",
+      owner_count: ownerCount,
+    }] })
+    .mockResolvedValueOnce({ rowCount: 1, rows: [{ account_id: accountId }] })
+    .mockResolvedValueOnce({ rowCount: 1, rows: [] })
+    .mockResolvedValueOnce({ rowCount: 1, rows: [] })
+    .mockResolvedValueOnce({ rows: [] }); // COMMIT
+  connect.mockResolvedValue({ query: clientQuery, release });
+}
+
 beforeEach(() => {
   vi.mocked(authorizePlatformPermission).mockResolvedValue({
-    userId: "11111111-1111-4111-8111-111111111111",
+    userId: ownerId,
     roleNames: ["platform_owner"],
     permissions: ["platform.manage"],
   });
+  vi.mocked(auth.api.getSession).mockResolvedValue({ user: { id: ownerId } } as never);
   query.mockReset();
   connect.mockReset();
+  release.mockReset();
+  clientQuery.mockReset();
   vi.mocked(getDatabasePool).mockReturnValue({ query, connect } as never);
 });
 
@@ -62,7 +89,7 @@ describe("platform business account review queue", () => {
 
   it("requires the platform owner role even when the caller has platform.manage", async () => {
     vi.mocked(authorizePlatformPermission).mockResolvedValueOnce({
-      userId: "11111111-1111-4111-8111-111111111111",
+      userId: ownerId,
       roleNames: ["platform_admin"],
       permissions: ["platform.manage"],
     });
@@ -82,7 +109,7 @@ describe("platform business account review queue", () => {
     query.mockResolvedValueOnce({
       rowCount: 1,
       rows: [{
-        id: "22222222-2222-4222-8222-222222222222",
+        id: accountId,
         account_type: "company",
         status: "pending_verification",
         description: "Test business profile",
@@ -98,7 +125,7 @@ describe("platform business account review queue", () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({
       success: true,
-      accounts: [{ id: "22222222-2222-4222-8222-222222222222" }],
+      accounts: [{ id: accountId }],
     });
     const sql = String(query.mock.calls[0][0]);
     expect(sql).toContain("bp.description");
@@ -116,5 +143,86 @@ describe("platform business account review queue", () => {
     expect(response.status).toBe(405);
     expect(await response.json()).toMatchObject({ success: false, error: "Method not allowed" });
     expect(query).not.toHaveBeenCalled();
+  });
+
+  it("requires an explicit evidence-review confirmation and a meaningful audit note", async () => {
+    const base = await startServer();
+    const response = await fetch(`${base}/api/platform/business-accounts`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ accountId, decision: "approve", reviewNote: "Reviewed documents" }),
+    });
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ success: false });
+    expect(connect).not.toHaveBeenCalled();
+  });
+
+  it("atomically verifies and activates an eligible account and records the owner decision", async () => {
+    prepareReviewTransaction();
+    const base = await startServer();
+    const response = await fetch(`${base}/api/platform/business-accounts`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        accountId,
+        decision: "approve",
+        reviewNote: "Verified registration and business identity against the submitted evidence.",
+        confirmReviewed: true,
+      }),
+    });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      success: true,
+      accountId,
+      status: "active",
+      verificationStatus: "verified",
+    });
+    expect(clientQuery.mock.calls.map(call => String(call[0]))).toEqual(expect.arrayContaining([
+      expect.stringContaining("BEGIN"),
+      expect.stringContaining("FOR UPDATE OF a"),
+      expect.stringContaining("UPDATE business_profiles"),
+      expect.stringContaining("UPDATE accounts"),
+      expect.stringContaining("INSERT INTO audit_logs"),
+      expect.stringContaining("COMMIT"),
+    ]));
+    const auditCall = clientQuery.mock.calls.find(call => String(call[0]).includes("INSERT INTO audit_logs"));
+    expect(auditCall?.[1]).toContain(ownerId);
+    expect(auditCall?.[1]).toContain(accountId);
+    expect(release).toHaveBeenCalledOnce();
+  });
+
+  it("does not approve an account without an active verified owner", async () => {
+    clientQuery.mockReset();
+    clientQuery
+      .mockResolvedValueOnce({ rows: [] }) // BEGIN
+      .mockResolvedValueOnce({ rows: [{
+        id: accountId,
+        status: "pending_verification",
+        account_type: "company",
+        verification_status: "unverified",
+        owner_count: 0,
+      }] })
+      .mockResolvedValueOnce({ rows: [] }); // ROLLBACK
+    connect.mockResolvedValue({ query: clientQuery, release });
+
+    const base = await startServer();
+    const response = await fetch(`${base}/api/platform/business-accounts`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        accountId,
+        decision: "approve",
+        reviewNote: "Verified registration and business identity against the submitted evidence.",
+        confirmReviewed: true,
+      }),
+    });
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ success: false, error: "The account has no active owner" });
+    expect(clientQuery.mock.calls.some(call => String(call[0]).includes("UPDATE accounts"))).toBe(false);
+    expect(clientQuery.mock.calls.some(call => String(call[0]).includes("INSERT INTO audit_logs"))).toBe(false);
+    expect(release).toHaveBeenCalledOnce();
   });
 });
