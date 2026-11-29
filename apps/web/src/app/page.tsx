@@ -193,7 +193,7 @@ export default function HomePage() {
           <span>{locale === "ar" ? "ابدأ رحلتك مع وصلة" : "YOUR JOURNEY STARTS HERE"}</span>
           <h2>{locale === "ar" ? "أنشئ حسابك الآن" : "Create your account"}</h2>
           <p>{locale === "ar" ? "حساب واحد يفتح لك أبواب العوالم الستة. انضم مجانًا وابدأ باختيار المساحة المناسبة لك." : "One account opens the door to all six experiences. Join for free and choose the space that fits you."}</p>
-          <a className="wasla-signup-primary" href="/register">{locale === "ar" ? "إنشاء حساب جديد" : "Create a new account"} <b>↗</b></a>
+          <a className="wasla-signup-primary" href="/register" aria-label={locale === "ar" ? "إنشاء حساب جديد" : "Create a new account"}><span>{locale === "ar" ? "إنشاء حساب جديد" : "Create a new account"}</span><b aria-hidden="true">↗</b></a>
           <a className="wasla-signup-login" href="/login">{locale === "ar" ? "لديك حساب بالفعل؟ تسجيل الدخول" : "Already have an account? Sign in"}</a>
         </div>
       </section>
