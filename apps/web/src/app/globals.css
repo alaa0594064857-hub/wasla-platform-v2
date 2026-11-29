@@ -2326,6 +2326,7 @@ html[data-wasla-theme="light"] .wasla-workspace-nav a,html[data-wasla-theme="lig
 .wasla-hero-signup p{max-width:390px;margin:0 0 18px;color:#697587;font-size:12px;line-height:1.9}
 .wasla-signup-primary{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:20px;width:100%;padding:14px 17px;border-radius:11px;background:#14243a;color:#f4dfb4;font-size:12px;font-weight:900;text-decoration:none;box-shadow:0 8px 20px rgba(20,36,58,.16)}
 .wasla-signup-primary b{font-size:17px}
+.wasla-signup-primary>span{display:block!important;visibility:visible!important;opacity:1!important;color:#f4dfb4!important;font-size:14px!important;line-height:1.4!important;font-weight:900!important}
 .wasla-signup-login{margin-top:13px;color:#80643a;font-size:11px;font-weight:800;text-decoration:underline;text-underline-offset:3px}
 @media(max-width:760px){.wasla-hero-join{grid-template-columns:1fr;width:calc(100% - 28px);padding:15px;gap:12px;border-radius:19px}.wasla-hero-about{padding:13px 8px 18px}.wasla-hero-about h2{font-size:26px}.wasla-hero-about>p{font-size:12px}.wasla-about-points{gap:7px}.wasla-about-points span{font-size:9px}.wasla-hero-signup{padding:21px}.wasla-hero-signup h2{font-size:24px}}
 
