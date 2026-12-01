@@ -132,8 +132,10 @@ export async function ensureAffiliateCommerceTables(): Promise<void> {
     VALUES
       ('amazon_associates','Amazon United States','amazon.com','US','USD','waslatrade-20','pending_approval',
        'As an Amazon Associate I earn from qualifying purchases.',
-       'بصفتي شريكاً في Amazon، أكسب من عمليات الشراء المؤهلة.')
-    ON CONFLICT (provider, marketplace_domain) DO NOTHING
+       'بصفتي شريكاً في Amazon، أكسب من عمليات الشراء المؤهلة. As an Amazon Associate I earn from qualifying purchases.')
+    ON CONFLICT (provider, marketplace_domain) DO UPDATE
+      SET disclosure_ar=EXCLUDED.disclosure_ar
+      WHERE affiliate_programs.disclosure_ar='بصفتي شريكاً في Amazon، أكسب من عمليات الشراء المؤهلة.'
   `);
 
   const program = await db.query(
@@ -381,7 +383,12 @@ export async function handleAffiliatePublicCatalogRequest(req: IncomingMessage, 
           title_ar: row.title_ar,
           description_en: row.description_en,
           description_ar: row.description_ar,
-          marketplace: url.hostname === "www.vatanbilgisayar.com" ? "Vatan Bilgisayar" : "Official brand source",
+          marketplace: ["owalalife.com", "www.stanley1913.com", "www.anker.com"].includes(url.hostname)
+            ? "Official brand source"
+            : url.hostname === "www.vatanbilgisayar.com" ? "Vatan Bilgisayar" : url.hostname,
+          source_type: ["owalalife.com", "www.stanley1913.com", "www.anker.com"].includes(url.hostname)
+            ? "brand"
+            : url.hostname === "www.vatanbilgisayar.com" ? "retailer" : "external",
           image_url: typeof row.provider_item_id === "string" ? editorialImages[row.provider_item_id] || null : null,
           destination_country: country,
           disclosure_en: "",
