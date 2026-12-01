@@ -64,12 +64,13 @@ Amazon's help guidance also requires a clear and conspicuous link-level disclosu
 Application review:
 - Amazon's U.S. application help says at least three qualifying sales are required within the first 180 days; personal orders do not qualify.
 - Separately, the current commission policy requires qualifying products to be shipped to, streamed/downloaded by, and paid for by the customer within 180 days of purchase. Do not conflate this post-purchase qualification clock with the initial application review period.
+- The 14 April 2026 policy update expanded disqualified purchases to include purchases by customers referred through paid or boosted advertisements linking to Amazon, regardless of whether prohibited keywords are used; limited exceptions apply. Do not assume paid social/search campaigns qualify for commission. Check the live policy and applicable exception before spending on ads.
 
 Commission and content:
 - Commission rates are category-specific and can change; always read the current U.S. rate card for the correctly classified product category. Do not assume one universal rate or use a secondary blog's rate table.
 - The participation requirements prohibit selling, reselling, redistributing, sublicensing, or transferring Amazon Program Content. They also prohibit creating tagged Special Links for, or displaying them on, a site that is not the Associate's registered Site.
 - Amazon states its customers remain Amazon's customers; Amazon's pricing, sale terms, order handling, and customer service apply. Direct Amazon order/support issues back to Amazon.
-- The current 2026 policy also contains restrictions on certain paid/boosted advertising referrals. Re-check the current Program Policies before running paid campaigns.
+- The current 2026 policy update explicitly expands disqualified purchases to include purchases by customers referred through paid or boosted advertisements linking to Amazon, regardless of whether prohibited keywords are used, subject to limited exceptions. Treat paid/boosted Amazon referral traffic as non-commissionable unless the live policy confirms a specific exception.
 
 Official sources:
 - Operating Agreement: https://affiliate-program.amazon.com/help/operating/agreement
