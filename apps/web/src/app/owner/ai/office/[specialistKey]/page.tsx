@@ -45,7 +45,7 @@ export default function SpecialistOfficePage(){
    ];
    for(const question of checks){if(!window.confirm(question)){setError(ar?"لم يتم الاعتماد؛ يجب إكمال جميع نقاط التدقيق أولاً.":"Not approved. Complete every audit check first.");return;}}
    const entered=window.prompt(ar?"الصق رابط مصدر أصلي واحد على الأقل (روابط HTTPS مفصولة بمسافة):":"Paste at least one original source URL (HTTPS links separated by spaces):","");
-   const sourceUrls=(entered||"").split(/\\s+/).map(value=>value.trim()).filter(Boolean);
+   const sourceUrls=(entered||"").split(/\s+/).map(value=>value.trim()).filter(Boolean);
    if(!sourceUrls.length||sourceUrls.some(value=>!/^https:\/\//i.test(value))){setError(ar?"يلزم إدخال رابط مصدر يبدأ بـ HTTPS.":"Provide at least one HTTPS source URL.");return;}
    body={auditChecklist:{sourcesChecked:true,claimsSupported:true,datesChecked:true,scopeChecked:true,unknownsMarked:true},sourceUrls};
   }
