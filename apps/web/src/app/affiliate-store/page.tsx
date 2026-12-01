@@ -10,7 +10,7 @@ type AffiliateItem = {
   title_ar: string | null; title_en: string | null;
   description_ar: string | null; description_en: string | null;
   marketplace: string; destination_country: string;
-  source_type: "brand" | "retailer" | null;
+  source_type?: "brand" | "retailer" | null;
   disclosure_ar: string; disclosure_en: string;
   outbound_path: string; image_url: string | null;
 };
