@@ -39,11 +39,11 @@ export default function AiReportsPage() {
     }),
     [tasks],
   );
-  const savedResults = week.filter(task => task.status === "needs_owner_review" && !task.errorCode && Boolean(task.resultText?.trim()));
+  const savedResults = week.filter(task => ["needs_owner_review", "completed"].includes(task.status) && !task.errorCode && Boolean(task.resultText?.trim()));
   const cards = [
     [ar ? "مهام هذا الأسبوع" : "Tasks this week", week.length],
     [ar ? "نتائج فعلية محفوظة للمراجعة" : "Saved results for review", savedResults.length],
-    [ar ? "بانتظار مراجعتك" : "Awaiting your review", savedResults.length],
+    [ar ? "بانتظار مراجعتك" : "Awaiting your review", week.filter(task => task.status === "needs_owner_review" && !task.errorCode && Boolean(task.resultText?.trim())).length],
     [ar ? "في قائمة الانتظار أو متعثرة" : "Queued or blocked", week.filter(task => ["queued", "failed"].includes(task.status) || Boolean(task.errorCode)).length],
   ] as const;
   return <main dir={ar ? "rtl" : "ltr"} lang={locale} className="min-h-screen bg-[#f7f4ed] px-4 py-6 text-[#14243a] sm:px-7">
