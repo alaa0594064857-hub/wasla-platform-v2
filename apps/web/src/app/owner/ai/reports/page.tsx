@@ -3,7 +3,18 @@ import { useEffect, useMemo, useState } from "react";
 import { useLocale } from "../../../../components/locale-provider";
 import { GroundedResearchResult } from "../../../../components/grounded-research-result";
 
-type Task = { id: string; specialistKey: string; title: string; status: string; resultText?: string | null; createdAt: string };
+type Task = { id: string; specialistKey: string; title: string; status: string; resultText?: string | null; errorCode?: string | null; attemptCount?: number; createdAt: string };
+
+const FAILURE_LABELS: Record<string, { ar: string; en: string }> = {
+  NO_SEARCH_RESULTS: { ar: "لم يعثر البحث على مصادر صالحة للاستخدام.", en: "Search returned no usable sources." },
+  NO_GROUNDED_SOURCES: { ar: "لم تُرجع خدمة البحث مصادر يمكن توثيقها.", en: "The search provider returned no verifiable sources." },
+  PROVIDER_RATE_LIMIT: { ar: "وصل مزود الذكاء الاصطناعي إلى حد الطلبات؛ المهمة تنتظر إعادة المحاولة.", en: "The AI provider rate limit was reached; the task is awaiting retry." },
+  AI_PROVIDER_NOT_CONFIGURED: { ar: "مفتاح مزود الذكاء الاصطناعي غير مضبوط على الخادم.", en: "The AI provider is not configured on the server." },
+  PROVIDER_REQUEST_FAILED: { ar: "فشل طلب مزود الذكاء الاصطناعي.", en: "The AI provider request failed." },
+  SEARCH_PROVIDER_RATE_LIMIT: { ar: "وصل البحث إلى حد الطلبات؛ ستتم إعادة المحاولة لاحقاً.", en: "The search provider rate limit was reached; retry is scheduled." },
+  SEARCH_PROVIDER_FAILED: { ar: "تعذر إكمال البحث عبر مزود البحث.", en: "The search provider could not complete the search." },
+  EXECUTION_FAILED: { ar: "تعذر تنفيذ المهمة بسبب خطأ داخلي.", en: "The task failed because of an internal execution error." },
+};
 
 export default function AiReportsPage() {
   const { locale } = useLocale();
@@ -28,12 +39,12 @@ export default function AiReportsPage() {
     }),
     [tasks],
   );
-  const completed = week.filter(task => Boolean(task.resultText));
+  const savedResults = week.filter(task => ["needs_owner_review", "completed"].includes(task.status) && !task.errorCode && Boolean(task.resultText?.trim()));
   const cards = [
     [ar ? "مهام هذا الأسبوع" : "Tasks this week", week.length],
-    [ar ? "نتائج محفوظة للمراجعة" : "Saved results for review", completed.length],
-    [ar ? "بانتظار مراجعتك" : "Awaiting your review", week.filter(task => task.status === "needs_owner_review").length],
-    [ar ? "في قائمة الانتظار أو متعثرة" : "Queued or blocked", week.filter(task => ["queued", "failed"].includes(task.status)).length],
+    [ar ? "نتائج فعلية محفوظة للمراجعة" : "Saved results for review", savedResults.length],
+    [ar ? "بانتظار مراجعتك" : "Awaiting your review", week.filter(task => task.status === "needs_owner_review" && !task.errorCode && Boolean(task.resultText?.trim())).length],
+    [ar ? "في قائمة الانتظار أو متعثرة" : "Queued or blocked", week.filter(task => ["queued", "failed"].includes(task.status) || Boolean(task.errorCode)).length],
   ] as const;
   return <main dir={ar ? "rtl" : "ltr"} lang={locale} className="min-h-screen bg-[#f7f4ed] px-4 py-6 text-[#14243a] sm:px-7">
     <div className="mx-auto max-w-[1440px] space-y-5">
@@ -48,7 +59,7 @@ export default function AiReportsPage() {
       </section>
       <section className="rounded-2xl border border-[#e5e0d5] bg-white p-5 shadow-[0_4px_16px_#17243707] sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-[10px] font-extrabold tracking-[.18em] text-[#9b783d]">WEEKLY ACTIVITY</p><h2 className="mt-1 text-xl font-extrabold">{ar ? "نشاط آخر سبعة أيام" : "Last Seven Days"}</h2></div><span className="rounded-full bg-[#f4efe2] px-3 py-1.5 text-xs font-bold text-[#805f2e]">{week.length} {ar ? "مهمة" : "tasks"}</span></div>
-        {!loading && !week.length ? <p className="mt-4 rounded-xl border border-dashed border-[#d9d2c5] p-5 text-sm text-slate-500">{ar ? "لا توجد مهام خلال هذا الأسبوع." : "No tasks in the last seven days."}</p> : <ul className="mt-4 space-y-3">{week.map(task => <li key={task.id} className="rounded-xl border border-[#eee9df] bg-[#fcfbf8] p-4"><div className="flex flex-wrap items-start justify-between gap-2"><div><p className="font-bold">{task.title}</p><p className="mt-1 text-xs text-slate-500">{task.specialistKey} · {task.status}</p></div><time className="text-xs text-slate-500">{new Date(task.createdAt).toLocaleString(locale)}</time></div>{task.resultText ? <div className="mt-3"><GroundedResearchResult value={task.resultText}/></div> : null}</li>)}</ul>}
+        {!loading && !week.length ? <p className="mt-4 rounded-xl border border-dashed border-[#d9d2c5] p-5 text-sm text-slate-500">{ar ? "لا توجد مهام خلال هذا الأسبوع." : "No tasks in the last seven days."}</p> : <ul className="mt-4 space-y-3">{week.map(task => <li key={task.id} className="rounded-xl border border-[#eee9df] bg-[#fcfbf8] p-4"><div className="flex flex-wrap items-start justify-between gap-2"><div><p className="font-bold">{task.title}</p><p className="mt-1 text-xs text-slate-500">{task.specialistKey} · {task.status} · {ar ? "المحاولات" : "Attempts"}: {task.attemptCount ?? 0}</p></div><time className="text-xs text-slate-500">{new Date(task.createdAt).toLocaleString(locale)}</time></div>{task.status === "failed" || task.errorCode ? <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{task.errorCode && FAILURE_LABELS[task.errorCode] ? (ar ? FAILURE_LABELS[task.errorCode].ar : FAILURE_LABELS[task.errorCode].en) : (ar ? "هذه المهمة لم تُسجل كنتيجة مكتملة." : "This task has not been recorded as a completed result.")} {task.errorCode ? <span className="text-xs opacity-75">({task.errorCode})</span> : null}</p> : null}{task.resultText && task.status !== "failed" && !task.errorCode ? <div className="mt-3"><GroundedResearchResult value={task.resultText}/></div> : null}</li>)}</ul>}
       </section>
       <section className="rounded-2xl border border-[#e5e0d5] bg-white p-4 text-xs leading-6 text-slate-600">{ar ? "هذا ملخص أسبوعي عند فتح الصفحة، وليس متابعة يومية أو إشعاراً تلقائياً. تبقى النتائج البحثية خاصة وبانتظار مراجعة مالك المنصة." : "This is a weekly on-demand summary, not daily tracking or an automatic notification. Research results remain private and require platform-owner review."}</section>
     </div>
