@@ -168,9 +168,9 @@ async function seedWeekOneTasks(): Promise<number> {
     WHERE u.status='active' AND u.email_verified=TRUE`);
   let created=0;
   for(const owner of owners.rows) {
-    const priorWeekOne=await db.query(`SELECT 1 FROM platform_ai_team_tasks
-      WHERE owner_user_id=$1 AND idempotency_key LIKE 'affiliate-week1-%' LIMIT 1`,[owner.id]);
-    if(priorWeekOne.rows.length>0) continue;
+    // Seed each task independently. The per-task unique idempotency key and
+    // ON CONFLICT below make this safe to run repeatedly, while allowing a
+    // later run to fill gaps if an earlier seed pass was interrupted.
     for(let index=0;index<WEEK_ONE_TASKS.length;index++) {
       const task=WEEK_ONE_TASKS[index];
       const inserted=await db.query(`INSERT INTO platform_ai_team_tasks
