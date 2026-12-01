@@ -27,7 +27,32 @@ export default function SpecialistOfficePage(){
  useEffect(()=>{let active=true;fetch(`/api/platform/ai/tasks?limit=50&specialistKey=${encodeURIComponent(key)}`,{credentials:"include",cache:"no-store"}).then(async r=>{const d=await r.json();if(!r.ok||!d.success)throw new Error(d.error||"tasks");return d.tasks as Task[]}).then(rows=>{if(active)setTasks(rows)}).catch(e=>{if(active)setError(e instanceof Error?e.message:"Unable to load office log")}).finally(()=>{if(active)setLoading(false)});return()=>{active=false}},[key]);
  const counts=useMemo(()=>({all:tasks.length,done:tasks.filter(t=>["needs_owner_review","completed"].includes(t.status)&&Boolean(t.resultText)&&!t.errorCode).length,waiting:tasks.filter(t=>["queued","running"].includes(t.status)).length,blocked:tasks.filter(t=>t.status==="failed"||(t.status==="needs_owner_review"&&Boolean(t.errorCode))).length}),[tasks]);
  const retryTask=async(id:string)=>{setError("");try{const response=await fetch(`/api/platform/ai/tasks/${id}/retry`,{method:"POST",credentials:"include"});const data=await response.json();if(!response.ok||!data.success)throw new Error(data.error||"Retry unavailable");setTasks(rows=>rows.map(task=>task.id===id?{...task,...data.task}:task));}catch(e){setError(e instanceof Error?e.message:"Unable to retry task");}};
- const reviewTask=async(id:string,decision:"approve"|"reject")=>{setError("");try{const response=await fetch(`/api/platform/ai/tasks/${id}/${decision}`,{method:"POST",headers:{"Content-Type":"application/json"},credentials:"include",body:JSON.stringify({})});const data=await response.json();if(!response.ok||!data.success)throw new Error(data.error||(ar?"تعذرت مراجعة النتيجة":"Unable to review result"));setTasks(rows=>rows.map(task=>task.id===id?{...task,...data.task}:task));}catch(e){setError(e instanceof Error?e.message:(ar?"تعذرت مراجعة النتيجة":"Unable to review result"));}};
+ const reviewTask=async(id:string,decision:"approve"|"reject")=>{setError("");try{
+  let body:Record<string,unknown>={};
+  if(decision==="approve"){
+   const checks=ar?[
+    "هل فتحت المصادر الأصلية وتأكدت أنها تخص الادعاءات المذكورة؟",
+    "هل طابقت الأرقام والحقائق المهمة مع المصدر نفسه؟",
+    "هل تحققت من تاريخ المصدر وتاريخ الوصول دون تواريخ مفترضة؟",
+    "هل راجعت نطاق الدولة والقانون وشروط البرنامج وعدم تعميمها؟",
+    "هل حذفت أو وسمت بوضوح كل معلومة غير مثبتة؟"
+   ]:[
+    "Did you open the original sources and confirm they support the claims?",
+    "Did you match material numbers and facts against the sources?",
+    "Did you verify publication/access dates without invented dates?",
+    "Did you check country, legal scope and program terms without overgeneralizing?",
+    "Did you remove or clearly mark every unsupported claim?"
+   ];
+   for(const question of checks){if(!window.confirm(question)){setError(ar?"لم يتم الاعتماد؛ يجب إكمال جميع نقاط التدقيق أولاً.":"Not approved. Complete every audit check first.");return;}}
+   const entered=window.prompt(ar?"الصق رابط مصدر أصلي واحد على الأقل (روابط HTTPS مفصولة بمسافة):":"Paste at least one original source URL (HTTPS links separated by spaces):","");
+   const sourceUrls=(entered||"").split(/\\s+/).map(value=>value.trim()).filter(Boolean);
+   if(!sourceUrls.length||sourceUrls.some(value=>!/^https:\/\//i.test(value))){setError(ar?"يلزم إدخال رابط مصدر يبدأ بـ HTTPS.":"Provide at least one HTTPS source URL.");return;}
+   body={auditChecklist:{sourcesChecked:true,claimsSupported:true,datesChecked:true,scopeChecked:true,unknownsMarked:true},sourceUrls};
+  }
+  const response=await fetch(`/api/platform/ai/tasks/${id}/${decision}`,{method:"POST",headers:{"Content-Type":"application/json"},credentials:"include",body:JSON.stringify(body)});
+  const data=await response.json();if(!response.ok||!data.success)throw new Error(data.error||(ar?"تعذرت مراجعة النتيجة":"Unable to review result"));
+  setTasks(rows=>rows.map(task=>task.id===id?{...task,...data.task}:task));
+ }catch(e){setError(e instanceof Error?e.message:(ar?"تعذرت مراجعة النتيجة":"Unable to review result"));}};
  if(!office)return <main className="p-6"><p>{ar?"هذا المكتب غير معروف.":"Unknown office."}</p><Link href="/owner/ai/headquarters">{ar?"العودة للمقر":"Back to headquarters"}</Link></main>;
  const list=(ar?office.dutiesAr:office.dutiesEn),inputs=(ar?office.inputsAr:office.inputsEn),outputs=(ar?office.outputsAr:office.outputsEn);
  const card="rounded-2xl border border-[#e3d6b8] bg-white p-5";
