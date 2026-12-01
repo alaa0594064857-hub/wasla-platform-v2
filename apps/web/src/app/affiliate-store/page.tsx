@@ -98,6 +98,13 @@ export default function AffiliateStorePage() {
     shop: "Browse products", back: "Home"
   };
 
+  const affiliateDisclosures = useMemo(() => Array.from(new Set(
+    items
+      .filter(item => item.kind === "affiliate")
+      .map(item => (ar ? item.disclosure_ar : item.disclosure_en).trim())
+      .filter(Boolean)
+  )), [items, ar]);
+
   const visibleItems = useMemo(() => {
     let result = items.filter(item => {
       const matchesCategory = category === "all" || categoryFor(item) === category;
@@ -173,7 +180,9 @@ export default function AffiliateStorePage() {
       </section>
       <footer className="border-t border-[#ded6c7] bg-white px-5 py-8">
         <div className="mx-auto flex max-w-7xl flex-col gap-3 text-sm leading-7 text-slate-600 md:flex-row md:justify-between">
-          {items.some(item => item.kind === "affiliate") && <p>{copy.disclosure}</p>}<p>{copy.trust}</p>
+          {affiliateDisclosures.map(disclosure => <p key={disclosure}>{disclosure}</p>)}
+          {items.some(item => item.kind === "affiliate") && <p>{copy.disclosure}</p>}
+          <p>{copy.trust}</p>
         </div>
       </footer>
     </main>
