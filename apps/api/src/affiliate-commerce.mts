@@ -132,8 +132,10 @@ export async function ensureAffiliateCommerceTables(): Promise<void> {
     VALUES
       ('amazon_associates','Amazon United States','amazon.com','US','USD','waslatrade-20','pending_approval',
        'As an Amazon Associate I earn from qualifying purchases.',
-       'بصفتي شريكاً في Amazon، أكسب من عمليات الشراء المؤهلة.')
-    ON CONFLICT (provider, marketplace_domain) DO NOTHING
+       'بصفتي شريكاً في Amazon، أكسب من عمليات الشراء المؤهلة. As an Amazon Associate I earn from qualifying purchases.')
+    ON CONFLICT (provider, marketplace_domain) DO UPDATE
+      SET disclosure_ar=EXCLUDED.disclosure_ar
+      WHERE affiliate_programs.disclosure_ar='بصفتي شريكاً في Amazon، أكسب من عمليات الشراء المؤهلة.'
   `);
 
   const program = await db.query(
