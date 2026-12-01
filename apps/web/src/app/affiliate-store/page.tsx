@@ -10,7 +10,7 @@ type AffiliateItem = {
   title_ar: string | null; title_en: string | null;
   description_ar: string | null; description_en: string | null;
   marketplace: string; destination_country: string;
-  source_type?: "brand" | "retailer" | null;
+  source_type?: "brand" | "retailer" | "external" | null;
   disclosure_ar: string; disclosure_en: string;
   outbound_path: string; image_url: string | null;
 };
@@ -81,7 +81,7 @@ export default function AffiliateStorePage() {
     failed: "تعذر تحميل المنتجات الآن. حاول مرة أخرى.",
     empty: "لا توجد منتجات تطابق بحثك حالياً.", featured: "ترتيب العرض",
     featuredOption: "المميزة أولاً", az: "الاسم: أ إلى ي",
-    view: "عرض التفاصيل", brandSource: "موقع العلامة · دون عمولة", retailerSource: "متجر بيع · دون عمولة", affiliate: "رابط شراكة",
+    view: "عرض التفاصيل", brandSource: "موقع العلامة · دون عمولة", retailerSource: "متجر بيع · دون عمولة", externalSource: "مصدر خارجي · دون عمولة", affiliate: "رابط شراكة",
     disclosure: "قد تحصل WASLA على عمولة من بعض عمليات الشراء المؤهلة دون تكلفة إضافية عليك.",
     trust: "تفاصيل المنتج والشراء والتوفر تُراجع على الموقع الرسمي للعلامة أو البائع.",
     shop: "تصفّح المنتجات", back: "الرئيسية"
@@ -93,7 +93,7 @@ export default function AffiliateStorePage() {
     failed: "Products could not be loaded. Please try again.",
     empty: "No products currently match your search.", featured: "Sort products",
     featuredOption: "Featured first", az: "Name: A to Z",
-    view: "View details", brandSource: "Brand website · no commission", retailerSource: "Retailer · no commission", affiliate: "Partner link",
+    view: "View details", brandSource: "Brand website · no commission", retailerSource: "Retailer · no commission", externalSource: "External source · no commission", affiliate: "Partner link",
     disclosure: "WASLA may earn a commission on qualifying purchases at no extra cost to you.",
     trust: "Check product details, purchase terms and availability on the official brand or retailer website.",
     shop: "Browse products", back: "Home"
@@ -167,7 +167,7 @@ export default function AffiliateStorePage() {
               <Link href={`/affiliate-store/product/${item.id}?country=${country}`} className="block">
                 <div className="relative flex h-64 items-center justify-center bg-[#f8f7f3] p-5">
                   {item.image_url ? <img src={item.image_url} alt={ar ? item.title_ar || item.title_en || "صورة المنتج" : item.title_en || item.title_ar || "Product image"} loading="lazy" className="h-full w-full object-contain transition duration-300 group-hover:scale-105" /> : <div className="text-5xl text-[#b59a5b]">W</div>}
-                  <span className="absolute start-3 top-3 rounded-full bg-white/95 px-3 py-1.5 text-[11px] font-bold text-[#8b6d2f] shadow-sm">{item.kind === "affiliate" ? copy.affiliate : item.source_type === "brand" ? copy.brandSource : copy.retailerSource}</span>
+                  <span className="absolute start-3 top-3 rounded-full bg-white/95 px-3 py-1.5 text-[11px] font-bold text-[#8b6d2f] shadow-sm">{item.kind === "affiliate" ? copy.affiliate : item.source_type === "brand" ? copy.brandSource : item.source_type === "retailer" ? copy.retailerSource : copy.externalSource}</span>
                 </div>
                 <div className="p-5">
                   <p className="text-xs text-slate-500">{item.marketplace}</p>
