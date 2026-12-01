@@ -9,6 +9,7 @@ import WorkspaceHeader from "@/components/workspace-header";
 type Item = {
   id: string; kind: "affiliate" | "editorial"; title_ar: string | null; title_en: string | null;
   description_ar: string | null; description_en: string | null; marketplace: string;
+  source_type: "brand" | "retailer" | null;
   disclosure_ar: string; disclosure_en: string; outbound_path: string; image_url: string | null;
 };
 
@@ -76,8 +77,19 @@ export default function AffiliateProductPage() {
               <p className="mt-6 rounded-xl bg-[#f6f3ec] p-4 text-sm leading-7 text-slate-600">
                 {item.kind === "affiliate" ? (ar ? "السعر والتوفر والشحن يحددها البائع. قد تحصل WASLA على عمولة من عملية شراء مؤهلة دون تكلفة إضافية عليك." : "The retailer controls current pricing, availability and shipping. WASLA may earn a commission from a qualifying purchase at no extra cost to you.") : (ar ? "هذا عرض استكشافي من مصدر رسمي، وليس رابط تسويق بالعمولة. لا تسجل WASLA عمولة من هذا الرابط. تحقق من السعر والتوفر والشحن لدى المصدر." : "This is an editorial discovery listing from an official source, not an affiliate link. WASLA does not earn a commission from this link. Check price, availability and shipping with the source.")}
               </p>
+              <p className="mt-3 text-sm leading-7 text-slate-600">
+                {item.kind === "affiliate"
+                  ? (ar ? "السعر والتوفر والشحن يحددها البائع، وتتم عملية الشراء لديه." : "The retailer controls pricing, availability and shipping; checkout takes place on its website.")
+                  : item.source_type === "brand"
+                    ? (ar ? "هذا رابط إلى صفحة المنتج لدى العلامة التجارية، وليس رابط تسويق بالعمولة." : "This links to the product page on the brand's website; it is not an affiliate link.")
+                    : (ar ? "هذا عرض لدى متجر بيع بالتجزئة، وليس رابط تسويق بالعمولة. راجع شروط المتجر قبل الشراء." : "This is a retailer listing, not an affiliate link. Review the retailer's terms before purchase.")}
+              </p>
               <a href={item.outbound_path} target="_blank" rel={item.kind === "affiliate" ? "sponsored nofollow noreferrer" : "noopener noreferrer"} className="mt-6 inline-flex justify-center rounded-xl bg-[#17253a] px-6 py-4 font-bold text-white hover:bg-[#263c5b]">
-                {item.kind === "affiliate" ? (ar ? "الانتقال إلى موقع الشريك" : "Continue to partner") : (ar ? "زيارة المصدر الرسمي" : "Visit official source")} ↗
+                {item.kind === "affiliate"
+                  ? (ar ? "الانتقال إلى موقع الشريك" : "Continue to partner")
+                  : item.source_type === "brand"
+                    ? (ar ? "زيارة موقع العلامة" : "Visit brand website")
+                    : (ar ? "زيارة متجر البيع" : "Visit retailer")} ↗
               </a>
               {item.kind === "affiliate" && <p className="mt-3 text-xs leading-6 text-slate-500">{ar ? item.disclosure_ar : item.disclosure_en}</p>}
             </div>
