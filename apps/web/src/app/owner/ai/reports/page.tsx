@@ -44,6 +44,32 @@ export default function AiReportsPage() {
     [tasks],
   );
   const savedResults = week.filter(task => ["needs_owner_review", "completed"].includes(task.status) && !task.errorCode && Boolean(task.resultText?.trim()));
+  const exportReviewPack = () => {
+    const reviewPack = {
+      exportedAt: new Date().toISOString(),
+      evidencePolicyStart: new Date(EVIDENCE_POLICY_START).toISOString(),
+      note: "Owner-only local export. Legacy results require source audit; export does not approve or publish any research.",
+      results: savedResults.map(task => ({
+        id: task.id,
+        specialistKey: task.specialistKey,
+        title: task.title,
+        status: task.status,
+        createdAt: task.createdAt,
+        attemptCount: task.attemptCount ?? 0,
+        sourceAuditRequired: Date.parse(task.createdAt) < EVIDENCE_POLICY_START,
+        resultText: task.resultText,
+      })),
+    };
+    const blob = new Blob([JSON.stringify(reviewPack, null, 2)], { type: "application/json;charset=utf-8" });
+    const objectUrl = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = objectUrl;
+    anchor.download = `wasla-ai-research-review-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(objectUrl);
+  };
   const legacyResults = savedResults.filter(task => Date.parse(task.createdAt) < EVIDENCE_POLICY_START);
   const cards = [
     [ar ? "مهام هذا الأسبوع" : "Tasks this week", week.length],
@@ -58,6 +84,7 @@ export default function AiReportsPage() {
         <p className="text-[10px] font-extrabold tracking-[.2em] text-[#dfc58f]">WASLA · WEEKLY TEAM SUMMARY</p>
         <h1 className="mt-2 text-2xl font-extrabold sm:text-3xl">{ar ? "ملخص الفريق الأسبوعي" : "Weekly Team Summary"}</h1>
         <p className="mt-2 text-sm leading-7 text-slate-300">{ar ? "ملخص عند فتح الصفحة، يعرض مهام ونتائج آخر سبعة أيام فقط. لا يرسل تقارير يومية أو إشعارات تلقائية." : "An on-demand summary of tasks and saved results from the last seven days. No daily reports or automatic notifications are sent."}</p>
+        <div className="mt-4 flex justify-end"><button type="button" onClick={exportReviewPack} disabled={loading || savedResults.length === 0} className="rounded-xl border border-[#dfc58f]/50 bg-[#dfc58f] px-4 py-3 text-sm font-extrabold text-[#14243a] transition hover:bg-[#ead8ae] disabled:cursor-not-allowed disabled:opacity-50">{ar ? `تصدير نتائج المراجعة (${savedResults.length})` : `Export review results (${savedResults.length})`}</button></div>
       </header>
       {error ? <section role="alert" className="rounded-2xl border border-rose-200 bg-white p-4 text-sm text-rose-800">{ar ? "تعذر تحميل الملخص: " : "Unable to load the summary: "}{error}</section> : null}
       <section className="grid grid-cols-2 gap-3 xl:grid-cols-5">
