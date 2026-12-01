@@ -9,6 +9,7 @@ let handleAffiliateCommerceRequest: (req: IncomingMessage, res: ServerResponse) 
 let handleAffiliatePublicCatalogRequest: (req: IncomingMessage, res: ServerResponse) => Promise<void>;
 let handleAffiliateOutboundRequest: (req: IncomingMessage, res: ServerResponse, id: string) => Promise<void>;
 let approvedOutboundUrl: (value: unknown, domain: unknown) => string | null;
+let ensureAmazonAssociateDisclosure: (value: unknown) => string;
 let server: Server | undefined;
 
 async function startServer(handler: (req: IncomingMessage, res: ServerResponse) => void): Promise<string> {
@@ -28,6 +29,7 @@ beforeEach(async () => {
   handleAffiliatePublicCatalogRequest = module.handleAffiliatePublicCatalogRequest;
   handleAffiliateOutboundRequest = module.handleAffiliateOutboundRequest;
   approvedOutboundUrl = module.approvedOutboundUrl;
+  ensureAmazonAssociateDisclosure = module.ensureAmazonAssociateDisclosure;
 });
 
 afterEach(async () => {
@@ -36,6 +38,30 @@ afterEach(async () => {
   }
   server = undefined;
   vi.resetAllMocks();
+});
+
+
+describe("Amazon Associate disclosure", () => {
+  const required = "As an Amazon Associate I earn from qualifying purchases.";
+
+  it("appends the exact required statement without replacing owner-customized Arabic text", () => {
+    const result = ensureAmazonAssociateDisclosure("قد تحصل WASLA على عمولة وفق شروط البرنامج.");
+    expect(result).toBe("قد تحصل WASLA على عمولة وفق شروط البرنامج. " + required);
+  });
+
+  it("appends the exact required statement without replacing owner-customized English text", () => {
+    const result = ensureAmazonAssociateDisclosure("WASLA may earn a commission on eligible purchases.");
+    expect(result).toBe("WASLA may earn a commission on eligible purchases. " + required);
+  });
+
+  it("does not duplicate the required statement when it is already present", () => {
+    expect(ensureAmazonAssociateDisclosure("Custom disclosure. " + required)).toBe("Custom disclosure. " + required);
+  });
+
+  it("supplies the required statement when the stored disclosure is empty", () => {
+    expect(ensureAmazonAssociateDisclosure("")).toBe(required);
+    expect(ensureAmazonAssociateDisclosure(null)).toBe(required);
+  });
 });
 
 describe("affiliate outbound URL validation", () => {
