@@ -358,6 +358,16 @@ export async function handlePlatformAiTeamTasksRequest(req: IncomingMessage, res
         return;
       }
       const approved = action === "approve";
+      const auditChecklist = body?.auditChecklist && typeof body.auditChecklist === "object" && !Array.isArray(body.auditChecklist)
+        ? body.auditChecklist as Record<string, unknown> : null;
+      const sourceUrls = Array.isArray(body?.sourceUrls)
+        ? body.sourceUrls.filter((value): value is string => typeof value === "string" && value.length <= 2048 && /^https:\/\//i.test(value.trim())).map(value => value.trim()).slice(0, 20)
+        : [];
+      const requiredAuditChecks = ["sourcesChecked", "claimsSupported", "datesChecked", "scopeChecked", "unknownsMarked"] as const;
+      if (approved && (!auditChecklist || requiredAuditChecks.some(key => auditChecklist[key] !== true) || sourceUrls.length === 0)) {
+        reply(res, 422, { success: false, code: "RESEARCH_AUDIT_REQUIRED", error: "Complete every source-audit check and provide at least one HTTPS source URL before approval." });
+        return;
+      }
       const nextStatus = approved ? "completed" : "rejected";
       const client = await db.connect();
       try {
@@ -381,7 +391,11 @@ export async function handlePlatformAiTeamTasksRequest(req: IncomingMessage, res
             (task_id, owner_user_id, actor_type, actor_key, event_type, metadata)
            VALUES ($1,$2,'owner',NULL,$3,$4::jsonb)`,
           [taskId, access.userId, approved ? "task_result_approved" : "task_result_rejected",
-            JSON.stringify({ note, decision: approved ? "approved" : "rejected" })],
+            JSON.stringify({
+              note,
+              decision: approved ? "approved" : "rejected",
+              ...(approved ? { auditChecklist, sourceUrls, auditRecordedAt: new Date().toISOString() } : {}),
+            })],
         );
         await client.query("COMMIT");
         reply(res, 200, { success: true, task: updated.rows[0], decision: approved ? "approved" : "rejected" });
