@@ -9,7 +9,7 @@ import WorkspaceHeader from "@/components/workspace-header";
 type Item = {
   id: string; kind: "affiliate" | "editorial"; title_ar: string | null; title_en: string | null;
   description_ar: string | null; description_en: string | null; marketplace: string;
-  source_type?: "brand" | "retailer" | null;
+  source_type?: "brand" | "retailer" | "external" | null;
   disclosure_ar: string; disclosure_en: string; outbound_path: string; image_url: string | null;
 };
 
@@ -79,14 +79,18 @@ export default function AffiliateProductPage() {
                   ? (ar ? "السعر والتوفر والشحن يحددها البائع، وتتم عملية الشراء لديه. قد تحصل WASLA على عمولة من عملية شراء مؤهلة دون تكلفة إضافية عليك." : "The retailer controls pricing, availability and shipping; checkout takes place on its website. WASLA may earn a commission from a qualifying purchase at no extra cost to you.")
                   : item.source_type === "brand"
                     ? (ar ? "هذا رابط مباشر إلى صفحة المنتج لدى العلامة التجارية، وليس رابط تسويق بالعمولة. لا تحصل WASLA على عمولة من هذا الرابط." : "This links directly to the product page on the brand's website. It is not an affiliate link, and WASLA earns no commission from it.")
-                    : (ar ? "هذا عرض لدى متجر بيع بالتجزئة، وليس رابط تسويق بالعمولة. لا تحصل WASLA على عمولة من هذا الرابط. تحقق من السعر والتوفر وشروط المتجر قبل الشراء." : "This is a retailer listing, not an affiliate link. WASLA earns no commission from it. Check current pricing, availability and the retailer's terms before purchase.")}
+                    : item.source_type === "retailer"
+                      ? (ar ? "هذا عرض لدى متجر بيع بالتجزئة، وليس رابط تسويق بالعمولة. لا تحصل WASLA على عمولة من هذا الرابط. تحقق من السعر والتوفر وشروط المتجر قبل الشراء." : "This is a retailer listing, not an affiliate link. WASLA earns no commission from it. Check current pricing, availability and the retailer's terms before purchase.")
+                      : (ar ? "هذا رابط إلى مصدر خارجي، وليس رابط تسويق بالعمولة. لا تحصل WASLA على عمولة منه؛ تحقق من هوية المصدر وشروطه قبل الشراء." : "This links to an external source, not an affiliate offer. WASLA earns no commission from it; verify the source and its terms before purchasing.")}
               </p>
               <a href={item.outbound_path} target="_blank" rel={item.kind === "affiliate" ? "sponsored nofollow noreferrer" : "noopener noreferrer"} className="mt-6 inline-flex justify-center rounded-xl bg-[#17253a] px-6 py-4 font-bold text-white hover:bg-[#263c5b]">
                 {item.kind === "affiliate"
                   ? (ar ? "الانتقال إلى موقع الشريك" : "Continue to partner")
                   : item.source_type === "brand"
                     ? (ar ? "زيارة موقع العلامة" : "Visit brand website")
-                    : (ar ? "زيارة متجر البيع" : "Visit retailer")} ↗
+                    : item.source_type === "retailer"
+                      ? (ar ? "زيارة متجر البيع" : "Visit retailer")
+                      : (ar ? "زيارة المصدر" : "Visit source")} ↗
               </a>
               {item.kind === "affiliate" && <p className="mt-3 text-xs leading-6 text-slate-500">{ar ? item.disclosure_ar : item.disclosure_en}</p>}
             </div>
