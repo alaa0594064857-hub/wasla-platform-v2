@@ -214,7 +214,11 @@ describe("WASLA owner digital team task API", () => {
     });
     const base = await startServer();
     const response = await fetch(base + "/api/platform/ai/tasks/11111111-1111-4111-8111-111111111111/approve", {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({}),
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        auditChecklist: { sourcesChecked: true, claimsSupported: true, datesChecked: true, scopeChecked: true, unknownsMarked: true },
+        sourceUrls: ["https://www.ftc.gov/business-guidance/resources/ftcs-endorsement-guides-what-people-are-asking"],
+      }),
     });
     const data = await response.json();
     expect(response.status).toBe(200);
@@ -227,6 +231,16 @@ describe("WASLA owner digital team task API", () => {
     expect(String(update?.[0])).toContain("result_text IS NOT NULL");
     expect(String(update?.[0])).toContain("length(trim(result_text)) > 0");
     expect(mocks.query.mock.calls.some(call => String(call[0]).includes("INSERT INTO platform_ai_team_task_events") && call[1]?.[2] === "task_result_approved")).toBe(true);
+  });
+
+  it("blocks approval unless every source-audit check and an HTTPS source URL are supplied", async () => {
+    const base = await startServer();
+    const response = await fetch(base + "/api/platform/ai/tasks/11111111-1111-4111-8111-111111111111/approve", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({}),
+    });
+    expect(response.status).toBe(422);
+    expect((await response.json()).code).toBe("RESEARCH_AUDIT_REQUIRED");
+    expect(mocks.query.mock.calls.some(call => String(call[0]).includes("SET status = $3"))).toBe(false);
   });
 
   it("rejects a saved result with an auditable owner decision", async () => {
