@@ -35,6 +35,9 @@ Keep provider data and referral links separate from WASLA-owned products, suppli
 - Do not copy product images, ratings, reviews, availability or prices from Amazon pages or search snippets.
 - Do not invent products, ASINs, prices, discounts, delivery promises or stock.
 - Apply Amazon's current rules for API access, display, attribution, refresh/caching, link formatting, trademark use and required disclosures before enabling any data feed.
+- Keep Amazon Program Content exclusively on the registered WASLA Site. Never resell, redistribute, sublicense, or copy Amazon product content, images, ratings, reviews, or tagged links into member-owned shops, merchant accounts, or third-party sites.
+- Do not create Amazon Special Links for member shops or other sites that are not WASLA's registered Site. Keep Amazon referral traffic in the separate WASLA affiliate storefront and send checkout, fulfilment, returns, and customer service to Amazon.
+- Show the exact Amazon Associate statement required by the current Operating Agreement, plus a clear link-level commission disclosure near affiliate links. On Arabic pages, show the required English statement together with its Arabic explanation.
 - If approved API access is not available, keep the affiliate catalogue unpublished; a manually curated editorial page must still use only content and links that Amazon's terms permit.
 - Disable stale or unverified price/availability claims rather than showing cached values as current.
 
