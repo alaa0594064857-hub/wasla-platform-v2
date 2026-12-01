@@ -26,6 +26,15 @@ async function readJsonBody(req: IncomingMessage): Promise<Record<string, unknow
   }
 }
 
+const AMAZON_ASSOCIATE_REQUIRED_DISCLOSURE = "As an Amazon Associate I earn from qualifying purchases.";
+
+/** Preserve owner-written disclosure text while always retaining Amazon's required statement. */
+export function ensureAmazonAssociateDisclosure(value: unknown): string {
+  const disclosure = typeof value === "string" ? value.trim() : "";
+  if (disclosure.includes(AMAZON_ASSOCIATE_REQUIRED_DISCLOSURE)) return disclosure;
+  return [disclosure, AMAZON_ASSOCIATE_REQUIRED_DISCLOSURE].filter(Boolean).join(" ");
+}
+
 function safeEditorialSourceUrl(value: unknown): string | null {
   if (typeof value !== "string" || value.length > 2000) return null;
   try {
@@ -318,7 +327,7 @@ export async function handleAffiliatePublicCatalogRequest(req: IncomingMessage, 
     const result = await db.query(
       `SELECT i.id, i.title_en, i.title_ar, i.description_en, i.description_ar,
               i.outbound_url, i.destination_countries, i.last_verified_at,
-              p.marketplace, p.marketplace_domain, p.destination_country,
+              p.provider, p.marketplace, p.marketplace_domain, p.destination_country,
               p.disclosure_en, p.disclosure_ar
        FROM affiliate_items i
        INNER JOIN affiliate_programs p ON p.id=i.program_id
@@ -342,8 +351,8 @@ export async function handleAffiliatePublicCatalogRequest(req: IncomingMessage, 
         description_ar: row.description_ar,
         marketplace: row.marketplace,
         destination_country: row.destination_country,
-        disclosure_en: row.disclosure_en,
-        disclosure_ar: row.disclosure_ar,
+        disclosure_en: row.provider === "amazon_associates" ? ensureAmazonAssociateDisclosure(row.disclosure_en) : row.disclosure_en,
+        disclosure_ar: row.provider === "amazon_associates" ? ensureAmazonAssociateDisclosure(row.disclosure_ar) : row.disclosure_ar,
         outbound_path: `/api/affiliate/out/${row.id}`
       }];
     });
