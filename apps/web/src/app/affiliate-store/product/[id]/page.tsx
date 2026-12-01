@@ -75,14 +75,11 @@ export default function AffiliateProductPage() {
               <h1 className="mt-3 text-3xl font-bold leading-tight md:text-4xl">{title}</h1>
               <p className="mt-5 whitespace-pre-line text-base leading-8 text-slate-600">{description}</p>
               <p className="mt-6 rounded-xl bg-[#f6f3ec] p-4 text-sm leading-7 text-slate-600">
-                {item.kind === "affiliate" ? (ar ? "السعر والتوفر والشحن يحددها البائع. قد تحصل WASLA على عمولة من عملية شراء مؤهلة دون تكلفة إضافية عليك." : "The retailer controls current pricing, availability and shipping. WASLA may earn a commission from a qualifying purchase at no extra cost to you.") : (ar ? "هذا عرض استكشافي من مصدر رسمي، وليس رابط تسويق بالعمولة. لا تسجل WASLA عمولة من هذا الرابط. تحقق من السعر والتوفر والشحن لدى المصدر." : "This is an editorial discovery listing from an official source, not an affiliate link. WASLA does not earn a commission from this link. Check price, availability and shipping with the source.")}
-              </p>
-              <p className="mt-3 text-sm leading-7 text-slate-600">
                 {item.kind === "affiliate"
-                  ? (ar ? "السعر والتوفر والشحن يحددها البائع، وتتم عملية الشراء لديه." : "The retailer controls pricing, availability and shipping; checkout takes place on its website.")
+                  ? (ar ? "السعر والتوفر والشحن يحددها البائع، وتتم عملية الشراء لديه. قد تحصل WASLA على عمولة من عملية شراء مؤهلة دون تكلفة إضافية عليك." : "The retailer controls pricing, availability and shipping; checkout takes place on its website. WASLA may earn a commission from a qualifying purchase at no extra cost to you.")
                   : item.source_type === "brand"
-                    ? (ar ? "هذا رابط إلى صفحة المنتج لدى العلامة التجارية، وليس رابط تسويق بالعمولة." : "This links to the product page on the brand's website; it is not an affiliate link.")
-                    : (ar ? "هذا عرض لدى متجر بيع بالتجزئة، وليس رابط تسويق بالعمولة. راجع شروط المتجر قبل الشراء." : "This is a retailer listing, not an affiliate link. Review the retailer's terms before purchase.")}
+                    ? (ar ? "هذا رابط مباشر إلى صفحة المنتج لدى العلامة التجارية، وليس رابط تسويق بالعمولة. لا تحصل WASLA على عمولة من هذا الرابط." : "This links directly to the product page on the brand's website. It is not an affiliate link, and WASLA earns no commission from it.")
+                    : (ar ? "هذا عرض لدى متجر بيع بالتجزئة، وليس رابط تسويق بالعمولة. لا تحصل WASLA على عمولة من هذا الرابط. تحقق من السعر والتوفر وشروط المتجر قبل الشراء." : "This is a retailer listing, not an affiliate link. WASLA earns no commission from it. Check current pricing, availability and the retailer's terms before purchase.")}
               </p>
               <a href={item.outbound_path} target="_blank" rel={item.kind === "affiliate" ? "sponsored nofollow noreferrer" : "noopener noreferrer"} className="mt-6 inline-flex justify-center rounded-xl bg-[#17253a] px-6 py-4 font-bold text-white hover:bg-[#263c5b]">
                 {item.kind === "affiliate"
