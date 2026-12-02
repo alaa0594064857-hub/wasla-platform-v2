@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import { useLocale } from "../../../../components/locale-provider";
 import { GroundedResearchResult } from "../../../../components/grounded-research-result";
 
@@ -25,8 +24,11 @@ const FAILURE_LABELS: Record<string, { ar: string; en: string }> = {
 export default function AiReportsPage() {
   const { locale } = useLocale();
   const ar = locale === "ar";
-  const searchParams = useSearchParams();
-  const scope = searchParams.get("scope") || "week";
+  const [scope, setScope] = useState("week");
+  useEffect(() => {
+    const selected = new URLSearchParams(window.location.search).get("scope") || "week";
+    setScope(selected);
+  }, []);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
