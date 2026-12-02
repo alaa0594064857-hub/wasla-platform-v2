@@ -61,7 +61,7 @@ const agreement = {
 beforeEach(async () => {
   ({ handleBrokerageAgreements } = await import("./trade-brokerage-agreements.mjs"));
   mocks.getSession.mockResolvedValue({ user: { id: "trade-party-user" } });
-  mocks.authorizePlatformPermission.mockResolvedValue(true);
+  mocks.authorizePlatformPermission.mockResolvedValue({ userId: "owner-1", roleNames: ["platform_owner"] });
   mocks.connect.mockResolvedValue({ query: mocks.query, release: mocks.release });
 });
 
