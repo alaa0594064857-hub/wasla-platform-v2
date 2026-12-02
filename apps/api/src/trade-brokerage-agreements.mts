@@ -110,6 +110,10 @@ export async function handleBrokerageAgreements(request: IncomingMessage, respon
     if (request.method === "POST") {
       const owner = await authorizePlatformPermission(request,response,"platform.manage");
       if (!owner) return;
+      if (!owner.roleNames.includes("platform_owner")) {
+        send(response,403,{success:false,error:"Platform owner role required"});
+        return;
+      }
       let data: Record<string,unknown>;
       try { data=await body(request); } catch { send(response,400,{success:false,error:"Invalid request body"}); return; }
       const buyerId=data.buyerOpportunityId, supplierId=data.supplierOpportunityId;
