@@ -36,7 +36,7 @@ function orderRow(overrides: Record<string, unknown> = {}) {
 
 beforeEach(async () => {
   ({ handleOfficialStoreFinalQuoteIssue: handler } = await import("./official-store-final-quotes.mjs"));
-  mocks.authorize.mockResolvedValue({ userId: "owner-1" });
+  mocks.authorize.mockResolvedValue({ userId: "owner-1", roleNames: ["platform_owner"] });
 });
 
 afterEach(async () => {
