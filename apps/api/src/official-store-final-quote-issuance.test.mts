@@ -51,6 +51,16 @@ const validBody = {
 };
 
 describe("official store final quote issuance", () => {
+  it("denies a platform manager without the explicit owner role before database access", async () => {
+    mocks.authorize.mockResolvedValueOnce({ userId: "admin-1", roleNames: ["platform_admin"] });
+    const base = await startServer();
+    const response = await fetch(base, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(validBody),
+    });
+    expect(response.status).toBe(403);
+    expect(mocks.connect).not.toHaveBeenCalled();
+  });
+
   it("requires platform management permission before connecting to the database", async () => {
     mocks.authorize.mockImplementationOnce((_request, response) => {
       response.writeHead(403, { "Content-Type": "application/json" });
