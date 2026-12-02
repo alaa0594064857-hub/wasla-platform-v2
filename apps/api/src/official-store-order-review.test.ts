@@ -41,7 +41,7 @@ function offerRow() {
 
 beforeEach(async () => {
   ({ handleOfficialStoreOrderSupplierReview: handler } = await import("./official-store-order-review.mjs"));
-  mocks.authorize.mockResolvedValue({ userId: "owner-1" });
+  mocks.authorize.mockResolvedValue({ userId: "owner-1", roleNames: ["platform_owner"] });
 });
 
 afterEach(async () => {
