@@ -65,6 +65,54 @@ const WEEK_ONE_TASKS = [
   }
 ] as const;
 
+const WEEK_TWO_TASKS = [
+  {
+    "specialistKey": "market_researcher",
+    "title": "Week 2 — Official US and Türkiye ecommerce market evidence",
+    "inputText": "Find current official government ecommerce statistics for the United States and Türkiye, then compare only measures with matching definitions. Use US Census retail ecommerce releases and Türkiye Ministry of Trade publications as starting points; preserve year, currency, denominator, category scope and publication date. Remove unsupported category shares and mobile-commerce claims; separate retail sales, GMV, order counts and forecasts. Provide verified facts, analysis, estimates and unknowns separately, in Arabic and English. Do not use commercial blogs as proof of market size or legal requirements."
+  },
+  {
+    "specialistKey": "product_analyst",
+    "title": "Week 2 — Evidence-led products for electronics and home categories",
+    "inputText": "Research product opportunities for WASLA's approved categories: electronics/devices, home, and globally demanded products, considering the US and Türkiye separately. Find up to three real candidates only when an official manufacturer page supports exact model identity and specifications, and explain what demand evidence is actually available. Do not invent demand, price, stock, ratings, commission, ASINs, image rights or affiliate links; do not create catalogue listings. If no candidate meets the evidence bar, return zero candidates and explain the gap. Exclude restricted and high-risk categories."
+  },
+  {
+    "specialistKey": "supplier_researcher",
+    "title": "Week 2 — Verify affiliate program terms for US and Türkiye",
+    "inputText": "Verify current affiliate program terms separately for Amazon Associates US, Amazon Türkiye, Awin, Semrush and Fiverr using each operator's official publisher terms and help pages. For each, report country/residency eligibility, traffic-market scope, application route, approval status evidence, commission model, attribution window, payout threshold/method, and product data/API/image rights only where explicitly documented. Correct unsupported Week 1 claims; mark account-specific facts and inaccessible terms UNKNOWN. Do not apply, contact programs, or create tracking links."
+  },
+  {
+    "specialistKey": "quality_risk_reviewer",
+    "title": "Week 2 — Primary-source affiliate compliance and publication gates",
+    "inputText": "Build a current compliance matrix for affiliate publishing in the US and Türkiye using official Amazon program agreements/policies, FTC endorsement guidance, IRS instructions where relevant, and Turkish regulator sources where relevant. Verify each material rule at the exact current source section; distinguish affiliate referral-only pages from a transactional marketplace and distinguish Amazon.com from Amazon.com.tr. Correct overgeneralized claims about pricing, links, disclosures, tax forms and enforcement. Mark legal interpretation and account-specific conditions UNKNOWN pending qualified review. Research only; do not approve or publish."
+  },
+  {
+    "specialistKey": "financial_analyst",
+    "title": "Week 2 — Auditable affiliate unit economics with unknown inputs",
+    "inputText": "Prepare a bilingual blank unit-economics calculator specification for affiliate commerce in the US and Türkiye. Define formulas for clicks, conversion, qualifying purchases, commission, reversals, payment fees, FX, taxes and fixed costs; list the exact source or observed data required for each input. Do not insert assumed conversion rates, commissions, FX fees, tax rates, revenue or profit. Correct the generic 1–3% fee claim and universal W-8BEN/W-9 claim; keep both UNKNOWN until payer, bank route and personal tax circumstances are known."
+  },
+  {
+    "specialistKey": "translator",
+    "title": "Week 2 — Corrected Arabic-English commerce glossary",
+    "inputText": "Produce a corrected, consistent Arabic-English glossary and style guide for affiliate commerce, including discount code, coupon, merchant, affiliate disclosure, qualifying purchase, estimated delivery, return, refund, warranty and support ownership. Correct the phrase “رمز الخسارة” to “رمز خصم” for Discount Code and “قسيمة” for Coupon where context fits. Resolve contradictory source/access dates by requiring actual UTC retrieval timestamps; never invent dates. Flag legal and merchant-specific wording for specialist review."
+  },
+  {
+    "specialistKey": "catalogue_manager",
+    "title": "Week 2 — Source rights and bilingual catalogue acceptance standard",
+    "inputText": "Revise the private bilingual catalogue standard for affiliate products using official platform/API/program terms and regulator guidance. For each field—title, description, image, price, availability, rating and review—specify an acceptable source and rights basis, refresh/freshness requirements, language parity and disclosure placement. Do not claim all price display is categorically forbidden; document exact conditional rules only when official terms support them. Create no product entries and publish nothing."
+  },
+  {
+    "specialistKey": "sales_support",
+    "title": "Week 2 — Evidence-based affiliate customer journey and FAQ drafts",
+    "inputText": "Create bilingual draft customer journey explanations and FAQs for WASLA's affiliate referral model, where checkout and order fulfilment happen on the partner merchant site. Define what WASLA can and cannot promise about stock, payment, delivery, returns, refunds and warranty. Remove the unsupported 83% customer-journey statistic unless the original study, population, methodology and date can be verified. Use partner terms for partner-specific statements; drafts only, not customer publication."
+  },
+  {
+    "specialistKey": "logistics_analyst",
+    "title": "Week 2 — Official US and Türkiye fulfilment and legal scope review",
+    "inputText": "Research current official US and Türkiye sources relevant to cross-border ecommerce fulfilment, customs, consumer information and distance contracts. Clearly separate an affiliate referral publisher from a marketplace intermediary or seller of record, and explain which obligations may depend on WASLA's actual role. Use government/regulator sources rather than logistics-company blogs for legal claims; do not state universal delivery windows, tax totals, customs costs or compliance conclusions. Identify what must be checked before activating transactional marketplace features."
+  }
+] as const;
+
 async function ensureWorkerTables() {
   const db = getDatabasePool();
   const client = await db.connect();
@@ -185,6 +233,54 @@ async function seedWeekOneTasks(): Promise<number> {
       if(row) {
         created++;
         await addEvent(row,"automatic_task_seeded",{scope:"affiliate_only",week:1,taskNumber:index+1});
+      }
+    }
+  }
+  return created;
+}
+
+
+/** Seeds the corrected second-week research set once per owner; every result remains private for owner review. */
+async function seedWeekTwoTasks(): Promise<number> {
+  const db=getDatabasePool();
+  const owners=await db.query(`SELECT DISTINCT u.id
+    FROM users u
+    JOIN platform_role_assignments pra ON pra.user_id=u.id
+      AND pra.status='active' AND pra.role_scope='platform'
+    JOIN roles r ON r.id=pra.role_id AND r.scope_type='platform' AND r.name='platform_owner'
+    WHERE u.status='active' AND u.email_verified=TRUE`);
+  let created=0;
+  for(const owner of owners.rows) {
+    for(let index=0;index<WEEK_TWO_TASKS.length;index++) {
+      const task=WEEK_TWO_TASKS[index];
+      const inserted=await db.query(`INSERT INTO platform_ai_team_tasks
+        (owner_user_id,specialist_key,title,input_text,input_context,priority,idempotency_key,input_characters)
+        VALUES($1,$2,$3,$4,$5::jsonb,4,$6,$7)
+        ON CONFLICT(owner_user_id,idempotency_key) DO NOTHING
+        RETURNING id,owner_user_id,specialist_key,title`,
+        [owner.id,task.specialistKey,task.title,task.inputText,
+          JSON.stringify({
+            scope:"affiliate_research_week2",
+            marketplaces:["US","TR"],
+            requiresCitations:true,
+            primarySourcesRequired:true,
+            evidenceLabels:["VERIFIED_FACT","ANALYSIS","ESTIMATE","UNKNOWN"],
+            actualUtcAccessTimestampRequired:true,
+            noExternalActions:true,
+            ownerReviewRequired:true,
+            week:2
+          }),
+          `affiliate-week2-${index+1}`,task.inputText.length]);
+      const row=inserted.rows[0];
+      if(row) {
+        created++;
+        await addEvent(row,"automatic_task_seeded",{
+          scope:"affiliate_research_week2",
+          week:2,
+          taskNumber:index+1,
+          requiresOwnerReview:true,
+          primarySourcesRequired:true
+        });
       }
     }
   }
@@ -472,8 +568,9 @@ export async function runScheduledAiTasks() {
   const control=await getPlatformAiManagerControl();
   if(!control.enabled) return { paused:true, processed:0, seeded:0 };
   const weekOneSeeded=await seedWeekOneTasks();
+  const weekTwoSeeded=await seedWeekTwoTasks();
   const productDraftSeeded=await seedAffiliateProductDraftTask();
-  const seeded=weekOneSeeded+productDraftSeeded;
+  const seeded=weekOneSeeded+weekTwoSeeded+productDraftSeeded;
   const recovered=await recoverLegacyRateLimitedTasks();
   const waitingForSearchProvider=!process.env.TAVILY_API_KEY?.trim()
     && process.env.GEMINI_ALLOW_PAID_SEARCH_GROUNDING!=="true";
