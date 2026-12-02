@@ -76,6 +76,17 @@ afterEach(async () => {
 });
 
 describe("WASLA Trade brokerage agreement access and acceptance", () => {
+  it("denies brokerage agreement creation to a platform manager without the explicit owner role", async () => {
+    mocks.authorizePlatformPermission.mockResolvedValueOnce({ userId: "admin-1", roleNames: ["platform_admin"] });
+    const baseUrl = await startServer();
+    const response = await fetch(baseUrl, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: "{}",
+    });
+    expect(response.status).toBe(403);
+    expect(mocks.connect).not.toHaveBeenCalled();
+    expect(mocks.query).not.toHaveBeenCalled();
+  });
+
   it("does not expose an agreement to a member of an inactive buyer or supplier account", async () => {
     mocks.query.mockResolvedValueOnce({ rowCount: 0, rows: [] });
 
