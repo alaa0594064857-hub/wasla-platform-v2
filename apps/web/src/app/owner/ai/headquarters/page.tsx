@@ -184,16 +184,17 @@ export default function AiHeadquartersPage() {
           </div>
           <div className="mt-6 grid grid-cols-2 gap-2 border-t border-white/15 pt-5 sm:grid-cols-5">
             {[
-              { label: copy.total, value: stats.total },
-              { label: copy.active, value: stats.active },
-              { label: copy.review, value: stats.review },
-              { label: copy.failed, value: stats.failed },
-              { label: copy.completed, value: stats.completed },
+              { label: copy.total, value: stats.total, href: "/owner/ai/reports?scope=all" },
+              { label: copy.active, value: stats.active, href: "/owner/ai/reports?scope=active" },
+              { label: copy.review, value: stats.review, href: "/owner/ai/reports?scope=needs_owner_review" },
+              { label: copy.failed, value: stats.failed, href: "/owner/ai/reports?scope=failed" },
+              { label: copy.completed, value: stats.completed, href: "/owner/ai/reports?scope=completed" },
             ].map(item => (
-              <div key={item.label} className="wasla-ai-stat">
+              <Link key={item.label} href={item.href} className="wasla-ai-stat group block rounded-xl text-inherit no-underline transition hover:border-[#dfc58f] hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#dfc58f]" aria-label={item.label}>
                 <span className="block text-[11px] leading-5 text-slate-300">{item.label}</span>
                 <strong className="mt-1 block text-2xl font-extrabold tabular-nums text-[#dfc58f]">{loading ? "…" : item.value}</strong>
-              </div>
+                <span className="mt-2 block text-[10px] font-bold text-[#dfc58f]">{ar ? "عرض التفاصيل ←" : "View details →"}</span>
+              </Link>
             ))}
           </div>
           <div className="mt-4 flex flex-wrap gap-2">

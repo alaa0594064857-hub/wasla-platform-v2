@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useLocale } from "../../../../components/locale-provider";
 import { GroundedResearchResult } from "../../../../components/grounded-research-result";
 
@@ -23,6 +24,11 @@ const FAILURE_LABELS: Record<string, { ar: string; en: string }> = {
 export default function AiReportsPage() {
   const { locale } = useLocale();
   const ar = locale === "ar";
+  const [scope, setScope] = useState("week");
+  useEffect(() => {
+    const selected = new URLSearchParams(window.location.search).get("scope") || "week";
+    setScope(selected);
+  }, []);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -43,6 +49,24 @@ export default function AiReportsPage() {
     }),
     [tasks],
   );
+  const visibleTasks = useMemo(() => {
+    switch (scope) {
+      case "all": return tasks;
+      case "active": return tasks.filter(task => ["queued", "running"].includes(task.status));
+      case "needs_owner_review": return tasks.filter(task => task.status === "needs_owner_review");
+      case "failed": return tasks.filter(task => task.status === "failed");
+      case "completed": return tasks.filter(task => task.status === "completed");
+      default: return week;
+    }
+  }, [scope, tasks, week]);
+  const scopeTitle = ({
+    all: ar ? "كل المهام المسجلة" : "All recorded tasks",
+    active: ar ? "المهام قيد الانتظار أو التنفيذ" : "Queued or in-progress tasks",
+    needs_owner_review: ar ? "المهام بانتظار مراجعة المالك" : "Tasks awaiting owner review",
+    failed: ar ? "المهام المتعثرة" : "Failed tasks",
+    completed: ar ? "المهام المكتملة" : "Completed tasks",
+    week: ar ? "نشاط آخر سبعة أيام" : "Last Seven Days",
+  } as Record<string, string>)[scope] || (ar ? "نشاط آخر سبعة أيام" : "Last Seven Days");
   const savedResults = week.filter(task => ["needs_owner_review", "completed"].includes(task.status) && !task.errorCode && Boolean(task.resultText?.trim()));
   const exportReviewPack = () => {
     const reviewPack = {
@@ -91,8 +115,8 @@ export default function AiReportsPage() {
         {cards.map(([label, value]) => <div key={label} className="rounded-2xl border border-[#e5e0d5] bg-white p-4 shadow-[0_4px_16px_#17243707]"><p className="text-xs leading-5 text-slate-500">{label}</p><strong className="mt-2 block text-3xl font-extrabold tabular-nums">{loading ? "…" : value}</strong></div>)}
       </section>
       <section className="rounded-2xl border border-[#e5e0d5] bg-white p-5 shadow-[0_4px_16px_#17243707] sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-[10px] font-extrabold tracking-[.18em] text-[#9b783d]">WEEKLY ACTIVITY</p><h2 className="mt-1 text-xl font-extrabold">{ar ? "نشاط آخر سبعة أيام" : "Last Seven Days"}</h2></div><span className="rounded-full bg-[#f4efe2] px-3 py-1.5 text-xs font-bold text-[#805f2e]">{week.length} {ar ? "مهمة" : "tasks"}</span></div>
-        {!loading && !week.length ? <p className="mt-4 rounded-xl border border-dashed border-[#d9d2c5] p-5 text-sm text-slate-500">{ar ? "لا توجد مهام خلال هذا الأسبوع." : "No tasks in the last seven days."}</p> : <ul className="mt-4 space-y-3">{week.map(task => {
+        <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-[10px] font-extrabold tracking-[.18em] text-[#9b783d]">WASLA · TASK REGISTER</p><h2 className="mt-1 text-xl font-extrabold">{scopeTitle}</h2></div><div className="flex items-center gap-2"><span className="rounded-full bg-[#f4efe2] px-3 py-1.5 text-xs font-bold text-[#805f2e]">{visibleTasks.length} {ar ? "مهمة" : "tasks"}</span><Link href="/owner/ai/reports" className="text-xs font-bold text-[#9b783d] underline">{ar ? "عرض الأسبوع" : "Weekly view"}</Link></div></div>
+        {!loading && !visibleTasks.length ? <p className="mt-4 rounded-xl border border-dashed border-[#d9d2c5] p-5 text-sm text-slate-500">{ar ? "لا توجد مهام ضمن هذا التصنيف." : "No tasks in this category."}</p> : <ul className="mt-4 space-y-3">{visibleTasks.map(task => {
           const needsSourceAudit = ["needs_owner_review", "completed"].includes(task.status) && !task.errorCode && Boolean(task.resultText?.trim()) && Date.parse(task.createdAt) < EVIDENCE_POLICY_START;
           return <li key={task.id} className="rounded-xl border border-[#eee9df] bg-[#fcfbf8] p-4"><div className="flex flex-wrap items-start justify-between gap-2"><div><p className="font-bold">{task.title}</p><p className="mt-1 text-xs text-slate-500">{task.specialistKey} · {task.status} · {ar ? "المحاولات" : "Attempts"}: {task.attemptCount ?? 0}</p></div><time className="text-xs text-slate-500">{new Date(task.createdAt).toLocaleString(locale)}</time></div>{needsSourceAudit ? <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{ar ? "يحتاج تدقيق المصادر والتواريخ: أُنشئت هذه النتيجة قبل تطبيق معيار التوثيق الجديد. لا تعتمدها تجارياً قبل مراجعة الروابط والمعلومات الأساسية." : "Source and date audit required: this result predates the stricter evidence policy. Do not rely on it for commercial decisions until its links and material claims are checked."}</p> : null}{task.status === "failed" || task.errorCode ? <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{task.errorCode && FAILURE_LABELS[task.errorCode] ? (ar ? FAILURE_LABELS[task.errorCode].ar : FAILURE_LABELS[task.errorCode].en) : (ar ? "هذه المهمة لم تُسجل كنتيجة مكتملة." : "This task has not been recorded as a completed result.")} {task.errorCode ? <span className="text-xs opacity-75">({task.errorCode})</span> : null}</p> : null}{task.resultText && task.status !== "failed" && !task.errorCode ? <div className="mt-3"><GroundedResearchResult value={task.resultText}/></div> : null}</li>;
         })}</ul>}
