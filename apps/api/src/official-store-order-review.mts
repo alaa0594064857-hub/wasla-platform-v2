@@ -57,6 +57,10 @@ export async function handleOfficialStoreOrderSupplierReview(
   try {
     const access = await authorizePlatformPermission(request, response, "platform.manage");
     if (!access) return;
+    if (!access.roleNames.includes("platform_owner")) {
+      reply(response, 403, { success: false, error: "Platform owner role required" });
+      return;
+    }
 
     let body: Record<string, unknown> | null;
     try { body = await readBody(request); }
