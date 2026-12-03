@@ -42,7 +42,10 @@ export async function handleSearchRequest(request: IncomingMessage, response: Se
          FROM store_products p
          INNER JOIN stores s ON s.id = p.store_id
          INNER JOIN accounts a ON a.id = s.account_id
-         WHERE p.status = 'active' AND s.status = 'active' AND a.status = 'active'
+         INNER JOIN business_profiles bp ON bp.account_id = a.id
+           AND bp.verification_status = 'verified'
+         WHERE p.status = 'active' AND p.stock_quantity > 0
+           AND s.status = 'active' AND a.status = 'active'
            AND (p.title ILIKE $1 ESCAPE E'\\\\' OR COALESCE(p.description, '') ILIKE $1 ESCAPE E'\\\\'
              OR s.name ILIKE $1 ESCAPE E'\\\\' OR a.display_name ILIKE $1 ESCAPE E'\\\\')
          ORDER BY p.created_at DESC LIMIT 8`,
@@ -52,6 +55,8 @@ export async function handleSearchRequest(request: IncomingMessage, response: Se
         `SELECT s.id, s.name, s.slug, a.display_name AS business_name, a.country_code
          FROM stores s
          INNER JOIN accounts a ON a.id = s.account_id
+         INNER JOIN business_profiles bp ON bp.account_id = a.id
+           AND bp.verification_status = 'verified'
          WHERE s.status = 'active' AND a.status = 'active'
            AND (s.name ILIKE $1 ESCAPE E'\\\\' OR a.display_name ILIKE $1 ESCAPE E'\\\\')
          ORDER BY s.created_at DESC LIMIT 8`,
@@ -61,7 +66,8 @@ export async function handleSearchRequest(request: IncomingMessage, response: Se
         `SELECT a.id, a.display_name, a.account_type, a.country_code,
                 bp.description, bp.website
          FROM accounts a
-         LEFT JOIN business_profiles bp ON bp.account_id = a.id
+         INNER JOIN business_profiles bp ON bp.account_id = a.id
+           AND bp.verification_status = 'verified'
          WHERE a.status = 'active'
            AND (a.display_name ILIKE $1 ESCAPE E'\\\\'
              OR COALESCE(bp.description, '') ILIKE $1 ESCAPE E'\\\\')
