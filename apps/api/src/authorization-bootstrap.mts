@@ -33,10 +33,14 @@ const definitions: readonly RoleDefinition[] = [
     "platform.users.read", "platform.users.manage", "platform.reports.read",
     "platform.reports.manage", "platform.settings.manage", "platform.audit.read", "platform.manage",
     "platform.security.read",
+    "platform.support.queue.read", "platform.support.case.reply",
+    "platform.support.case.assign", "platform.support.case.status", "platform.support.reports.read",
   ] },
   { name: "platform_admin", scope: "platform", permissions: [
     "platform.users.read", "platform.users.manage", "platform.reports.read",
     "platform.reports.manage", "platform.settings.manage", "platform.audit.read",
+    "platform.support.queue.read", "platform.support.case.reply",
+    "platform.support.case.assign", "platform.support.case.status", "platform.support.reports.read",
   ] },
   { name: "support_admin", scope: "platform", permissions: [
     "platform.support.queue.read", "platform.support.case.reply",
