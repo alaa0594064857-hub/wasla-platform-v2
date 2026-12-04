@@ -386,7 +386,7 @@ export default function App() {
   async function handleSignOut() {
     setPushBusy(true);
     try {
-      if (pushToken) await disablePushNotifications(pushToken);
+      await disablePushNotifications(pushToken || undefined);
     } catch {
       // Sign-out must remain possible even if device-token cleanup is unavailable.
     } finally {
