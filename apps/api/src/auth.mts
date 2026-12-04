@@ -6,6 +6,7 @@ import { expo } from "@better-auth/expo";
 import { getDrizzleDatabase, getDatabasePool } from "./database.js";
 import * as schema from "./db/schema.js";
 import { buildBetterAuthTrustedOrigins } from "./trusted-origins.mjs";
+import { buildAuthSecurityPolicy } from "./auth-security-policy.mjs";
 import { activatePendingVerification } from "./user-verification-lifecycle.mjs";
 import {
   buildPasswordResetUrl,
@@ -91,6 +92,8 @@ export const auth = betterAuth({
   ...(secret ? { secret } : {}),
 
   trustedOrigins,
+
+  session: buildAuthSecurityPolicy(process.env.NODE_ENV).session,
 
   database: drizzleAdapter(getDrizzleDatabase(), {
     provider: "pg",
@@ -233,6 +236,7 @@ export const auth = betterAuth({
   },
 
   advanced: {
+    ...buildAuthSecurityPolicy(process.env.NODE_ENV).advanced,
     ipAddress: {
       // Render traffic is routed through Cloudflare; this single-value header
       // is set by Cloudflare at the edge and avoids trusting an appended XFF chain.
