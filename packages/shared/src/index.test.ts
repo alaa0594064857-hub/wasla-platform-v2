@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   getTextDirection,
   hasPermission,
+  ROLE_DEFINITIONS,
   type WaslaUser,
 } from "./index";
 
@@ -157,5 +158,19 @@ describe("WASLA scoped authorization", () => {
         { scope: "personal", resourceId: null },
       ),
     ).toBe(false);
+  });
+});
+
+
+describe("WASLA support role least privilege", () => {
+  it("keeps support access without global user-directory or owner-only assignment permissions", () => {
+    const supportRole = ROLE_DEFINITIONS.find((role) => role.name === "support_admin");
+    expect(supportRole).toBeDefined();
+    expect(supportRole?.permissions).toContain("platform.support.queue.read");
+    expect(supportRole?.permissions).toContain("platform.support.case.reply");
+    expect(supportRole?.permissions).toContain("platform.support.case.status");
+    expect(supportRole?.permissions).toContain("platform.support.reports.read");
+    expect(supportRole?.permissions).not.toContain("platform.users.read");
+    expect(supportRole?.permissions).not.toContain("platform.support.case.assign");
   });
 });
