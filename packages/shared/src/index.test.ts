@@ -171,6 +171,7 @@ describe("WASLA support role least privilege", () => {
     expect(supportRole?.permissions).toContain("platform.support.case.status");
     expect(supportRole?.permissions).toContain("platform.support.reports.read");
     expect(supportRole?.permissions).not.toContain("platform.users.read");
+    expect(supportRole?.permissions).not.toContain("platform.audit.read");
     expect(supportRole?.permissions).not.toContain("platform.support.case.assign");
   });
 });
