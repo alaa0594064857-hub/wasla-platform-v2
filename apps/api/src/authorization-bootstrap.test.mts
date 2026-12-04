@@ -48,4 +48,29 @@ describe("API authorization role parity", () => {
     expect(apiPermissions).not.toContain("platform.users.read");
     expect(apiPermissions).not.toContain("platform.support.case.assign");
   });
+
+  it("keeps owner and platform-admin support access in sync with the shared role model", async () => {
+    const { ensureAuthorizationRoles } = await import("./authorization-bootstrap.mjs");
+    await ensureAuthorizationRoles();
+
+    const expectedSupportPermissions = [
+      "platform.support.queue.read",
+      "platform.support.case.reply",
+      "platform.support.case.assign",
+      "platform.support.case.status",
+      "platform.support.reports.read",
+    ];
+
+    for (const roleName of ["platform_owner", "platform_admin"]) {
+      const roleId = "role:" + roleName;
+      const assignedPermissionIds = mocks.query.mock.calls
+        .filter(([sql, params]) => String(sql).includes("INSERT INTO role_permissions")
+          && (params as unknown[])[0] === roleId)
+        .map(([, params]) => (params as unknown[])[1]);
+      const apiPermissions = assignedPermissionIds.map((id) => String(id).replace(/^permission:/, ""));
+      for (const permission of expectedSupportPermissions) {
+        expect(apiPermissions).toContain(permission);
+      }
+    }
+  });
 });
