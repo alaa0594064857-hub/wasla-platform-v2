@@ -39,16 +39,16 @@ function sellerInquiryPermissionSql(inquiryAlias: string, userPlaceholder: numbe
           INNER JOIN roles r ON r.id = sm.role_id AND r.scope_type = sm.role_scope
           INNER JOIN role_permissions rp ON rp.role_id = r.id AND rp.scope_type = r.scope_type
           INNER JOIN permissions p ON p.id = rp.permission_id AND p.scope_type = rp.scope_type
-          WHERE sm.store_id = s.id AND sm.user_id = ${userPlaceholder} AND sm.status = 'active'
-            AND p.permission_key = ANY(${permissionsPlaceholder}::text[])
+          WHERE sm.store_id = s.id AND sm.user_id = $${userPlaceholder} AND sm.status = 'active'
+            AND p.permission_key = ANY($${permissionsPlaceholder}::text[])
         )
         OR EXISTS (
           SELECT 1 FROM account_members am
           INNER JOIN roles r ON r.id = am.role_id AND r.scope_type = am.role_scope
           INNER JOIN role_permissions rp ON rp.role_id = r.id AND rp.scope_type = r.scope_type
           INNER JOIN permissions p ON p.id = rp.permission_id AND p.scope_type = rp.scope_type
-          WHERE am.account_id = s.account_id AND am.user_id = ${userPlaceholder} AND am.status = 'active'
-            AND p.permission_key = ANY(${permissionsPlaceholder}::text[])
+          WHERE am.account_id = s.account_id AND am.user_id = $${userPlaceholder} AND am.status = 'active'
+            AND p.permission_key = ANY($${permissionsPlaceholder}::text[])
         )
       )
   )`;
