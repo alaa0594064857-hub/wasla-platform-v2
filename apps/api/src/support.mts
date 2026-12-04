@@ -40,7 +40,16 @@ export async function handleSupportRequest(req:IncomingMessage,res:ServerRespons
      const before=old.rows[0],status=input.status===undefined?before.status:String(input.status),priority=input.priority===undefined?before.priority:String(input.priority),assignee=input.assignedToUserId===undefined?before.assignee:input.assignedToUserId;
      if(!statuses.includes(status)||!priorities.includes(priority)||(assignee!==null&&typeof assignee!=="string")||(typeof assignee==="string"&&!uuid.test(assignee))){await c.query("ROLLBACK");send(res,400,{success:false,error:"Invalid status, priority, or assignee"});return;}
      if(status!==before.status&&!((before.status==="open"&&["in_progress","waiting_for_user","closed"].includes(status))||(before.status==="in_progress"&&["waiting_for_user","resolved","closed"].includes(status))||(before.status==="waiting_for_user"&&["in_progress","resolved","closed"].includes(status))||(before.status==="resolved"&&["in_progress","closed"].includes(status)))){await c.query("ROLLBACK");send(res,409,{success:false,error:"Unsupported status transition"});return;}
-     if(typeof assignee==="string"&&!(await c.query("SELECT id FROM users WHERE id=$1 AND status='active' AND email_verified=TRUE",[assignee])).rowCount){await c.query("ROLLBACK");send(res,400,{success:false,error:"Assignee must be active and verified"});return;}
+     if(typeof assignee==="string"&&!(await c.query(`SELECT u.id FROM users u
+       WHERE u.id=$1 AND u.status='active' AND u.email_verified=TRUE
+         AND EXISTS (
+           SELECT 1 FROM platform_role_assignments pra
+           INNER JOIN roles r ON r.id=pra.role_id AND r.scope_type='platform'
+           INNER JOIN role_permissions rp ON rp.role_id=r.id AND rp.scope_type='platform'
+           INNER JOIN permissions p ON p.id=rp.permission_id AND p.scope_type='platform'
+           WHERE pra.user_id=u.id AND pra.status='active' AND pra.role_scope='platform'
+             AND p.permission_key='platform.support.queue.read'
+         )`,[assignee])).rowCount){await c.query("ROLLBACK");send(res,400,{success:false,error:"Assignee must be an active support agent"});return;}
      const updated=await c.query(`UPDATE support_tickets SET status=$2,priority=$3,assigned_to_user_id=$4,updated_at=NOW(),resolved_at=CASE WHEN $2='resolved' THEN COALESCE(resolved_at,NOW()) WHEN $2='in_progress' THEN NULL ELSE resolved_at END,closed_at=CASE WHEN $2='closed' THEN COALESCE(closed_at,NOW()) ELSE NULL END WHERE id=$1 RETURNING id,status,priority,assigned_to_user_id AS "assignedToUserId",updated_at AS "updatedAt"`,[id,status,priority,assignee]);
      for(const [oldValue,newValue,event] of [[before.status,status,"status_changed"],[before.priority,priority,"priority_changed"],[before.assignee,assignee,"assigned"]] as const)if(oldValue!==newValue)await c.query("INSERT INTO support_ticket_events(ticket_id,actor_user_id,event_type,from_value,to_value) VALUES($1,$2,$3,$4,$5)",[id,access.userId,event,String(oldValue??""),String(newValue??"")]);
      if(status!==before.status){
