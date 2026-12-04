@@ -240,7 +240,7 @@ export async function handleMemberStoreOrdersRequest(
     try {
       await client.query("BEGIN");
       const store = await client.query(
-        "SELECT id, account_id AS \"accountId\", return_policy AS \"returnPolicy\", return_policy_version AS \"returnPolicyVersion\" FROM stores WHERE slug = $1 AND status = 'active' FOR SHARE",
+        "SELECT s.id, s.account_id AS \"accountId\", s.return_policy AS \"returnPolicy\", s.return_policy_version AS \"returnPolicyVersion\" FROM stores s INNER JOIN accounts a ON a.id=s.account_id AND a.status='active' WHERE s.slug = $1 AND s.status = 'active' FOR SHARE",
         [slug],
       );
       if (store.rowCount !== 1) {
@@ -465,6 +465,7 @@ export async function handleMemberStoreOrdersRequest(
            JOIN role_permissions rp ON rp.role_id = r.id AND rp.scope_type = r.scope_type
            JOIN permissions p ON p.id = rp.permission_id AND p.scope_type = rp.scope_type
            WHERE am.account_id = $3 AND am.status = 'active'
+             AND EXISTS (SELECT 1 FROM accounts a WHERE a.id=am.account_id AND a.status='active')
              AND p.permission_key = ANY($4::text[])
            UNION
            SELECT sm.user_id
@@ -473,6 +474,7 @@ export async function handleMemberStoreOrdersRequest(
            JOIN role_permissions rp ON rp.role_id = r.id AND rp.scope_type = r.scope_type
            JOIN permissions p ON p.id = rp.permission_id AND p.scope_type = rp.scope_type
            WHERE sm.store_id = $5 AND sm.status = 'active'
+             AND EXISTS (SELECT 1 FROM stores s JOIN accounts a ON a.id=s.account_id AND a.status='active' WHERE s.id=sm.store_id AND s.status='active')
              AND p.permission_key = ANY($4::text[])
          ) recipients
          WHERE recipients.user_id <> $7`,
@@ -730,6 +732,7 @@ export async function handleMemberStoreOrdersRequest(
          SELECT am.user_id
          FROM account_members am
          JOIN stores s ON s.account_id = am.account_id
+         JOIN accounts a ON a.id=s.account_id AND a.status='active'
          JOIN roles r ON r.id = am.role_id AND r.scope_type = am.role_scope
          JOIN role_permissions rp ON rp.role_id = r.id AND rp.scope_type = r.scope_type
          JOIN permissions p ON p.id = rp.permission_id AND p.scope_type = rp.scope_type
@@ -739,6 +742,7 @@ export async function handleMemberStoreOrdersRequest(
          SELECT sm.user_id
          FROM store_members sm
          JOIN stores s ON s.id = sm.store_id
+         JOIN accounts a ON a.id=s.account_id AND a.status='active'
          JOIN roles r ON r.id = sm.role_id AND r.scope_type = sm.role_scope
          JOIN role_permissions rp ON rp.role_id = r.id AND rp.scope_type = r.scope_type
          JOIN permissions p ON p.id = rp.permission_id AND p.scope_type = rp.scope_type
@@ -762,6 +766,7 @@ export async function handleMemberStoreOrdersRequest(
          SELECT am.user_id
          FROM account_members am
          JOIN stores s ON s.account_id = am.account_id
+         JOIN accounts a ON a.id=s.account_id AND a.status='active'
          JOIN roles r ON r.id = am.role_id AND r.scope_type = am.role_scope
          JOIN role_permissions rp ON rp.role_id = r.id AND rp.scope_type = r.scope_type
          JOIN permissions p ON p.id = rp.permission_id AND p.scope_type = rp.scope_type
@@ -771,6 +776,7 @@ export async function handleMemberStoreOrdersRequest(
          SELECT sm.user_id
          FROM store_members sm
          JOIN stores s ON s.id = sm.store_id
+         JOIN accounts a ON a.id=s.account_id AND a.status='active'
          JOIN roles r ON r.id = sm.role_id AND r.scope_type = sm.role_scope
          JOIN role_permissions rp ON rp.role_id = r.id AND rp.scope_type = r.scope_type
          JOIN permissions p ON p.id = rp.permission_id AND p.scope_type = rp.scope_type
