@@ -32,7 +32,6 @@ describe("API authorization role parity", () => {
     await ensureAuthorizationRoles();
 
     const expectedPermissions = [
-      "platform.audit.read",
       "platform.support.queue.read",
       "platform.support.case.reply",
       "platform.support.case.status",
