@@ -607,6 +607,8 @@ it("notifies the buyer when a merchant accepts a pending request", async () => {
     expect(sql).toContain('o.fulfilment_snapshot ELSE NULL END AS "fulfilmentSnapshot"');
     expect(sql).toContain('d.details ELSE NULL END AS "disputeDetails"');
     expect(sql).toContain('rr.details ELSE NULL END AS "returnDetails"');
+    expect(sql).toContain('o.tracking_number ELSE NULL END AS "trackingNumber"');
+    expect(sql).toContain('o.tracking_url ELSE NULL END AS "trackingUrl"');
     expect(query.mock.calls[0][1]).toEqual([
       "demo", "11111111-1111-4111-8111-111111111111",
       ["store.order.read", "account.order.read"],
