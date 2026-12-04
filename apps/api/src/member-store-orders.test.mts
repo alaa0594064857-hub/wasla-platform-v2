@@ -372,6 +372,7 @@ it("notifies the buyer when a merchant accepts a pending request", async () => {
     expect(String(notificationCall[0])).toContain("store_members");
     expect(String(notificationCall[0])).toContain("account_members");
     expect(String(notificationCall[0])).toContain("p.permission_key = ANY($4::text[])");
+    expect(String(notificationCall[0])).toContain("a.status='active'");
     expect(String(notificationCall[0])).toContain("recipients.user_id <> $7");
     expect(notificationCall[1]).toEqual([
       "demo", "66666666-6666-4666-8666-666666666666", "44444444-4444-4444-8444-444444444444",
