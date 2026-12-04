@@ -26,6 +26,12 @@ export async function handlePlatformUsersRequest(
   try {
     const access = await authorizePlatformPermission(request, response, "platform.users.read");
     if (!access) return;
+    const isPlatformOwner = access.roleNames.includes("platform_owner");
+    const canReadDirectory = isPlatformOwner || access.roleNames.includes("platform_admin");
+    if (!canReadDirectory) {
+      reply(response, 403, { success: false, error: "Platform user directory access required" });
+      return;
+    }
 
     const url = new URL(request.url ?? "/api/platform/users", "http://localhost");
     const rawPage = url.searchParams.get("page") ?? "1";
@@ -73,9 +79,13 @@ export async function handlePlatformUsersRequest(
       [pattern, limit, (page - 1) * limit],
     );
 
+    const users = rows.rows.map((row) => {
+      const { is_platform_owner: ownerFlag, ...publicFields } = row as Record<string, unknown>;
+      return isPlatformOwner ? { ...publicFields, is_platform_owner: ownerFlag } : publicFields;
+    });
     reply(response, 200, {
       success: true,
-      users: rows.rows,
+      users,
       pagination: {
         page,
         limit,
