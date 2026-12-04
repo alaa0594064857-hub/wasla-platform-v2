@@ -81,6 +81,7 @@ describe("member store returns and exchanges",()=>{
   expect(response.status).toBe(200);
   expect(await response.json()).toMatchObject({success:true,returnRequest:{id:requestId,status:"item_received"}});
   expect(String(clientQuery.mock.calls[2][0])).toContain('requested_resolution AS "requestedResolution"');
+  expect(String(clientQuery.mock.calls[3][0])).toContain("a.status='active'");
   expect(String(clientQuery.mock.calls[4][0])).toContain("status='item_received'");
   expect(clientQuery.mock.calls.some(call=>String(call[0]).includes("UPDATE store_products"))).toBe(false);
  });
