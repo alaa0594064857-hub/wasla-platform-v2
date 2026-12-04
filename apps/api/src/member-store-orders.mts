@@ -142,18 +142,28 @@ export async function handleMemberStoreOrdersRequest(
     const result = await pool.query(
       `SELECT o.id, o.order_number AS "orderNumber", o.store_id AS "storeId",
               o.buyer_user_id AS "buyerUserId", o.status, o.currency, o.items,
-              o.subtotal::text AS subtotal, o.buyer_note AS "buyerNote",
-              o.fulfilment_snapshot AS "fulfilmentSnapshot",
+              o.subtotal::text AS subtotal,
+              CASE WHEN o.buyer_user_id = $2 OR ${merchantPermission(2, 4)} THEN o.buyer_note ELSE NULL END AS "buyerNote",
+              CASE WHEN o.buyer_user_id = $2 OR ${merchantPermission(2, 4)} THEN o.fulfilment_snapshot ELSE NULL END AS "fulfilmentSnapshot",
               o.return_policy_snapshot AS "returnPolicySnapshot", o.return_policy_version AS "returnPolicyVersion",
               o.merchant_note AS "merchantNote",
-              o.carrier_name AS "carrierName", o.tracking_number AS "trackingNumber",
-              o.tracking_url AS "trackingUrl", o.shipped_at AS "shippedAt",
+              o.carrier_name AS "carrierName",
+              CASE WHEN o.buyer_user_id = $2 OR ${merchantPermission(2, 4)} THEN o.tracking_number ELSE NULL END AS "trackingNumber",
+              CASE WHEN o.buyer_user_id = $2 OR ${merchantPermission(2, 4)} THEN o.tracking_url ELSE NULL END AS "trackingUrl",
+              o.shipped_at AS "shippedAt",
               o.delivery_confirmed_at AS "deliveryConfirmedAt",
-              d.id AS "disputeId", d.reason AS "disputeReason", d.details AS "disputeDetails",
-              d.status AS "disputeStatus", d.merchant_response AS "merchantResponse",
-              rr.id AS "returnRequestId", rr.items AS "returnItems", rr.requested_resolution AS "returnResolution",
-              rr.reason AS "returnReason", rr.details AS "returnDetails",
-              rr.status AS "returnStatus", rr.merchant_response AS "returnMerchantResponse",
+              CASE WHEN o.buyer_user_id = $2 OR ${merchantPermission(2, 4)} THEN d.id ELSE NULL END AS "disputeId",
+              CASE WHEN o.buyer_user_id = $2 OR ${merchantPermission(2, 4)} THEN d.reason ELSE NULL END AS "disputeReason",
+              CASE WHEN o.buyer_user_id = $2 OR ${merchantPermission(2, 4)} THEN d.details ELSE NULL END AS "disputeDetails",
+              d.status AS "disputeStatus",
+              CASE WHEN o.buyer_user_id = $2 OR ${merchantPermission(2, 4)} THEN d.merchant_response ELSE NULL END AS "merchantResponse",
+              CASE WHEN o.buyer_user_id = $2 OR ${merchantPermission(2, 4)} THEN rr.id ELSE NULL END AS "returnRequestId",
+              CASE WHEN o.buyer_user_id = $2 OR ${merchantPermission(2, 4)} THEN rr.items ELSE NULL END AS "returnItems",
+              CASE WHEN o.buyer_user_id = $2 OR ${merchantPermission(2, 4)} THEN rr.requested_resolution ELSE NULL END AS "returnResolution",
+              CASE WHEN o.buyer_user_id = $2 OR ${merchantPermission(2, 4)} THEN rr.reason ELSE NULL END AS "returnReason",
+              CASE WHEN o.buyer_user_id = $2 OR ${merchantPermission(2, 4)} THEN rr.details ELSE NULL END AS "returnDetails",
+              rr.status AS "returnStatus",
+              CASE WHEN o.buyer_user_id = $2 OR ${merchantPermission(2, 4)} THEN rr.merchant_response ELSE NULL END AS "returnMerchantResponse",
               rr.created_at AS "returnCreatedAt", rr.item_received_at AS "returnItemReceivedAt",
               o.created_at AS "createdAt", o.updated_at AS "updatedAt"
        FROM member_store_orders o
@@ -173,7 +183,7 @@ export async function handleMemberStoreOrdersRequest(
        WHERE s.slug = $1 AND s.status = 'active'
          AND (o.buyer_user_id = $2 OR ${merchantPermission(2, 3)})
        ORDER BY o.created_at DESC LIMIT 100`,
-      [slug, session.user.id, ["store.order.read", "account.order.read"]],
+      [slug, session.user.id, ["store.order.read", "account.order.read"], ["store.order.customer_details.read", "account.order.customer_details.read"]],
     );
     respond(response, 200, { success: true, orders: result.rows });
     return;

@@ -114,6 +114,15 @@ describe("WASLA scoped authorization", () => {
     ).toBe(true);
   });
 
+  it("does not allow a store employee to read sensitive customer order details", () => {
+    expect(
+      hasPermission(storeEmployee, "store.order.customer_details.read", {
+        scope: "store",
+        resourceId: "store-1",
+      }),
+    ).toBe(false);
+  });
+
   it("does not allow a store employee to manage inventory", () => {
     expect(
       hasPermission(storeEmployee, "store.inventory.manage", {
