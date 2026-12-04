@@ -28,7 +28,8 @@ async function storePermission(storeId: string, userId: string, permissions: str
   const db = getDatabasePool();
   const result = await db.query(
     `SELECT s.id,s.account_id AS "accountId",s.slug,s.name
-     FROM stores s WHERE s.id=$1 AND (
+     FROM stores s WHERE s.id=$1 AND s.status='active'
+       AND EXISTS (SELECT 1 FROM accounts a WHERE a.id=s.account_id AND a.status='active') AND (
        EXISTS (SELECT 1 FROM account_members am JOIN roles r ON r.id=am.role_id AND r.scope_type=am.role_scope
          JOIN role_permissions rp ON rp.role_id=r.id AND rp.scope_type=r.scope_type
          JOIN permissions p ON p.id=rp.permission_id AND p.scope_type=rp.scope_type
