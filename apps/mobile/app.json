@@ -18,8 +18,7 @@
       "bundleIdentifier": "com.wasla.app"
     },
     "android": {
-      "package": "com.wasla.app",
-      "backgroundColor": "#030817"
+      "package": "com.wasla.app"
     },
     "plugins": [
       "expo-secure-store",
@@ -29,16 +28,7 @@
           "photosPermission": "Allow WASLA to select a profile photo from your photo library."
         }
       ],
-      "expo-notifications",
-      [
-        "expo-splash-screen",
-        {
-          "image": "./assets/branding/wasla-app-icon.png",
-          "imageWidth": 180,
-          "resizeMode": "contain",
-          "backgroundColor": "#030817"
-        }
-      ]
+      "expo-notifications"
     ]
   }
 }
