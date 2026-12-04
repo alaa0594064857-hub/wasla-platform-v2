@@ -61,6 +61,7 @@ describe("platform user directory least privilege", () => {
     const body = await response.json();
     expect(body.users[0]).not.toHaveProperty("is_platform_owner");
     expect(body.pagination.total).toBe(1);
+    expect(mocks.query).toHaveBeenCalledTimes(2);
   });
 
   it("keeps owner flags visible to the explicit platform owner", async () => {
