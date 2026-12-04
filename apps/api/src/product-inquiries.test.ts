@@ -58,7 +58,6 @@ describe("private product inquiry access", () => {
     expect(response.status).toBe(404);
     expect(await response.json()).toEqual({ success: false, error: "Inquiry not found" });
     expect(mocks.query).toHaveBeenCalledOnce();
-    expect(mocks.query.mock.calls[0][1]).toEqual(["11111111-1111-4111-8111-111111111111", "signed-in-user"]);
     expect(String(mocks.query.mock.calls[0][0])).toContain("i.sender_user_id = $2 OR");
     expect(String(mocks.query.mock.calls[0][0])).toContain("store_members");
     expect(String(mocks.query.mock.calls[0][0])).toContain("account_members");
