@@ -20,6 +20,7 @@ import {
   TextInput,
   ActivityIndicator,
   Image,
+  Linking,
   View,
 } from "react-native";
 
@@ -89,6 +90,8 @@ const copy = {
     profileSaved: "تم حفظ الملف الشخصي بنجاح.",
     profileError: "تعذر تحميل أو حفظ الملف الشخصي.",
     profileHint: "بياناتك الشخصية لا تظهر إلا بعد تسجيل الدخول.",
+    deleteAccount: "طلب حذف الحساب والبيانات",
+    deleteAccountHint: "يفتح صفحة توضح طريقة تقديم طلب الحذف ومراجعته عبر الدعم.",
     enableNotifications: "تفعيل إشعارات الهاتف",
     notificationsEnabled: "تم تفعيل إشعارات الهاتف على هذا الجهاز.",
     notificationsError: "تعذر تفعيل الإشعارات. تحقق من الأذونات وإعداد التطبيق."
@@ -156,6 +159,8 @@ const copy = {
     profileSaved: "Your profile was saved.",
     profileError: "Could not load or save your profile.",
     profileHint: "Your profile details are available after sign-in.",
+    deleteAccount: "Request account and data deletion",
+    deleteAccountHint: "Opens the page explaining how to submit and review a deletion request through Support.",
     enableNotifications: "Enable phone notifications",
     notificationsEnabled: "Phone notifications are enabled on this device.",
     notificationsError: "Could not enable notifications. Check permissions and app setup."
@@ -469,6 +474,14 @@ export default function App() {
                       <TextInput value={website} onChangeText={setWebsite} autoCapitalize="none" keyboardType="url" placeholder={t.website} style={styles.countryInput} />
                       <Pressable accessibilityRole="button" onPress={() => void saveProfile()} disabled={profileBusy} style={styles.catalogueButton}>
                         {profileBusy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryButtonText}>{t.saveProfile}</Text>}
+                      </Pressable>
+                      <Text style={[styles.noteText, rtl && styles.textRight]}>{t.deleteAccountHint}</Text>
+                      <Pressable
+                        accessibilityRole="link"
+                        onPress={() => void Linking.openURL("https://wasla.trade/delete-account")}
+                        style={styles.catalogueButton}
+                      >
+                        <Text style={styles.primaryButtonText}>{t.deleteAccount}</Text>
                       </Pressable>
                     </>
                   ) : (
