@@ -286,6 +286,7 @@ export const ROLE_DEFINITIONS = [
       "platform.reports.read",
       "platform.reports.manage",
       "platform.settings.manage",
+      "platform.audit.read",
       "platform.support.queue.read",
       "platform.support.case.reply",
       "platform.support.case.assign",
@@ -315,7 +316,6 @@ export const ROLE_DEFINITIONS = [
     name: "support_admin",
     scope: "platform",
     permissions: [
-      "platform.audit.read",
       "platform.support.queue.read",
       "platform.support.case.reply",
       "platform.support.case.status",
