@@ -67,6 +67,19 @@ describe("platform audit endpoint", () => {
     expect(sql).toContain("LIMIT $1");
   });
 
+  it("denies support-only roles access to the combined global audit feed", async () => {
+    mocks.authorize.mockResolvedValueOnce({
+      userId: "support-user",
+      roleNames: ["support_admin"],
+      permissions: ["platform.audit.read"],
+    });
+    const baseUrl = await startServer();
+    const response = await fetch(`${baseUrl}/api/platform/audit`);
+    expect(response.status).toBe(403);
+    expect(await response.json()).toMatchObject({ success: false, error: "Global audit access required" });
+    expect(mocks.query).not.toHaveBeenCalled();
+  });
+
   it("does not query audit data when platform permission is denied", async () => {
     mocks.authorize.mockImplementationOnce((_request, response) => {
       response.writeHead(403, { "Content-Type": "application/json" });
