@@ -39,7 +39,8 @@ const definitions: readonly RoleDefinition[] = [
     "platform.reports.manage", "platform.settings.manage", "platform.audit.read",
   ] },
   { name: "support_admin", scope: "platform", permissions: [
-    "platform.users.read", "platform.audit.read",
+    "platform.audit.read", "platform.support.queue.read", "platform.support.case.reply",
+    "platform.support.case.status", "platform.support.reports.read",
   ] },
   { name: "account_owner", scope: "account", permissions: accountOwner },
   { name: "account_admin", scope: "account", permissions: accountOwner.filter((permission) => permission !== "account.delete") },
