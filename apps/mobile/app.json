@@ -9,7 +9,7 @@
     "newArchEnabled": true,
     "icon": "./assets/branding/wasla-app-icon.png",
     "splash": {
-      "image": "./assets/branding/wasla-app-icon.png",
+      "image": "./assets/branding/wasla-splash.png",
       "resizeMode": "contain",
       "backgroundColor": "#030817"
     },
