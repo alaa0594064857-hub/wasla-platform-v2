@@ -19,7 +19,9 @@ export async function handleBrokerageCommissionInvoices(req:IncomingMessage,res:
  try{
   const session=await auth.api.getSession({headers:fromNodeHeaders(req.headers)});
   if(!session){send(res,401,{success:false,error:"Authentication required"});return;}
-  if(!await authorizePlatformPermission(req,res,"platform.manage"))return;
+  const access=await authorizePlatformPermission(req,res,"platform.manage");
+  if(!access)return;
+  if(!access.roleNames.includes("platform_owner")){send(res,403,{success:false,error:"Platform owner access required"});return;}
   const db=getDatabasePool();
   if(req.method==="GET"){
    const [invoices,entries]=await Promise.all([
