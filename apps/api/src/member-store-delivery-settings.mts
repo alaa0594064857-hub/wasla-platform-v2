@@ -22,13 +22,14 @@ export async function handleStoreDeliverySettingsRequest(req: IncomingMessage, r
   const client = await pool.connect();
   try {
     const store = await client.query<{ id: string; account_id: string }>(
-      "SELECT id, account_id FROM stores WHERE slug = $1 AND status = 'active' LIMIT 1", [slug],
+      "SELECT s.id, s.account_id FROM stores s INNER JOIN accounts a ON a.id=s.account_id AND a.status='active' WHERE s.slug = $1 AND s.status = 'active' LIMIT 1", [slug],
     );
     if (!store.rowCount) { send(res, 404, { success: false, error: "Store not found" }); return; }
     const storeId = store.rows[0].id;
     if (req.method === "GET") {
       const access = await client.query(
-        `SELECT 1 FROM stores s WHERE s.id = $1 AND (
+        `SELECT 1 FROM stores s WHERE s.id = $1 AND s.status = 'active'
+          AND EXISTS (SELECT 1 FROM accounts a WHERE a.id=s.account_id AND a.status='active') AND (
           EXISTS (SELECT 1 FROM account_members am JOIN roles r ON r.id=am.role_id AND r.scope_type=am.role_scope
             JOIN role_permissions rp ON rp.role_id=r.id AND rp.scope_type=r.scope_type
             JOIN permissions p ON p.id=rp.permission_id AND p.scope_type=rp.scope_type
@@ -87,7 +88,8 @@ export async function handleStoreDeliverySettingsRequest(req: IncomingMessage, r
     }
     await client.query("BEGIN");
     const permission = await client.query(
-      `SELECT s.id FROM stores s WHERE s.id=$1 AND (
+      `SELECT s.id FROM stores s WHERE s.id=$1 AND s.status='active'
+        AND EXISTS (SELECT 1 FROM accounts a WHERE a.id=s.account_id AND a.status='active') AND (
         EXISTS (SELECT 1 FROM account_members am JOIN roles r ON r.id=am.role_id AND r.scope_type=am.role_scope
           JOIN role_permissions rp ON rp.role_id=r.id AND rp.scope_type=r.scope_type
           JOIN permissions p ON p.id=rp.permission_id AND p.scope_type=rp.scope_type
@@ -141,7 +143,8 @@ export async function handlePublicStoreDeliverySettingsRequest(_req: IncomingMes
         d.service_areas AS "serviceAreas", d.delivery_fee::text AS "deliveryFee",
         d.fee_currency AS "feeCurrency", d.preparation_days AS "preparationDays",
         d.delivery_note_ar AS "deliveryNoteAr", d.delivery_note_en AS "deliveryNoteEn"
-       FROM stores s JOIN member_store_delivery_settings d ON d.store_id=s.id
+       FROM stores s JOIN accounts a ON a.id=s.account_id AND a.status='active'
+       JOIN member_store_delivery_settings d ON d.store_id=s.id
        WHERE s.slug=$1 AND s.status='active' AND (d.delivery_enabled OR d.pickup_enabled)
        LIMIT 1`, [slug],
     );

@@ -170,12 +170,13 @@ export async function handleMemberManagement(
            am.status,
            r.name AS role
          FROM account_members am
+         INNER JOIN accounts a ON a.id = am.account_id AND a.status = 'active'
          INNER JOIN roles r
            ON r.id = am.role_id
           AND r.scope_type = am.role_scope
          WHERE am.id = $1
            AND am.account_id = $2
-         FOR UPDATE OF am`,
+         FOR UPDATE OF am, a`,
         [membershipId, accountId],
       );
 
@@ -237,6 +238,7 @@ export async function handleMemberManagement(
            ON p.id = rp.permission_id
           AND p.scope_type = rp.scope_type
          WHERE am.account_id = $1
+           AND EXISTS (SELECT 1 FROM accounts a WHERE a.id = am.account_id AND a.status = 'active')
            AND am.user_id = $2
            AND am.status = 'active'
            AND p.permission_key = $3
