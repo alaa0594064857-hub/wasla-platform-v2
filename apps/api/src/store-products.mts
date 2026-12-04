@@ -85,6 +85,7 @@ export async function handleStoreProductsRequest(
     const permission = await pool.query(
       `SELECT s.id, s.account_id FROM stores s
        WHERE s.slug = $1 AND s.status = 'active'
+         AND EXISTS (SELECT 1 FROM accounts a WHERE a.id = s.account_id AND a.status = 'active')
          AND ${hasStoreProductPermissionSql(requiredPermissions)}
        LIMIT 1`,
       [slug, session.user.id],
