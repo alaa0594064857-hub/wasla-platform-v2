@@ -441,20 +441,6 @@ export default function App() {
           <View style={styles.goldLine} />
         </View>
 
-        {session?.user ? (
-          <View style={styles.grid}>
-            {modules.map((item) => {
-              const section = "section" in item ? item.section : item.key;
-              return (
-                <Pressable key={item.key} accessibilityRole="button" accessibilityState={{ selected: activeSection === section }} onPress={() => setActiveSection(section as typeof activeSection)} style={[styles.moduleCard, activeSection === section && styles.moduleCardActive]}>
-                  <Text style={styles.moduleIcon}>{item.icon}</Text>
-                  <Text style={[styles.moduleTitle, rtl && styles.textRight, activeSection === section && styles.moduleTitleActive]}>{t[item.key]}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        ) : null}
-
         <View style={styles.authCard}>
           {session?.user ? (
             <>
@@ -561,6 +547,20 @@ export default function App() {
         </View>
         <Text style={styles.footer}>{t.footer}</Text>
       </ScrollView>
+      {session?.user ? (
+        <View style={[styles.bottomNav, rtl && styles.rowRtl]}>
+          {modules.map((item) => {
+            const section = "section" in item ? item.section : item.key;
+            const selected = activeSection === section;
+            return (
+              <Pressable key={item.key} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => setActiveSection(section as typeof activeSection)} style={[styles.bottomNavItem, selected && styles.bottomNavItemActive]}>
+                <Text style={[styles.bottomNavIcon, selected && styles.bottomNavIconActive]}>{item.icon}</Text>
+                <Text numberOfLines={1} style={[styles.bottomNavLabel, selected && styles.bottomNavLabelActive]}>{t[item.key]}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : null}
     </SafeAreaView>
   );
 }
@@ -588,6 +588,13 @@ const styles = StyleSheet.create({
   sectionTitle: { color: "#14283F", fontSize: 18, fontWeight: "800" },
   goldLine: { width: 54, height: 3, borderRadius: 3, backgroundColor: "#C9A45D" },
   grid: { marginTop: 18, flexDirection: "row", flexWrap: "wrap", gap: 12 },
+  bottomNav: { flexDirection: "row", alignItems: "stretch", justifyContent: "space-around", backgroundColor: "#FFFFFF", borderTopWidth: 1, borderTopColor: "#ECE6D9", paddingHorizontal: 4, paddingTop: 7, paddingBottom: 5, gap: 2 },
+  bottomNavItem: { flex: 1, minWidth: 0, alignItems: "center", justifyContent: "center", paddingHorizontal: 2, paddingVertical: 5, borderRadius: 9, gap: 2 },
+  bottomNavItemActive: { backgroundColor: "#14283F" },
+  bottomNavIcon: { color: "#A17B3D", fontSize: 18, fontWeight: "800" },
+  bottomNavIconActive: { color: "#D8B56D" },
+  bottomNavLabel: { color: "#536171", fontSize: 9, fontWeight: "700", textAlign: "center" },
+  bottomNavLabelActive: { color: "#FFFFFF" },
   moduleCard: { width: "31%", minHeight: 88, flexGrow: 1, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#ECE6D9", borderRadius: 16, padding: 12, justifyContent: "space-between" },
   moduleCardActive: { backgroundColor: "#14283F", borderColor: "#C9A45D" },
   moduleTitleActive: { color: "#FFFFFF" },
