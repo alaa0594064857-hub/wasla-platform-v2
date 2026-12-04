@@ -54,6 +54,24 @@ describe("member store order complaints", () => {
     expect(String(clientQuery.mock.calls[2][0])).toContain("ON CONFLICT");
     expect(String(clientQuery.mock.calls[3][0])).toContain("audit_logs");
   });
+  it("blocks merchant complaint replies when the parent business account is inactive", async () => {
+    const merchant = "55555555-5555-4555-8555-555555555555";
+    vi.mocked(auth.api.getSession).mockResolvedValueOnce({ user: { id: merchant } } as never);
+    clientQuery.mockResolvedValueOnce({ rowCount: null, rows: [] })
+      .mockResolvedValueOnce({ rowCount: 1, rows: [{ orderStatus: "completed", buyerId: buyer, storeId }] })
+      .mockResolvedValueOnce({ rowCount: 1, rows: [{ id: disputeId, status: "open", buyerId: buyer }] })
+      .mockResolvedValueOnce({ rowCount: 0, rows: [] })
+      .mockResolvedValueOnce({ rowCount: null, rows: [] });
+    const base = await start();
+    const response = await fetch(base + url + "/response", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ response: "We have reviewed this complaint and will follow up shortly." }),
+    });
+    expect(response.status).toBe(403);
+    expect(String(clientQuery.mock.calls[3][0])).toContain("a.status='active'");
+    expect(clientQuery.mock.calls.some(call => String(call[0]).startsWith("UPDATE member_store_order_disputes"))).toBe(false);
+  });
   it("rejects a duplicate open complaint without committing", async () => {
     clientQuery.mockResolvedValueOnce({ rowCount: null, rows: [] })
       .mockResolvedValueOnce({ rowCount: 1, rows: [{ orderStatus: "shipped", buyerId: buyer, storeId }] })
