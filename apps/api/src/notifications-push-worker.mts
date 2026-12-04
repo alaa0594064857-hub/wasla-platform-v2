@@ -69,6 +69,9 @@ async function loadPushTargets(notificationId: string): Promise<PushTarget[]> {
             n.title_ar, n.title_en, n.body_ar, n.body_en, n.action_url,
             d.token
      FROM notifications n
+     JOIN users u ON u.id = n.user_id
+       AND u.status = 'active'
+       AND u.email_verified = TRUE
      JOIN notification_push_devices d ON d.user_id = n.user_id
      WHERE n.id = $1
      ORDER BY d.created_at ASC`,

@@ -61,6 +61,10 @@ describe("notification push outbox worker", () => {
         actionUrl: "/messages",
       },
     }]);
+    const targetSql = String(mocks.query.mock.calls[1][0]);
+    expect(targetSql).toContain("JOIN users u ON u.id = n.user_id");
+    expect(targetSql).toContain("u.status = 'active'");
+    expect(targetSql).toContain("u.email_verified = TRUE");
     expect(String(mocks.query.mock.calls[0][0])).toContain("FOR UPDATE SKIP LOCKED");
     expect(String(mocks.query.mock.calls[2][0])).toContain("status = 'delivered'");
   });
