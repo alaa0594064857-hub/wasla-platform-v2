@@ -37,7 +37,9 @@ const copy = {
     business: "الأعمال والموردون",
     trade: "الفرص التجارية",
     messages: "الرسائل",
-    account: "حساب موحد",
+    notifications: "الإشعارات",
+    profileTab: "حسابي",
+    account: "أقسام وصلة",
     footer: "وصلة تجمع عالم التجارة والأعمال.",
     setup: "كتالوج المتجر الرسمي مرتبط بواجهة WASLA API.",
     country: "رمز دولة التوصيل (مثلاً TR أو US)",
@@ -100,7 +102,9 @@ const copy = {
     business: "Businesses & suppliers",
     trade: "Trade opportunities",
     messages: "Messages",
-    account: "One unified account",
+    notifications: "Notifications",
+    profileTab: "My account",
+    account: "WASLA sections",
     footer: "WASLA connects commerce and business.",
     setup: "The official store catalogue is connected to the WASLA API.",
     country: "Delivery country code (e.g. TR or US)",
@@ -158,11 +162,14 @@ const modules = [
   { key: "shops", icon: "▦" },
   { key: "business", icon: "◈" },
   { key: "trade", icon: "⇄" },
-  { key: "messages", icon: "✉" }
+  { key: "messages", icon: "✉" },
+  { key: "notifications", icon: "◉" },
+  { key: "profileTab", icon: "◎", section: "profile" }
 ] as const;
 
 export default function App() {
   const [language, setLanguage] = useState<Language>("ar");
+  const [activeSection, setActiveSection] = useState<"shops" | "business" | "trade" | "messages" | "notifications" | "profile">("shops");
   const t = useMemo(() => copy[language], [language]);
   const rtl = t.direction === "rtl";
   const [country, setCountry] = useState("TR");
@@ -418,68 +425,83 @@ export default function App() {
           </Pressable>
         </View>
 
-        <View style={[styles.hero, rtl && styles.alignEnd]}>
-          <Text style={[styles.eyebrow, rtl && styles.textRight]}>{t.eyebrow}</Text>
-          <Text style={[styles.title, rtl && styles.textRight]}>{t.title}</Text>
-          <Text style={[styles.subtitle, rtl && styles.textRight]}>{t.subtitle}</Text>
-          <Pressable accessibilityRole="button" style={styles.primaryButton} onPress={() => void loadCatalogue()}>
-            <Text style={styles.primaryButtonText}>{t.explore}</Text>
-          </Pressable>
-        </View>
+        {!session?.user ? (
+          <View style={[styles.hero, rtl && styles.alignEnd]}>
+            <Text style={[styles.eyebrow, rtl && styles.textRight]}>{t.eyebrow}</Text>
+            <Text style={[styles.title, rtl && styles.textRight]}>{t.title}</Text>
+            <Text style={[styles.subtitle, rtl && styles.textRight]}>{t.subtitle}</Text>
+            <Pressable accessibilityRole="button" style={styles.primaryButton} onPress={() => void loadCatalogue()}>
+              <Text style={styles.primaryButtonText}>{t.explore}</Text>
+            </Pressable>
+          </View>
+        ) : null}
 
         <View style={[styles.sectionHeader, rtl && styles.rowRtl]}>
           <Text style={[styles.sectionTitle, rtl && styles.textRight]}>{t.account}</Text>
           <View style={styles.goldLine} />
         </View>
 
-        <View style={styles.grid}>
-          {modules.map((item) => (
-            <View key={item.key} style={styles.moduleCard}>
-              <Text style={styles.moduleIcon}>{item.icon}</Text>
-              <Text style={[styles.moduleTitle, rtl && styles.textRight]}>{t[item.key]}</Text>
-            </View>
-          ))}
-        </View>
+        {session?.user ? (
+          <View style={styles.grid}>
+            {modules.map((item) => {
+              const section = "section" in item ? item.section : item.key;
+              return (
+                <Pressable key={item.key} accessibilityRole="button" accessibilityState={{ selected: activeSection === section }} onPress={() => setActiveSection(section as typeof activeSection)} style={[styles.moduleCard, activeSection === section && styles.moduleCardActive]}>
+                  <Text style={styles.moduleIcon}>{item.icon}</Text>
+                  <Text style={[styles.moduleTitle, rtl && styles.textRight, activeSection === section && styles.moduleTitleActive]}>{t[item.key]}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : null}
 
         <View style={styles.authCard}>
           {session?.user ? (
             <>
               <Text style={[styles.catalogueTitle, rtl && styles.textRight]}>{t.signedIn}: {session.user.name}</Text>
-              <Text style={[styles.catalogueTitle, rtl && styles.textRight]}>{t.profile}</Text>
-              {profileBusy && !profile ? <ActivityIndicator color="#14283F" /> : null}
-              {profile ? (
+              {activeSection === "profile" ? (
                 <>
-                  {avatarReference.startsWith("https://") || avatarReference.startsWith("data:image/") ? <Image source={{ uri: avatarReference }} style={styles.avatarPreview} /> : null}
-                  <Text style={[styles.noteText, rtl && styles.textRight]}>{profile.email}</Text>
-                  <TextInput value={displayName} onChangeText={setDisplayName} placeholder={t.displayName} style={[styles.countryInput, rtl && styles.textRight]} />
-                  <Pressable accessibilityRole="button" onPress={() => void chooseProfilePhoto()} disabled={profileBusy} style={styles.catalogueButton}>
-                    <Text style={styles.primaryButtonText}>{t.chooseAvatar}</Text>
-                  </Pressable>
-                  <TextInput value={avatarReference.startsWith("data:image/") ? "" : avatarReference} onChangeText={setAvatarReference} autoCapitalize="none" keyboardType="url" placeholder={t.avatar} style={styles.countryInput} />
-                  {avatarReference ? <Pressable accessibilityRole="button" onPress={() => setAvatarReference("")} disabled={profileBusy}>
-                    <Text style={[styles.noteText, rtl && styles.textRight]}>{t.removeAvatar}</Text>
-                  </Pressable> : null}
-                  <TextInput value={bio} onChangeText={setBio} multiline maxLength={500} placeholder={t.bio} style={[styles.countryInput, styles.multilineInput, rtl && styles.textRight]} />
-                  <TextInput value={website} onChangeText={setWebsite} autoCapitalize="none" keyboardType="url" placeholder={t.website} style={styles.countryInput} />
-                  <Pressable accessibilityRole="button" onPress={() => void saveProfile()} disabled={profileBusy} style={styles.catalogueButton}>
-                    {profileBusy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryButtonText}>{t.saveProfile}</Text>}
-                  </Pressable>
+                  <Text style={[styles.catalogueTitle, rtl && styles.textRight]}>{t.profile}</Text>
+                  {profileBusy && !profile ? <ActivityIndicator color="#14283F" /> : null}
+                  {profile ? (
+                    <>
+                      {avatarReference.startsWith("https://") || avatarReference.startsWith("data:image/") ? <Image source={{ uri: avatarReference }} style={styles.avatarPreview} /> : null}
+                      <Text style={[styles.noteText, rtl && styles.textRight]}>{profile.email}</Text>
+                      <TextInput value={displayName} onChangeText={setDisplayName} placeholder={t.displayName} style={[styles.countryInput, rtl && styles.textRight]} />
+                      <Pressable accessibilityRole="button" onPress={() => void chooseProfilePhoto()} disabled={profileBusy} style={styles.catalogueButton}>
+                        <Text style={styles.primaryButtonText}>{t.chooseAvatar}</Text>
+                      </Pressable>
+                      <TextInput value={avatarReference.startsWith("data:image/") ? "" : avatarReference} onChangeText={setAvatarReference} autoCapitalize="none" keyboardType="url" placeholder={t.avatar} style={styles.countryInput} />
+                      {avatarReference ? <Pressable accessibilityRole="button" onPress={() => setAvatarReference("")} disabled={profileBusy}>
+                        <Text style={[styles.noteText, rtl && styles.textRight]}>{t.removeAvatar}</Text>
+                      </Pressable> : null}
+                      <TextInput value={bio} onChangeText={setBio} multiline maxLength={500} placeholder={t.bio} style={[styles.countryInput, styles.multilineInput, rtl && styles.textRight]} />
+                      <TextInput value={website} onChangeText={setWebsite} autoCapitalize="none" keyboardType="url" placeholder={t.website} style={styles.countryInput} />
+                      <Pressable accessibilityRole="button" onPress={() => void saveProfile()} disabled={profileBusy} style={styles.catalogueButton}>
+                        {profileBusy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryButtonText}>{t.saveProfile}</Text>}
+                      </Pressable>
+                    </>
+                  ) : (
+                    <Pressable accessibilityRole="button" onPress={() => void loadProfile()} disabled={profileBusy} style={styles.catalogueButton}>
+                      {profileBusy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryButtonText}>{t.loadProfile}</Text>}
+                    </Pressable>
+                  )}
+                  {!!profileMessage && <Text style={profileMessage === t.profileSaved ? styles.successText : styles.errorText}>{profileMessage}</Text>}
                 </>
-              ) : (
-                <Pressable accessibilityRole="button" onPress={() => void loadProfile()} disabled={profileBusy} style={styles.catalogueButton}>
-                  {profileBusy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryButtonText}>{t.loadProfile}</Text>}
-                </Pressable>
-              )}
-              {!!profileMessage && <Text style={profileMessage === t.profileSaved ? styles.successText : styles.errorText}>{profileMessage}</Text>}
-              <Pressable accessibilityRole="button" onPress={() => void handleEnablePushNotifications()} disabled={pushBusy || !!pushToken} style={styles.catalogueButton}>
-                {pushBusy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryButtonText}>{pushToken ? t.notificationsEnabled : t.enableNotifications}</Text>}
-              </Pressable>
-              {!!pushMessage && <Text style={pushToken ? styles.successText : styles.errorText}>{pushMessage}</Text>}
-              <MemberStorefront rtl={rtl} />
-              <BusinessHub rtl={rtl} />
-              <TradeCenter rtl={rtl} />
-              <MessagesCenter rtl={rtl} />
-              <NotificationsCenter rtl={rtl} />
+              ) : null}
+              {activeSection === "shops" ? <MemberStorefront rtl={rtl} /> : null}
+              {activeSection === "business" ? <BusinessHub rtl={rtl} /> : null}
+              {activeSection === "trade" ? <TradeCenter rtl={rtl} /> : null}
+              {activeSection === "messages" ? <MessagesCenter rtl={rtl} /> : null}
+              {activeSection === "notifications" ? (
+                <>
+                  <Pressable accessibilityRole="button" onPress={() => void handleEnablePushNotifications()} disabled={pushBusy || !!pushToken} style={styles.catalogueButton}>
+                    {pushBusy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryButtonText}>{pushToken ? t.notificationsEnabled : t.enableNotifications}</Text>}
+                  </Pressable>
+                  {!!pushMessage && <Text style={pushToken ? styles.successText : styles.errorText}>{pushMessage}</Text>}
+                  <NotificationsCenter rtl={rtl} />
+                </>
+              ) : null}
               <Pressable accessibilityRole="button" onPress={() => void handleSignOut()} disabled={pushBusy} style={styles.catalogueButton}>
                 <Text style={styles.primaryButtonText}>{t.signOut}</Text>
               </Pressable>
@@ -515,6 +537,7 @@ export default function App() {
           )}
         </View>
 
+        {(!session?.user || activeSection === "shops") ? (
         <View style={styles.catalogue}>
           <Text style={[styles.catalogueTitle, rtl && styles.textRight]}>{t.shops}</Text>
           <TextInput value={country} onChangeText={setCountry} autoCapitalize="characters" maxLength={2} placeholder={t.country} style={[styles.countryInput, rtl && styles.textRight]} />
@@ -531,6 +554,7 @@ export default function App() {
           ))}
           {!catalogueLoading && !catalogueError && products.length === 0 && <Text style={[styles.noteText, rtl && styles.textRight]}>{t.empty}</Text>}
         </View>
+        ) : null}
 
         <View style={styles.note}>
           <Text style={[styles.noteText, rtl && styles.textRight]}>{t.setup}</Text>
@@ -564,7 +588,9 @@ const styles = StyleSheet.create({
   sectionTitle: { color: "#14283F", fontSize: 18, fontWeight: "800" },
   goldLine: { width: 54, height: 3, borderRadius: 3, backgroundColor: "#C9A45D" },
   grid: { marginTop: 18, flexDirection: "row", flexWrap: "wrap", gap: 12 },
-  moduleCard: { width: "48%", minHeight: 118, flexGrow: 1, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#ECE6D9", borderRadius: 16, padding: 16, justifyContent: "space-between" },
+  moduleCard: { width: "31%", minHeight: 88, flexGrow: 1, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#ECE6D9", borderRadius: 16, padding: 12, justifyContent: "space-between" },
+  moduleCardActive: { backgroundColor: "#14283F", borderColor: "#C9A45D" },
+  moduleTitleActive: { color: "#FFFFFF" },
   moduleIcon: { color: "#B18A4A", fontSize: 25, fontWeight: "700" },
   moduleTitle: { color: "#14283F", fontSize: 15, fontWeight: "800" },
   authCard: { marginTop: 28, borderRadius: 16, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#ECE6D9", padding: 16, gap: 12 },
