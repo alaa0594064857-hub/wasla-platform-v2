@@ -47,7 +47,7 @@ const definitions: readonly RoleDefinition[] = [
   { name: "account_manager", scope: "account", permissions: [
     "account.read", "account.member.read", "account.business.read", "account.business.update",
     "account.product.read", "account.product.create", "account.product.update",
-    "account.order.read", "account.order.manage", "account.trade.read", "account.trade.create",
+    "account.order.read", "account.order.customer_details.read", "account.order.manage", "account.trade.read", "account.trade.create",
     "account.trade.update", "account.trade.negotiate", "account.message.read", "account.message.send",
     "account.reports.read",
   ] },
@@ -64,7 +64,7 @@ const definitions: readonly RoleDefinition[] = [
   { name: "store_admin", scope: "store", permissions: storeOwner.filter((permission) => permission !== "store.settings.manage") },
   { name: "store_manager", scope: "store", permissions: [
     "store.read", "store.update", "store.product.read", "store.product.create", "store.product.update",
-    "store.inventory.manage", "store.order.read", "store.order.manage",
+    "store.inventory.manage", "store.order.read", "store.order.customer_details.read", "store.order.manage",
     "store.message.read", "store.message.send", "store.reports.read",
   ] },
   { name: "store_employee", scope: "store", permissions: [
