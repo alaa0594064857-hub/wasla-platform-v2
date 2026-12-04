@@ -16,7 +16,10 @@ async function body(req: IncomingMessage): Promise<Record<string, unknown> | nul
   return typeof value === "object" && value !== null && !Array.isArray(value) ? value as Record<string, unknown> : null;
 }
 const merchantSql = `EXISTS (
- SELECT 1 FROM stores s WHERE s.id=$1 AND (
+ SELECT 1 FROM stores s
+ WHERE s.id=$1 AND s.status='active'
+   AND EXISTS (SELECT 1 FROM accounts a WHERE a.id=s.account_id AND a.status='active')
+   AND (
   EXISTS (SELECT 1 FROM account_members am JOIN roles r ON r.id=am.role_id AND r.scope_type=am.role_scope
    JOIN role_permissions rp ON rp.role_id=r.id AND rp.scope_type=r.scope_type
    JOIN permissions p ON p.id=rp.permission_id AND p.scope_type=rp.scope_type
@@ -25,7 +28,7 @@ const merchantSql = `EXISTS (
    JOIN role_permissions rp ON rp.role_id=r.id AND rp.scope_type=r.scope_type
    JOIN permissions p ON p.id=rp.permission_id AND p.scope_type=rp.scope_type
    WHERE sm.store_id=s.id AND sm.user_id=$2 AND sm.status='active' AND p.permission_key=ANY($3::text[]))
- )`;
+ ))`;
 /** Return/exchange requests are operational records only: no refund, payment or carrier action is performed. */
 export async function handleMemberStoreReturn(req: IncomingMessage, res: ServerResponse, slug: string, orderId: string, action: "submit" | "respond" | "received" | "close") {
  if (!uuid.test(orderId)) { send(res,400,{success:false,error:"Invalid order id"}); return; }

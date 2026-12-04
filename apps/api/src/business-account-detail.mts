@@ -77,7 +77,8 @@ export async function handleBusinessAccountDetailRequest(
        INNER JOIN account_members am ON am.account_id = a.id
        INNER JOIN roles r ON r.id = am.role_id AND r.scope_type = am.role_scope
        LEFT JOIN business_profiles bp ON bp.account_id = a.id
-       WHERE a.id = $1 AND am.user_id = $2 AND am.status = 'active'
+       WHERE a.id = $1 AND a.status = 'active'
+         AND am.user_id = $2 AND am.status = 'active'
        LIMIT 1`,
       [accountId, session.user.id],
     );

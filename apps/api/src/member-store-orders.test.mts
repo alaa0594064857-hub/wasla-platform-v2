@@ -80,6 +80,7 @@ describe("member store order requests", () => {
     const sql = String(query.mock.calls[0][0]);
     expect(sql).not.toContain("moderator_note");
     expect(sql).not.toContain("moderatorNote");
+    expect(sql).toContain("a.status = 'active'");
   });
 
   it("validates order lines before opening a database transaction", async () => {

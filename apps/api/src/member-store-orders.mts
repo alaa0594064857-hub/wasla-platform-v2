@@ -54,7 +54,10 @@ function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 function merchantPermission(userPlaceholder: number, permissionsPlaceholder: number) {
-  return `(
+  return `(EXISTS (
+      SELECT 1 FROM accounts a
+      WHERE a.id = s.account_id AND a.status = 'active'
+    ) AND (
     EXISTS (
       SELECT 1 FROM account_members am
       INNER JOIN roles r ON r.id = am.role_id AND r.scope_type = am.role_scope
@@ -71,7 +74,7 @@ function merchantPermission(userPlaceholder: number, permissionsPlaceholder: num
       WHERE sm.store_id = s.id AND sm.user_id = ${userPlaceholder}
         AND sm.status = 'active' AND p.permission_key = ANY(${permissionsPlaceholder}::text[])
     )
-  )`;
+  ))`;
 }
 
 export async function handleMemberStoreOrdersRequest(

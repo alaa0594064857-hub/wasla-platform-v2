@@ -70,7 +70,10 @@ function validatePolicy(value: unknown): { policy?: Policy; error?: string } {
 }
 
 const managePermission = `EXISTS (
-  SELECT 1 FROM stores s WHERE s.id = $1 AND (
+  SELECT 1 FROM stores s
+  WHERE s.id = $1 AND s.status = 'active'
+    AND EXISTS (SELECT 1 FROM accounts a WHERE a.id = s.account_id AND a.status = 'active')
+    AND (
     EXISTS (
       SELECT 1 FROM account_members am
       JOIN roles r ON r.id=am.role_id AND r.scope_type=am.role_scope
@@ -107,7 +110,8 @@ export async function handleMemberStoreReturnPolicy(
     const result = await getDatabasePool().query(
       `SELECT return_policy AS policy, return_policy_version AS version,
               return_policy_published_at AS "publishedAt"
-       FROM stores WHERE slug=$1 AND status='active'`,
+       FROM stores s WHERE s.slug=$1 AND s.status='active'
+         AND EXISTS (SELECT 1 FROM accounts a WHERE a.id=s.account_id AND a.status='active')`,
       [slug],
     );
     if (!result.rowCount) { send(res, 404, { success: false, error: "Store not found" }); return; }
