@@ -77,6 +77,7 @@ describe("platform audit endpoint", () => {
     const response = await fetch(`${baseUrl}/api/platform/audit`);
     expect(response.status).toBe(403);
     expect(await response.json()).toMatchObject({ success: false, error: "Global audit access required" });
+    expect(mocks.authorize).toHaveBeenCalledOnce();
     expect(mocks.query).not.toHaveBeenCalled();
   });
 
