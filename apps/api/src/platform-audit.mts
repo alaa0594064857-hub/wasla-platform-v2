@@ -20,6 +20,10 @@ export async function handlePlatformAuditRequest(request: IncomingMessage, respo
   try {
     const access = await authorizePlatformPermission(request, response, "platform.audit.read");
     if (!access) return;
+    if (!access.roleNames.includes("platform_owner") && !access.roleNames.includes("platform_admin")) {
+      respond(response, 403, { success: false, error: "Global audit access required" });
+      return;
+    }
 
     const url = new URL(request.url ?? "/api/platform/audit", "http://localhost");
     const requestedLimit = Number(url.searchParams.get("limit") ?? 50);
