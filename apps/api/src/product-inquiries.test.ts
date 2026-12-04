@@ -59,7 +59,10 @@ describe("private product inquiry access", () => {
     expect(await response.json()).toEqual({ success: false, error: "Inquiry not found" });
     expect(mocks.query).toHaveBeenCalledOnce();
     expect(mocks.query.mock.calls[0][1]).toEqual(["11111111-1111-4111-8111-111111111111", "signed-in-user"]);
-    expect(String(mocks.query.mock.calls[0][0])).toContain("sender_user_id = $2 OR recipient_user_id = $2");
+    expect(String(mocks.query.mock.calls[0][0])).toContain("i.sender_user_id = $2 OR");
+    expect(String(mocks.query.mock.calls[0][0])).toContain("store_members");
+    expect(String(mocks.query.mock.calls[0][0])).toContain("account_members");
+    expect(mocks.query.mock.calls[0][1]).toEqual(["11111111-1111-4111-8111-111111111111", "signed-in-user", ["store.message.read", "account.message.read"]]);
   });
 
   it("locks the open inquiry inside the reply transaction before inserting a reply", async () => {
@@ -83,6 +86,9 @@ describe("private product inquiry access", () => {
     expect(await response.json()).toMatchObject({ success: true, reply: { id: "reply-1" } });
     expect(String(client.query.mock.calls[1][0])).toContain("FOR UPDATE");
     expect(String(client.query.mock.calls[1][0])).toContain("status <> 'closed'");
+    expect(String(client.query.mock.calls[1][0])).toContain("store_members");
+    expect(String(client.query.mock.calls[1][0])).toContain("account_members");
+    expect(client.query.mock.calls[1][1]).toEqual(["11111111-1111-4111-8111-111111111111", "signed-in-user", ["store.message.send", "account.message.send"]]);
     expect(client.query.mock.calls.at(-1)?.[0]).toBe("COMMIT");
     expect(client.release).toHaveBeenCalledOnce();
   });
@@ -133,7 +139,9 @@ describe("private product inquiry access", () => {
 
     expect(response.status).toBe(404);
     expect(await response.json()).toEqual({ success: false, error: "Inquiry not found for this seller" });
-    expect(mocks.query.mock.calls[0][1]).toEqual(["11111111-1111-4111-8111-111111111111", "signed-in-user", "closed"]);
+    expect(mocks.query.mock.calls[0][1]).toEqual(["11111111-1111-4111-8111-111111111111", "signed-in-user", "closed", ["store.message.send", "account.message.send"]]);
+    expect(String(mocks.query.mock.calls[0][0])).toContain("store_members");
+    expect(String(mocks.query.mock.calls[0][0])).toContain("account_members");
     expect(String(mocks.query.mock.calls[0][0])).toContain("recipient_user_id = $2");
   });
 
@@ -144,7 +152,9 @@ describe("private product inquiry access", () => {
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ success: true, inquiries: [] });
-    expect(mocks.query.mock.calls[0][1]).toEqual(["signed-in-user"]);
+    expect(mocks.query.mock.calls[0][1]).toEqual(["signed-in-user", ["store.message.read", "account.message.read"]]);
     expect(String(mocks.query.mock.calls[0][0])).toContain("WHERE i.recipient_user_id = $1");
+    expect(String(mocks.query.mock.calls[0][0])).toContain("store_members");
+    expect(String(mocks.query.mock.calls[0][0])).toContain("account_members");
   });
 });
