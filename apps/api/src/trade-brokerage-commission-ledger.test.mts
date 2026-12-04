@@ -43,7 +43,7 @@ const entry = { id: entryId, status: "recorded", trade_reference: "PO-2026-42" }
 beforeEach(async () => {
   ({ handleBrokerageCommissionLedger: handleLedger } = await import("./trade-brokerage-commission-ledger.mjs"));
   mocks.getSession.mockResolvedValue({ user: { id: "platform-owner" } });
-  mocks.authorizePlatformPermission.mockResolvedValue(true);
+  mocks.authorizePlatformPermission.mockResolvedValue({ userId: "platform-owner", roleNames: ["platform_owner"], permissions: ["platform.manage"] });
   mocks.connect.mockResolvedValue({ query: mocks.query, release: mocks.release });
 });
 
@@ -66,6 +66,16 @@ describe("WASLA brokerage commission ledger status boundaries", () => {
     expect(response.status).toBe(401);
     expect(mocks.authorizePlatformPermission).not.toHaveBeenCalled();
     expect(mocks.query).not.toHaveBeenCalled();
+  });
+
+  it("denies a platform admin even if platform.manage is unexpectedly granted", async () => {
+    mocks.authorizePlatformPermission.mockResolvedValueOnce({ userId: "admin", roleNames: ["platform_admin"], permissions: ["platform.manage"] });
+    const baseUrl = await startServer();
+    const response = await fetch(`${baseUrl}/api/trade/brokerage-agreements/commission-ledger`);
+    expect(response.status).toBe(403);
+    expect(await response.json()).toMatchObject({ success: false, error: "Platform owner access required" });
+    expect(mocks.query).not.toHaveBeenCalled();
+    expect(mocks.connect).not.toHaveBeenCalled();
   });
 
   it.each(["invoiced", "paid"])("does not allow the ledger endpoint to set %s directly", async (status) => {
