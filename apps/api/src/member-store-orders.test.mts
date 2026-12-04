@@ -603,9 +603,14 @@ it("notifies the buyer when a merchant accepts a pending request", async () => {
     const sql = String(query.mock.calls[0][0]);
     expect(sql).toContain("o.buyer_user_id = $2");
     expect(sql).toContain('o.merchant_note AS "merchantNote"');
+    expect(sql).toContain('CASE WHEN o.buyer_user_id = $2 OR');
+    expect(sql).toContain('o.fulfilment_snapshot ELSE NULL END AS "fulfilmentSnapshot"');
+    expect(sql).toContain('d.details ELSE NULL END AS "disputeDetails"');
+    expect(sql).toContain('rr.details ELSE NULL END AS "returnDetails"');
     expect(query.mock.calls[0][1]).toEqual([
       "demo", "11111111-1111-4111-8111-111111111111",
       ["store.order.read", "account.order.read"],
+      ["store.order.customer_details.read", "account.order.customer_details.read"],
     ]);
     expect(sql).toContain("LIMIT 100");
   });
