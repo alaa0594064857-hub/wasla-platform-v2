@@ -8,7 +8,7 @@ const accountOwner = [
   "account.member.read", "account.member.invite", "account.member.update", "account.member.remove",
   "account.business.read", "account.business.update",
   "account.product.read", "account.product.create", "account.product.update", "account.product.delete",
-  "account.order.read", "account.order.manage",
+  "account.order.read", "account.order.customer_details.read", "account.order.manage",
   "account.trade.read", "account.trade.create", "account.trade.update", "account.trade.negotiate",
   "account.message.read", "account.message.send", "account.message.manage",
   "account.reports.read", "account.settings.manage",
@@ -17,7 +17,7 @@ const accountOwner = [
 const storeOwner = [
   "store.read", "store.update",
   "store.product.read", "store.product.create", "store.product.update", "store.product.delete",
-  "store.inventory.manage", "store.order.read", "store.order.manage",
+  "store.inventory.manage", "store.order.read", "store.order.customer_details.read", "store.order.manage",
   "store.message.read", "store.message.send", "store.reports.read", "store.settings.manage",
 ] as const;
 
