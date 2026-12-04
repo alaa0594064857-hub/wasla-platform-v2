@@ -109,6 +109,7 @@ export async function handleMembersRequest(
     }>(
       `SELECT r.name AS role
        FROM account_members am
+       INNER JOIN accounts a ON a.id = am.account_id AND a.status = 'active'
        INNER JOIN roles r
          ON r.id = am.role_id
         AND r.scope_type = am.role_scope
@@ -150,6 +151,7 @@ export async function handleMembersRequest(
            am.joined_at,
            am.created_at
          FROM account_members am
+         INNER JOIN accounts a ON a.id = am.account_id AND a.status = 'active'
          INNER JOIN users u
            ON u.id = am.user_id
          INNER JOIN roles r
