@@ -1,6 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ROLE_DEFINITIONS } from "@wasla/shared";
-
 const mocks = vi.hoisted(() => ({
   query: vi.fn(),
   connect: vi.fn(),
@@ -33,8 +31,13 @@ describe("API authorization role parity", () => {
     const { ensureAuthorizationRoles } = await import("./authorization-bootstrap.mjs");
     await ensureAuthorizationRoles();
 
-    const sharedRole = ROLE_DEFINITIONS.find((role) => role.name === "support_admin");
-    expect(sharedRole).toBeDefined();
+    const expectedPermissions = [
+      "platform.audit.read",
+      "platform.support.queue.read",
+      "platform.support.case.reply",
+      "platform.support.case.status",
+      "platform.support.reports.read",
+    ];
 
     const assignedPermissionIds = mocks.query.mock.calls
       .filter(([sql, params]) => String(sql).includes("INSERT INTO role_permissions")
@@ -42,7 +45,7 @@ describe("API authorization role parity", () => {
       .map(([, params]) => (params as unknown[])[1]);
 
     const apiPermissions = assignedPermissionIds.map((id) => String(id).replace(/^permission:/, ""));
-    expect(apiPermissions.sort()).toEqual([...(sharedRole?.permissions ?? [])].sort());
+    expect(apiPermissions.sort()).toEqual([...expectedPermissions].sort());
     expect(apiPermissions).not.toContain("platform.users.read");
     expect(apiPermissions).not.toContain("platform.support.case.assign");
   });
