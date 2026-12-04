@@ -27,6 +27,33 @@ function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+function sellerInquiryPermissionSql(inquiryAlias: string, userPlaceholder: number, permissionsPlaceholder: number): string {
+  return `EXISTS (
+    SELECT 1
+    FROM stores s
+    INNER JOIN accounts a ON a.id = s.account_id AND a.status = 'active'
+    WHERE s.id = ${inquiryAlias}.store_id AND s.status = 'active'
+      AND (
+        EXISTS (
+          SELECT 1 FROM store_members sm
+          INNER JOIN roles r ON r.id = sm.role_id AND r.scope_type = sm.role_scope
+          INNER JOIN role_permissions rp ON rp.role_id = r.id AND rp.scope_type = r.scope_type
+          INNER JOIN permissions p ON p.id = rp.permission_id AND p.scope_type = rp.scope_type
+          WHERE sm.store_id = s.id AND sm.user_id = ${userPlaceholder} AND sm.status = 'active'
+            AND p.permission_key = ANY(${permissionsPlaceholder}::text[])
+        )
+        OR EXISTS (
+          SELECT 1 FROM account_members am
+          INNER JOIN roles r ON r.id = am.role_id AND r.scope_type = am.role_scope
+          INNER JOIN role_permissions rp ON rp.role_id = r.id AND rp.scope_type = r.scope_type
+          INNER JOIN permissions p ON p.id = rp.permission_id AND p.scope_type = rp.scope_type
+          WHERE am.account_id = s.account_id AND am.user_id = ${userPlaceholder} AND am.status = 'active'
+            AND p.permission_key = ANY(${permissionsPlaceholder}::text[])
+        )
+      )
+  )`;
+}
+
 /** Private, seller-scoped product inquiry inbox, deliberately separate from direct messages. */
 export async function ensureProductInquiryTables(): Promise<void> {
   const db = getDatabasePool();
@@ -82,9 +109,14 @@ export async function handleProductInquiriesRequest(
 
     if (replyMatch && request.method === "GET") {
       const access = await db.query(
-        `SELECT id FROM product_inquiries
-         WHERE id = $1 AND (sender_user_id = $2 OR recipient_user_id = $2)`,
-        [replyMatch[1], userId],
+        `SELECT i.id FROM product_inquiries i
+         WHERE i.id = $1 AND (
+           i.sender_user_id = $2 OR (
+             i.recipient_user_id = $2
+             AND ${sellerInquiryPermissionSql("i", 2, 3)}
+           )
+         )`,
+        [replyMatch[1], userId, ["store.message.read", "account.message.read"]],
       );
       if (!access.rowCount) {
         respond(response, 404, { success: false, error: "Inquiry not found" });
@@ -124,10 +156,11 @@ export async function handleProductInquiriesRequest(
       try {
         await client.query("BEGIN");
         const access = await client.query(
-          `SELECT id, sender_user_id FROM product_inquiries
-           WHERE id = $1 AND recipient_user_id = $2 AND status <> 'closed'
-           FOR UPDATE`,
-          [replyMatch[1], userId],
+          `SELECT i.id, i.sender_user_id FROM product_inquiries i
+           WHERE i.id = $1 AND i.recipient_user_id = $2 AND i.status <> 'closed'
+             AND ${sellerInquiryPermissionSql("i", 2, 3)}
+           FOR UPDATE OF i`,
+          [replyMatch[1], userId, ["store.message.send", "account.message.send"]],
         );
         if (!access.rowCount) {
           await client.query("ROLLBACK");
@@ -181,10 +214,11 @@ export async function handleProductInquiriesRequest(
         return;
       }
       const updated = await db.query(
-        `UPDATE product_inquiries SET status = $3, updated_at = NOW()
-         WHERE id = $1 AND recipient_user_id = $2
-         RETURNING id, status, updated_at AS "updatedAt"`,
-        [statusMatch[1], userId, statusBody.status],
+        `UPDATE product_inquiries AS i SET status = $3, updated_at = NOW()
+         WHERE i.id = $1 AND i.recipient_user_id = $2
+           AND ${sellerInquiryPermissionSql("i", 2, 4)}
+         RETURNING i.id, i.status, i.updated_at AS "updatedAt"`,
+        [statusMatch[1], userId, statusBody.status, ["store.message.send", "account.message.send"]],
       );
       if (!updated.rowCount) {
         respond(response, 404, { success: false, error: "Inquiry not found for this seller" });
@@ -206,9 +240,10 @@ export async function handleProductInquiriesRequest(
          INNER JOIN users sender ON sender.id = i.sender_user_id
          LEFT JOIN profiles profile ON profile.user_id = sender.id
          WHERE i.recipient_user_id = $1
+           AND ${sellerInquiryPermissionSql("i", 1, 2)}
          ORDER BY i.created_at DESC
          LIMIT 100`,
-        [userId],
+        [userId, ["store.message.read", "account.message.read"]],
       );
       respond(response, 200, { success: true, inquiries: result.rows });
       return;
