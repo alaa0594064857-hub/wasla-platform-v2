@@ -50,6 +50,8 @@ const copy = {
     price: "السعر",
     available: "متوفر",
     limited: "توفر محدود",
+    estimatedDelivery: "التوصيل المتوقع",
+    days: "يوم",
     email: "البريد الإلكتروني",
     password: "كلمة المرور",
     signIn: "تسجيل الدخول",
@@ -115,6 +117,8 @@ const copy = {
     price: "Price",
     available: "Available",
     limited: "Limited availability",
+    estimatedDelivery: "Estimated delivery",
+    days: "days",
     email: "Email address",
     password: "Password",
     signIn: "Sign in",
@@ -533,9 +537,18 @@ export default function App() {
           {!!catalogueError && <Text style={styles.errorText}>{catalogueError}</Text>}
           {products.map(product => (
             <View key={product.id} style={styles.productCard}>
+              {product.image_url?.startsWith("https://") ? (
+                <Image source={{ uri: product.image_url }} accessibilityLabel={rtl ? product.title_ar : product.title_en} style={styles.officialProductImage} resizeMode="cover" />
+              ) : null}
               <Text style={[styles.productTitle, rtl && styles.textRight]}>{rtl ? product.title_ar : product.title_en}</Text>
+              {(rtl ? product.description_ar : product.description_en) ? (
+                <Text style={[styles.noteText, rtl && styles.textRight]}>{rtl ? product.description_ar : product.description_en}</Text>
+              ) : null}
               <Text style={[styles.productPrice, rtl && styles.textRight]}>{t.price}: {product.price} {product.currency}</Text>
               <Text style={[styles.productStatus, rtl && styles.textRight]}>{product.availability_status === "available" ? t.available : t.limited}</Text>
+              {product.estimatedDeliveryDaysMin !== null && product.estimatedDeliveryDaysMax !== null ? (
+                <Text style={[styles.noteText, rtl && styles.textRight]}>{t.estimatedDelivery}: {product.estimatedDeliveryDaysMin}–{product.estimatedDeliveryDaysMax} {t.days}</Text>
+              ) : null}
             </View>
           ))}
           {!catalogueLoading && !catalogueError && products.length === 0 && <Text style={[styles.noteText, rtl && styles.textRight]}>{t.empty}</Text>}
@@ -614,6 +627,7 @@ const styles = StyleSheet.create({
   roleChoiceTextActive: { color: "#FFFFFF" },
   catalogueButton: { backgroundColor: "#14283F", padding: 14, borderRadius: 11, alignItems: "center" },
   productCard: { borderTopWidth: 1, borderTopColor: "#ECE6D9", paddingTop: 12, gap: 5 },
+  officialProductImage: { width: "100%", height: 160, borderRadius: 10, backgroundColor: "#EEE9DD" },
   productTitle: { color: "#14283F", fontSize: 15, fontWeight: "800" },
   productPrice: { color: "#5E6873", fontSize: 13 },
   productStatus: { color: "#A17B3D", fontSize: 12, fontWeight: "700" },
