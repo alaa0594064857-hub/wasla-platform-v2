@@ -93,6 +93,7 @@ export default function BusinessAccountReviewPage() {
   const active = accounts.filter(a => a.status === "active");
   const rejected = accounts.filter(a => a.verification_status === "rejected");
   const label = (value: string) => ({
+    individual: ar ? "فرد / متجر شخصي" : "Individual / personal shop",
     company: ar ? "شركة" : "Company", supplier: ar ? "مورد" : "Supplier",
     manufacturer: ar ? "مصنع" : "Manufacturer", trader: ar ? "تاجر" : "Trader",
     brand: ar ? "علامة تجارية" : "Brand", pending_verification: ar ? "بانتظار التحقق" : "Pending verification",

@@ -112,9 +112,10 @@ export async function handleStoresRequest(
       return;
     }
 
-    const accountId = body.accountId;
+    const requestedAccountId = typeof body.accountId === "string" && body.accountId.trim()
+      ? body.accountId.trim() : null;
     const name = body.name;
-    if (typeof accountId !== "string" || !/^[0-9a-f-]{36}$/i.test(accountId)) {
+    if (requestedAccountId && !/^[0-9a-f-]{36}$/i.test(requestedAccountId)) {
       respond(response, 400, { success: false, error: "A valid business account is required" });
       return;
     }
@@ -126,28 +127,116 @@ export async function handleStoresRequest(
     const client = await pool.connect();
     try {
       await client.query("BEGIN");
-      const account = await client.query<{ id: string }>(
-        `SELECT a.id
-         FROM accounts a
-         WHERE a.id = $1
-           AND EXISTS (
-             SELECT 1
-             FROM account_members am
-             INNER JOIN roles r ON r.id = am.role_id AND r.scope_type = am.role_scope
-             INNER JOIN role_permissions rp ON rp.role_id = r.id AND rp.scope_type = r.scope_type
-             INNER JOIN permissions p ON p.id = rp.permission_id AND p.scope_type = rp.scope_type
-             WHERE am.account_id = a.id
-               AND am.user_id = $2
-               AND am.status = 'active'
-               AND p.permission_key = 'account.business.update'
-           )
-         FOR UPDATE OF a`,
-        [accountId, session.user.id],
+
+      // Serialize store creation per WASLA user so parallel requests cannot create duplicates.
+      const ownerUser = await client.query<{ id: string; name: string }>(
+        `SELECT id, name FROM users
+         WHERE id = $1 AND status = 'active' AND email_verified = TRUE
+         FOR UPDATE`,
+        [session.user.id],
       );
-      if (account.rowCount !== 1) {
+      if (ownerUser.rowCount !== 1) {
         await client.query("ROLLBACK");
-        respond(response, 403, { success: false, error: "You cannot create a store for this account" });
+        respond(response, 403, { success: false, error: "An active, verified account is required" });
         return;
+      }
+
+      const existingOwnedStore = await client.query<{ id: string }>(
+        `SELECT s.id
+         FROM store_members sm
+         INNER JOIN stores s ON s.id = sm.store_id
+         INNER JOIN roles sr ON sr.id = sm.role_id AND sr.scope_type = sm.role_scope
+         WHERE sm.user_id = $1 AND sm.status = 'active'
+           AND sr.name = 'store_owner' AND sr.scope_type = 'store'
+           AND s.status <> 'deactivated'
+         LIMIT 1`,
+        [session.user.id],
+      );
+      if (existingOwnedStore.rowCount) {
+        await client.query("ROLLBACK");
+        respond(response, 409, { success: false, error: "Each WASLA user can own only one store" });
+        return;
+      }
+
+      let accountId: string;
+      if (requestedAccountId) {
+        const account = await client.query<{ id: string }>(
+          `SELECT a.id
+           FROM accounts a
+           WHERE a.id = $1 AND a.account_type <> 'individual'
+             AND EXISTS (
+               SELECT 1
+               FROM account_members am
+               INNER JOIN roles r ON r.id = am.role_id AND r.scope_type = am.role_scope
+               INNER JOIN role_permissions rp ON rp.role_id = r.id AND rp.scope_type = r.scope_type
+               INNER JOIN permissions p ON p.id = rp.permission_id AND p.scope_type = rp.scope_type
+               WHERE am.account_id = a.id
+                 AND am.user_id = $2
+                 AND am.status = 'active'
+                 AND p.permission_key = 'account.business.update'
+             )
+           FOR UPDATE OF a`,
+          [requestedAccountId, session.user.id],
+        );
+        if (account.rowCount !== 1) {
+          await client.query("ROLLBACK");
+          respond(response, 403, { success: false, error: "You cannot create a store for this account" });
+          return;
+        }
+        accountId = account.rows[0].id;
+        const accountStore = await client.query<{ exists: boolean }>(
+          "SELECT EXISTS (SELECT 1 FROM stores WHERE account_id = $1 AND status <> 'deactivated') AS exists",
+          [accountId],
+        );
+        if (accountStore.rows[0]?.exists) {
+          await client.query("ROLLBACK");
+          respond(response, 409, { success: false, error: "This account already has a store" });
+          return;
+        }
+      } else {
+        // Personal stores use a private internal individual account; the user's identity is unchanged.
+        const personalAccount = await client.query<{ id: string }>(
+          `SELECT a.id
+           FROM accounts a
+           INNER JOIN account_members am ON am.account_id = a.id
+           INNER JOIN roles r ON r.id = am.role_id AND r.scope_type = am.role_scope
+           WHERE a.account_type = 'individual'
+             AND am.user_id = $1 AND am.status = 'active'
+             AND r.name = 'account_owner' AND r.scope_type = 'account'
+           ORDER BY a.created_at ASC
+           LIMIT 1 FOR UPDATE OF a`,
+          [session.user.id],
+        );
+        if (personalAccount.rowCount) {
+          accountId = personalAccount.rows[0].id;
+        } else {
+          const ownerRole = await client.query<{ id: string }>(
+            "SELECT id FROM roles WHERE name = 'account_owner' AND scope_type = 'account' LIMIT 1",
+          );
+          if (ownerRole.rowCount !== 1) throw new Error("Account owner role is not configured");
+          const createdAccount = await client.query<{ id: string }>(
+            `INSERT INTO accounts (account_type, legal_name, display_name, status)
+             VALUES ('individual', $1, $1, 'pending_verification') RETURNING id`,
+            [ownerUser.rows[0].name],
+          );
+          accountId = createdAccount.rows[0].id;
+          await client.query(
+            `INSERT INTO business_profiles (account_id)
+             VALUES ($1)
+             ON CONFLICT (account_id) DO NOTHING`,
+            [accountId],
+          );
+          await client.query(
+            `INSERT INTO account_members (account_id, user_id, role_id, role_scope, status, invited_by, joined_at)
+             VALUES ($1, $2, $3, 'account', 'active', $2, NOW())`,
+            [accountId, session.user.id, ownerRole.rows[0].id],
+          );
+          await client.query(
+            `INSERT INTO audit_logs (actor_user_id, action, resource_type, resource_id, account_id, metadata)
+             VALUES ($1, 'personal_store.account_created', 'account', $2, $2, $3)`,
+            [session.user.id, accountId, JSON.stringify({ accountType: "individual" })],
+          );
+        }
       }
 
       const storeRole = await client.query<{ id: string }>(

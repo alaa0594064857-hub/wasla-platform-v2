@@ -25,6 +25,7 @@ export const userStatusEnum = pgEnum("user_status", [
 ]);
 
 export const accountTypeEnum = pgEnum("account_type", [
+  "individual",
   "company",
   "supplier",
   "manufacturer",

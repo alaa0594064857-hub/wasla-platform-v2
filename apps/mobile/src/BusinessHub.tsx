@@ -34,7 +34,6 @@ export default function BusinessHub({ rtl }: Props) {
     try {
       const values = await Promise.all([getMyBusinessAccounts(), getMyStores()]);
       setAccounts(values[0]); setStores(values[1]);
-      if (!accountId && values[0].length) setAccountId(values[0][0].id);
       if (!storeSlug && values[1].length) setStoreSlug(values[1][0].slug);
     } catch { setMessage(label("تعذر تحميل البيانات التجارية.", "Could not load business data.")); }
     finally { setBusy(false); }
@@ -50,10 +49,10 @@ export default function BusinessHub({ rtl }: Props) {
     finally { setBusy(false); }
   };
   const addStore = async () => {
-    if (busy || !accountId || storeName.trim().length < 2) return;
+    if (busy || storeName.trim().length < 2 || stores.some(v => v.store_role === "store_owner")) return;
     setBusy(true); setMessage("");
     try {
-      const item = await createMyStore({ accountId, name: storeName.trim() });
+      const item = await createMyStore({ ...(accountId ? { accountId } : {}), name: storeName.trim() });
       setStores(v => [item, ...v]); setStoreSlug(item.slug); setStoreName("");
       setMessage(label("تم إنشاء المتجر.", "Store created."));
     } catch { setMessage(label("تعذر إنشاء المتجر. تحقق من صلاحيات الحساب.", "Could not create store. Check account permissions.")); }
@@ -126,8 +125,10 @@ export default function BusinessHub({ rtl }: Props) {
     <Text style={[s.subheading, rtl && s.right]}>{label("الحسابات التجارية", "Business accounts")}</Text>
     {accounts.length === 0 ? <Text style={s.note}>{label("حمّل الحسابات لعرضها هنا.", "Load accounts to see them here.")}</Text> : accounts.map(a => <Pressable key={a.id} onPress={() => setAccountId(a.id)} style={[s.item, accountId === a.id && s.active]}><Text style={s.dark}>{a.display_name}</Text><Text style={s.note}>{typeName(a.account_type)} · {a.status}</Text></Pressable>)}
     <Text style={[s.subheading, rtl && s.right]}>{label("إنشاء متجر", "Create a store")}</Text>
+    <Pressable style={[s.item, !accountId && s.active]} onPress={() => setAccountId("")}><Text style={s.dark}>{label("متجر شخصي — دون حساب تجاري", "Personal shop — no business account")}</Text></Pressable>
+    <Text style={s.note}>{label("أو اختر حساباً تجارياً من القائمة أعلاه.", "Or select a business account from the list above.")}</Text>
     <TextInput value={storeName} onChangeText={setStoreName} placeholder={label("اسم المتجر", "Store name")} style={[s.input, rtl && s.right]} />
-    <Pressable style={s.primary} onPress={() => void addStore()} disabled={busy || !accountId}><Text style={s.white}>{label("إنشاء متجر", "Create store")}</Text></Pressable>
+    {stores.some(v => v.store_role === "store_owner") ? <Text style={s.note}>{label("لديك متجر بالفعل. يسمح بمتجر واحد لكل مستخدم.", "You already own a shop. One shop per user.")}</Text> : <Pressable style={s.primary} onPress={() => void addStore()} disabled={busy || storeName.trim().length < 2}><Text style={s.white}>{label("إنشاء متجر", "Create store")}</Text></Pressable>}
     {stores.map(v => <Pressable key={v.id} onPress={() => { setStoreSlug(v.slug); setProducts([]); }} style={[s.item, storeSlug === v.slug && s.active]}><Text style={s.dark}>{v.name}</Text><Text style={s.note}>{v.slug} · {v.status}</Text></Pressable>)}
     <Text style={[s.subheading, rtl && s.right]}>{label("طلبات المتجر المحدد", "Selected store orders")}</Text>\n    <Pressable style={s.outline} onPress={() => void loadOrders()} disabled={busy || !storeSlug}><Text style={s.dark}>{label("تحميل الطلبات", "Load orders")}</Text></Pressable>\n    <TextInput value={merchantNote} onChangeText={setMerchantNote} multiline maxLength={2000} placeholder={label("ملاحظة للعميل عند المراجعة (اختياري)", "Optional note to buyer")} style={[s.input, s.multi, rtl && s.right]} />\n    {orders.length === 0 ? <Text style={s.note}>{label("لا توجد طلبات محملة.", "No orders loaded.")}</Text> : orders.map(order => <View key={order.id} style={s.item}><Text style={s.dark}>{order.orderNumber} · {order.status}</Text><Text style={s.note}>{order.subtotal} {order.currency} · {new Date(order.createdAt).toLocaleDateString()}</Text>{order.items.map(line => <Text key={line.productId} style={s.note}>{line.title} × {line.quantity} — {line.unitPrice} {line.currency}</Text>)}{!!order.buyerNote && <Text style={s.note}>{label("ملاحظة العميل: ", "Buyer note: ")}{order.buyerNote}</Text>}{order.status === "pending_merchant_review" ? <View style={s.types}><Pressable style={s.primary} onPress={() => void decideOrder(order, "accepted")} disabled={busy}><Text style={s.white}>{label("قبول الطلب", "Accept order")}</Text></Pressable><Pressable style={s.outline} onPress={() => void decideOrder(order, "rejected")} disabled={busy}><Text style={s.dark}>{label("رفض الطلب", "Reject order")}</Text></Pressable></View> : null}</View>)}\n    <Text style={[s.subheading, rtl && s.right]}>{label("منتجات المتجر المحدد", "Selected store products")}</Text>
     <Pressable style={s.outline} onPress={() => void loadProducts()} disabled={busy || !storeSlug}><Text style={s.dark}>{label("تحميل المنتجات", "Load products")}</Text></Pressable>
