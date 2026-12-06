@@ -104,7 +104,7 @@ export async function getMyStores(): Promise<MemberStore[]> {
 }
 
 export async function createMyStore(input: {
-  accountId: string;
+  accountId?: string;
   name: string;
 }): Promise<MemberStore> {
   const result = await authenticatedJson<{ store: MemberStore }>(
