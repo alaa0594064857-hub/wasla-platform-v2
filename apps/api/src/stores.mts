@@ -216,7 +216,7 @@ export async function handleStoresRequest(
           if (ownerRole.rowCount !== 1) throw new Error("Account owner role is not configured");
           const createdAccount = await client.query<{ id: string }>(
             `INSERT INTO accounts (account_type, legal_name, display_name, status)
-             VALUES ('individual', $1, $1, 'active') RETURNING id`,
+             VALUES ('individual', $1, $1, 'pending_verification') RETURNING id`,
             [ownerUser.rows[0].name],
           );
           accountId = createdAccount.rows[0].id;
