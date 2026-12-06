@@ -135,6 +135,7 @@ export async function handleAccountsRequest(
            ON p.id = rp.permission_id
           AND p.scope_type = rp.scope_type
          WHERE am.user_id = $1
+           AND a.account_type <> 'individual'
            AND am.status = 'active'
            AND p.permission_key = 'account.read'
          ORDER BY a.created_at DESC`,
