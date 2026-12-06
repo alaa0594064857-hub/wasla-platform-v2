@@ -80,6 +80,7 @@ describe("member store visibility and creation", () => {
       { rowCount: 0, rows: [] }, // no existing individual account
       { rowCount: 1, rows: [{ id: "account-owner-role" }] },
       { rowCount: 1, rows: [{ id: "individual-account-id" }] },
+      { rows: [] }, // create unverified profile for owner review
       { rows: [] }, // account owner membership
       { rows: [] }, // personal account audit
       { rowCount: 1, rows: [{ id: "store-owner-role" }] },
@@ -100,8 +101,9 @@ describe("member store visibility and creation", () => {
     expect(response.status).toBe(201);
     expect((await response.json() as { store: { account_id: string } }).store.account_id).toBe("individual-account-id");
     expect(String(client.query.mock.calls[5][0])).toContain("VALUES ('individual'");
-    expect(String(client.query.mock.calls[6][0])).toContain("INSERT INTO account_members");
-    expect(String(client.query.mock.calls[10][0])).toContain("INSERT INTO stores");
+    expect(String(client.query.mock.calls[6][0])).toContain("INSERT INTO business_profiles");
+    expect(String(client.query.mock.calls[7][0])).toContain("INSERT INTO account_members");
+    expect(String(client.query.mock.calls[11][0])).toContain("INSERT INTO stores");
     expect(client.release).toHaveBeenCalledOnce();
   });
 
