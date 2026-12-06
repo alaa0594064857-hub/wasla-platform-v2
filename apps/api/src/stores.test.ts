@@ -100,7 +100,7 @@ describe("member store visibility and creation", () => {
 
     expect(response.status).toBe(201);
     expect((await response.json() as { store: { account_id: string } }).store.account_id).toBe("individual-account-id");
-    expect(String(client.query.mock.calls[5][0])).toContain("VALUES ('individual'");
+    expect(String(client.query.mock.calls[5][0])).toContain("VALUES ('individual', $1, $1, 'pending_verification')");
     expect(String(client.query.mock.calls[6][0])).toContain("INSERT INTO business_profiles");
     expect(String(client.query.mock.calls[7][0])).toContain("INSERT INTO account_members");
     expect(String(client.query.mock.calls[11][0])).toContain("INSERT INTO stores");
