@@ -47,6 +47,13 @@ export function getDrizzleDatabase() {
   });
 }
 
+/** Add the internal individual account type used to back personal stores. */
+export async function ensureIndividualAccountType(): Promise<void> {
+  await getDatabasePool().query(
+    "ALTER TYPE account_type ADD VALUE IF NOT EXISTS 'individual'",
+  );
+}
+
 export async function ensureRegistrationTypeColumn(): Promise<void> {
   const client = await getDatabasePool().connect();
 
