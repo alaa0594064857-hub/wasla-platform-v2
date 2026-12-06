@@ -609,6 +609,10 @@ it("notifies the buyer when a merchant accepts a pending request", async () => {
     expect(sql).toContain('rr.details ELSE NULL END AS "returnDetails"');
     expect(sql).toContain('o.tracking_number ELSE NULL END AS "trackingNumber"');
     expect(sql).toContain('o.tracking_url ELSE NULL END AS "trackingUrl"');
+    // Basic order visibility and sensitive customer-detail access use separate scoped permissions.
+    expect(sql).toContain("p.permission_key = ANY($3::text[])");
+    expect(sql).toContain("p.permission_key = ANY($4::text[])");
+    expect(sql).toContain('CASE WHEN o.buyer_user_id = $2 OR');
     expect(query.mock.calls[0][1]).toEqual([
       "demo", "11111111-1111-4111-8111-111111111111",
       ["store.order.read", "account.order.read"],
