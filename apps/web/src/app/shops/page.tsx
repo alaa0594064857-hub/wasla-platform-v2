@@ -14,22 +14,22 @@ type Store = {
 
 const copy = {
   ar: {
-    title: "متاجري الخاصة", subtitle: "أنشئ متجرك وأدر متاجرك المرتبطة بحساباتك التجارية من مكان واحد.",
+    title: "متاجري الخاصة", subtitle: "أنشئ متجرك الشخصي أو اربطه بحساب تجاري تملكه. متجر واحد لكل مستخدم.",
     home: "الرئيسية", business: "إدارة الأعمال", create: "إنشاء متجر جديد", storeName: "اسم المتجر",
-    account: "الحساب التجاري المالك", choose: "اختر الحساب", submit: "إنشاء المتجر", creating: "جارٍ الإنشاء...",
+    account: "نوع المتجر والحساب المالك", choose: "متجر شخصي — لا يحتاج حساباً تجارياً", submit: "إنشاء المتجر", creating: "جارٍ الإنشاء...",
     empty: "لا تملك متاجر حتى الآن. ابدأ بإنشاء متجرك الأول.", loading: "جارٍ تحميل متاجرك...",
-    noAccounts: "تحتاج أولاً إلى إنشاء حساب تجاري تملكه أو تملك صلاحية إدارته.",
+    noAccounts: "يمكنك إنشاء متجر شخصي مباشرة، أو اختيار أحد حساباتك التجارية.",
     retry: "إعادة المحاولة", error: "تعذر إكمال الطلب. تحقق من تسجيل الدخول وصلاحيات الحساب.",
     active: "نشط", suspended: "موقوف", slug: "رابط المتجر", owner: "حساب النشاط",
     success: "تم إنشاء المتجر بنجاح.", intro: "مساحة عمل التاجر", viewPublic: "معاينة المتجر العام",
     publicUnavailable: "المتجر غير متاح للعامة حتى يكتمل توثيق حساب النشاط.", verified: "موثّق", unverified: "غير موثّق",
   },
   en: {
-    title: "My private shops", subtitle: "Create and manage the shops connected to your business accounts in one place.",
+    title: "My private shops", subtitle: "Create a personal shop or connect one to a business account you own. One shop per user.",
     home: "Home", business: "Business management", create: "Create a new shop", storeName: "Shop name",
-    account: "Owning business account", choose: "Choose an account", submit: "Create shop", creating: "Creating...",
+    account: "Shop type and owning account", choose: "Personal shop — no business account required", submit: "Create shop", creating: "Creating...",
     empty: "You do not have any shops yet. Create your first shop to get started.", loading: "Loading your shops...",
-    noAccounts: "First create a business account that you own or are authorized to manage.",
+    noAccounts: "You can create a personal shop directly or choose one of your business accounts.",
     retry: "Try again", error: "Could not complete the request. Check your sign-in and account permissions.",
     active: "Active", suspended: "Suspended", slug: "Shop address", owner: "Business account",
     success: "Your shop was created successfully.", intro: "Seller workspace", viewPublic: "View public shop",
@@ -79,7 +79,7 @@ export default function ShopsPage() {
       setAccounts(accountData.accounts);
       setStores(storeData.stores);
       setAccountId(current => current && accountData.accounts.some(a => a.id === current)
-        ? current : accountData.accounts[0]?.id ?? "");
+        ? current : "");
     } catch (cause) {
       if (signal?.aborted || (cause instanceof Error && cause.name === "AbortError")) return;
       setError(cause instanceof Error ? cause.message : t.error);
@@ -142,20 +142,21 @@ export default function ShopsPage() {
             )}
           </section>
 
-          {!loading && (
+          {!loading && !stores.some(store => store.store_role === "store_owner") && (
             <aside className="shops-create-card">
               <span className="shops-eyebrow">{locale === "ar" ? "02 / ابدأ رحلتك" : "02 / GET STARTED"}</span><h2>{t.create}</h2>
               <form onSubmit={createStore}>
                 <label>{t.storeName}<input value={name} onChange={e => setName(e.target.value)} minLength={2} maxLength={120} required placeholder={locale === "ar" ? "مثال: متجر الأناقة" : "e.g. Elegance Store"} /></label>
-                <label>{t.account}<select value={accountId} onChange={e => setAccountId(e.target.value)} required>
+                <label>{t.account}<select value={accountId} onChange={e => setAccountId(e.target.value)}>
                   <option value="">{t.choose}</option>
                   {accounts.map(account => <option key={account.id} value={account.id}>{account.display_name}{account.status !== "active" || account.verification_status !== "verified" ? ` · ${t.unverified}` : ` · ${t.verified}`}</option>)}
                 </select></label>
-                {accounts.length === 0 && <p className="shops-note">{t.noAccounts}</p>}
-                <button type="submit" disabled={creating || !accountId}>{creating ? t.creating : t.submit}<span>↗</span></button>
+                <p className="shops-note">{t.noAccounts}</p>
+                <button type="submit" disabled={creating || name.trim().length < 2}>{creating ? t.creating : t.submit}<span>↗</span></button>
               </form>
             </aside>
           )}
+          {!loading && stores.some(store => store.store_role === "store_owner") && <p className="shops-note" role="status">{locale === "ar" ? "لديك متجر بالفعل. يسمح لكل مستخدم بامتلاك متجر واحد فقط." : "You already own a shop. Each user may own one shop only."}</p>}
         </div>
         <footer className="shops-footer">{locale === "ar" ? "وصلة · منصة عالمية للتجارة والأعمال" : "WASLA · A global platform for commerce and business"}</footer>
       </section>
