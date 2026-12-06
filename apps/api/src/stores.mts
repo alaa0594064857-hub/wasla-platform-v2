@@ -221,6 +221,12 @@ export async function handleStoresRequest(
           );
           accountId = createdAccount.rows[0].id;
           await client.query(
+            `INSERT INTO business_profiles (account_id)
+             VALUES ($1)
+             ON CONFLICT (account_id) DO NOTHING`,
+            [accountId],
+          );
+          await client.query(
             `INSERT INTO account_members (account_id, user_id, role_id, role_scope, status, invited_by, joined_at)
              VALUES ($1, $2, $3, 'account', 'active', $2, NOW())`,
             [accountId, session.user.id, ownerRole.rows[0].id],
