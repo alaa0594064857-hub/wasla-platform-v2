@@ -135,6 +135,29 @@ describe("member store visibility and creation", () => {
     expect(client.release).toHaveBeenCalledOnce();
   });
 
+  it("rejects a second store for a business account even when the requesting user owns no other store", async () => {
+    const client = createClient([
+      { rows: [] }, // BEGIN
+      { rowCount: 1, rows: [{ id: "store-member-user", name: "Business User" }] },
+      { rowCount: 0, rows: [] }, // no existing owned store for this user
+      { rowCount: 1, rows: [{ id: "business-account-id" }] }, // permission check
+      { rows: [{ exists: true }] }, // business account already has a store
+      { rows: [] }, // ROLLBACK
+    ]);
+
+    const baseUrl = await startServer();
+    const response = await fetch(`${baseUrl}/api/stores`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ accountId: "33333333-3333-4333-8333-333333333333", name: "Second Account Shop" }),
+    });
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ success: false, error: "This account already has a store" });
+    expect(client.query).toHaveBeenCalledTimes(6);
+    expect(client.release).toHaveBeenCalledOnce();
+  });
+
   it("rejects a second store for the same user even when another account is supplied", async () => {
     const client = createClient([
       { rows: [] }, // BEGIN
