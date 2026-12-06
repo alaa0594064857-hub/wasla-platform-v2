@@ -45,15 +45,18 @@ A personal profile is separate from business data.
 A business account represents an independent
 commercial organization on WASLA.
 
-Initial account types:
+Public business account types:
 - company
 - supplier
 - manufacturer
 - trader
 - brand
 
-Buyer is a personal capability.
-It is not a business account type.
+An internal `individual` account type may be created by the store service
+solely to attach a personal store to the existing user identity. It is not
+a business account and is excluded from business-account management lists.
+Buyer remains a personal capability; creating a personal store does not
+convert the user's WASLA identity into a business identity.
 
 Each business account has:
 - A unique identifier.
@@ -166,7 +169,11 @@ A store is not:
 - A business account.
 - A login account.
 
-One business account may own multiple stores.
+Each business account may own at most one store. Each WASLA user may own
+at most one store in total, whether it is a personal store or a store
+attached to a business account. A store is always backed by an account
+record: a verified business account for business stores, or an internal
+individual account for personal stores.
 
 Each store has:
 - A unique identifier.
