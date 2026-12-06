@@ -22,7 +22,7 @@ const copy = {
     retry: "إعادة المحاولة", error: "تعذر إكمال الطلب. تحقق من تسجيل الدخول وصلاحيات الحساب.",
     active: "نشط", suspended: "موقوف", slug: "رابط المتجر", owner: "حساب النشاط",
     success: "تم إنشاء المتجر بنجاح.", intro: "مساحة عمل التاجر", viewPublic: "معاينة المتجر العام",
-    publicUnavailable: "المتجر غير متاح للعامة حتى يكتمل توثيق حساب النشاط.", verified: "موثّق", unverified: "غير موثّق",
+    publicUnavailable: "المتجر خاص حتى يكتمل التحقق من الحساب وصاحب المتجر.", verified: "موثّق", unverified: "غير موثّق",
   },
   en: {
     title: "My private shops", subtitle: "Create a personal shop or connect one to a business account you own. One shop per user.",
@@ -33,7 +33,7 @@ const copy = {
     retry: "Try again", error: "Could not complete the request. Check your sign-in and account permissions.",
     active: "Active", suspended: "Suspended", slug: "Shop address", owner: "Business account",
     success: "Your shop was created successfully.", intro: "Seller workspace", viewPublic: "View public shop",
-    publicUnavailable: "This shop is not public until its business account is verified.", verified: "Verified", unverified: "Unverified",
+    publicUnavailable: "This shop stays private until the account and store owner are verified.", verified: "Verified", unverified: "Unverified",
   },
 };
 
