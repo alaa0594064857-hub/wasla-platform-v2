@@ -1,0 +1,48 @@
+name: WASLA E2B Isolated QA
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch or tag to test
+        required: true
+        default: main
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  isolated-security-qa:
+    name: Isolated security QA in E2B
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      E2B_API_KEY: ${{ secrets.E2B_API_KEY }}
+      WASLA_E2B_REF: ${{ inputs.ref }}
+    steps:
+      - name: Check out workflow runner
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.4
+
+      - name: Install project dependencies
+        run: pnpm install --no-frozen-lockfile
+
+      - name: Verify E2B secret is configured
+        run: |
+          if [ -z "$E2B_API_KEY" ]; then
+            echo "Repository secret E2B_API_KEY is missing."
+            exit 1
+          fi
+
+      - name: Run isolated WASLA security QA
+        run: pnpm --filter @wasla/api test:e2b:qa

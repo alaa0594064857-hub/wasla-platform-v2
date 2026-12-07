@@ -15,7 +15,8 @@
     "db:check": "drizzle-kit check --config=drizzle.config.ts",
     "db:seed": "tsx scripts/seed.ts",
     "start:push-worker": "node dist/notifications-push-worker.mjs",
-    "start:ai-scheduler": "node dist/platform-ai-scheduler.mjs"
+    "start:ai-scheduler": "node dist/platform-ai-scheduler.mjs",
+    "test:e2b:qa": "node scripts/e2b-wasla-qa.mjs"
   },
   "dependencies": {
     "@wasla/shared": "workspace:*",
@@ -32,6 +33,7 @@
     "drizzle-kit": "0.31.11",
     "tsx": "4.19.2",
     "typescript": "5.7.2",
-    "vitest": "2.1.8"
+    "vitest": "2.1.8",
+    "e2b": "2.67.0"
   }
 }
