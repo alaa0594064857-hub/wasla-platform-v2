@@ -25,15 +25,20 @@ function sendJson(
  * password recovery and sign-out). They must not be blocked by the application
  * session guard when a browser sends an expired or stale session cookie.
  */
-export function shouldEnforceSessionGuard(pathname: string): boolean {
+export function shouldEnforceSessionGuard(pathname: string, method = "GET"): boolean {
   const isBetterAuthRoute = pathname === "/api/auth" || pathname.startsWith("/api/auth/");
   const isPublicCatalogRoute =
     pathname === "/api/public/stores" ||
     /^\/api\/public\/stores\/[^/]+$/.test(pathname) ||
     (pathname.startsWith("/api/public/products/") &&
       /^[0-9a-f-]{36}$/i.test(pathname.slice("/api/public/products/".length)));
+  // This endpoint is a read-only public projection. Keep every non-GET request
+  // guarded, and match only the exact delivery-settings route.
+  const isPublicDeliverySettingsRead =
+    method === "GET" &&
+    /^\/api\/public\/stores\/[^/]+\/delivery-settings$/i.test(pathname);
 
-  return !isBetterAuthRoute && !isPublicCatalogRoute;
+  return !isBetterAuthRoute && !isPublicCatalogRoute && !isPublicDeliverySettingsRead;
 }
 
 async function handleRequest(
@@ -55,7 +60,7 @@ async function handleRequest(
     "http://localhost",
   );
 
-  if (request.headers.cookie && shouldEnforceSessionGuard(requestUrl.pathname)) {
+  if (request.headers.cookie && shouldEnforceSessionGuard(requestUrl.pathname, request.method)) {
     try {
       const [{ auth }, { fromNodeHeaders }, { getDatabasePool }, { enforceActiveVerifiedSession }] = await Promise.all([
         import("./auth.mjs"),
