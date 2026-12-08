@@ -70,6 +70,24 @@ describe("active verified session guard", () => {
     expect(response.end).toHaveBeenCalledWith(expect.stringContaining("active, verified"));
   });
 
+  it("revokes sessions for suspended users", async () => {
+    const getSession = vi.fn().mockResolvedValue({ user: { id: "user-3" } });
+    const query = vi.fn()
+      .mockResolvedValueOnce({ rows: [{ status: "suspended", email_verified: true }] })
+      .mockResolvedValueOnce({ rows: [] });
+    const response = responseMock();
+
+    const allowed = await enforceActiveVerifiedSession(
+      requestWithCookie(),
+      response,
+      { getSession, query },
+    );
+
+    expect(allowed).toBe(false);
+    expect(query).toHaveBeenCalledTimes(2);
+    expect(query.mock.calls[1][0]).toContain("DELETE FROM auth_sessions");
+  });
+
   it("does not query user state when there is no valid session", async () => {
     const getSession = vi.fn().mockResolvedValue(null);
     const query = vi.fn();
