@@ -22,22 +22,31 @@ export async function enforceActiveVerifiedSession(
   const session = await dependencies.getSession(request);
   if (!session?.user?.id) return true;
 
-  const activeUser = await dependencies.query(
-    `SELECT id
+  const userState = await dependencies.query(
+    `SELECT status, email_verified
      FROM users
      WHERE id = $1
-       AND status = 'active'
-       AND email_verified = TRUE
      LIMIT 1`,
     [session.user.id],
   );
 
-  if (activeUser.rows.length === 1) return true;
+  const user = userState.rows[0] as
+    | { status?: string; email_verified?: boolean }
+    | undefined;
 
-  await dependencies.query(
-    "DELETE FROM auth_sessions WHERE user_id = $1",
-    [session.user.id],
-  );
+  if (user?.status === "active" && user.email_verified === true) return true;
+
+  // Keep a pending user's session so they can see the verification prompt and
+  // request another email. Their protected API requests remain blocked.
+  const pendingVerification =
+    user?.status === "pending_verification" && user.email_verified === false;
+
+  if (!pendingVerification) {
+    await dependencies.query(
+      "DELETE FROM auth_sessions WHERE user_id = $1",
+      [session.user.id],
+    );
+  }
 
   response.writeHead(401, {
     "Content-Type": "application/json; charset=utf-8",

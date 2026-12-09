@@ -63,6 +63,9 @@ describe("session guard routing", () => {
     expect(shouldEnforceSessionGuard("/api/public/stores/example-shop")).toBe(false);
     expect(shouldEnforceSessionGuard("/api/public/stores/example-shop/products")).toBe(true);
     expect(shouldEnforceSessionGuard("/api/public/stores/example-shop/admin")).toBe(true);
+    expect(shouldEnforceSessionGuard("/api/public/stores/example-shop/delivery-settings", "GET")).toBe(false);
+    expect(shouldEnforceSessionGuard("/api/public/stores/example-shop/delivery-settings", "PATCH")).toBe(true);
+    expect(shouldEnforceSessionGuard("/api/public/stores/example-shop/delivery-settings", "POST")).toBe(true);
     expect(shouldEnforceSessionGuard("/api/public/products/123e4567-e89b-12d3-a456-426614174000")).toBe(false);
   });
 

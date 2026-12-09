@@ -32,7 +32,7 @@ describe("active verified session guard", () => {
 
   it("allows an active, verified user's session", async () => {
     const getSession = vi.fn().mockResolvedValue({ user: { id: "user-1" } });
-    const query = vi.fn().mockResolvedValue({ rows: [{ id: "user-1" }] });
+    const query = vi.fn().mockResolvedValue({ rows: [{ status: "active", email_verified: true }] });
     const response = responseMock();
 
     const allowed = await enforceActiveVerifiedSession(
@@ -47,10 +47,33 @@ describe("active verified session guard", () => {
     expect(response.writeHead).not.toHaveBeenCalled();
   });
 
-  it("revokes every persisted session and rejects suspended or unverified users", async () => {
+  it("keeps a pending verification session but blocks protected API requests", async () => {
     const getSession = vi.fn().mockResolvedValue({ user: { id: "user-2" } });
+    const query = vi.fn().mockResolvedValue({
+      rows: [{ status: "pending_verification", email_verified: false }],
+    });
+    const response = responseMock();
+
+    const allowed = await enforceActiveVerifiedSession(
+      requestWithCookie(),
+      response,
+      { getSession, query },
+    );
+
+    expect(allowed).toBe(false);
+    expect(query).toHaveBeenCalledOnce();
+    expect(query.mock.calls[0][0]).toContain("email_verified");
+    expect(query.mock.calls[0][1]).toEqual(["user-2"]);
+    expect(response.writeHead).toHaveBeenCalledWith(401, expect.objectContaining({
+      "Cache-Control": "no-store",
+    }));
+    expect(response.end).toHaveBeenCalledWith(expect.stringContaining("active, verified"));
+  });
+
+  it("revokes sessions for suspended users", async () => {
+    const getSession = vi.fn().mockResolvedValue({ user: { id: "user-3" } });
     const query = vi.fn()
-      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [{ status: "suspended", email_verified: true }] })
       .mockResolvedValueOnce({ rows: [] });
     const response = responseMock();
 
@@ -63,11 +86,6 @@ describe("active verified session guard", () => {
     expect(allowed).toBe(false);
     expect(query).toHaveBeenCalledTimes(2);
     expect(query.mock.calls[1][0]).toContain("DELETE FROM auth_sessions");
-    expect(query.mock.calls[1][1]).toEqual(["user-2"]);
-    expect(response.writeHead).toHaveBeenCalledWith(401, expect.objectContaining({
-      "Cache-Control": "no-store",
-    }));
-    expect(response.end).toHaveBeenCalledWith(expect.stringContaining("active, verified"));
   });
 
   it("does not query user state when there is no valid session", async () => {

@@ -160,17 +160,16 @@ export const auth = betterAuth({
     session: {
       create: {
         before: async (session) => {
-          const activeUser = await getDatabasePool().query(
+          const eligibleUser = await getDatabasePool().query(
             `SELECT id
              FROM users
              WHERE id = $1
-               AND status = 'active'
-               AND email_verified = TRUE
+               AND status IN ('active', 'pending_verification')
              LIMIT 1`,
             [session.userId],
           );
 
-          if (activeUser.rows.length !== 1) {
+          if (eligibleUser.rows.length !== 1) {
             throw new APIError("FORBIDDEN", {
               message: "An active, verified account is required.",
             });
@@ -186,7 +185,7 @@ export const auth = betterAuth({
 
   emailAndPassword: {
     enabled: true,
-    requireEmailVerification: true,
+    requireEmailVerification: false,
     // Keep recovery-token lifetime explicit and revoke older sessions after recovery.
     resetPasswordTokenExpiresIn: PASSWORD_RESET_TOKEN_TTL_SECONDS,
     revokeSessionsOnPasswordReset: REVOKE_SESSIONS_ON_PASSWORD_RESET,
