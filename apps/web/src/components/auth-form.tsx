@@ -32,6 +32,7 @@ const labels = {
     verificationSent: "تم إنشاء حسابك. يمكنك تصفح المتاجر والمنتجات الآن، لكن لن تتمكن من الشراء أو البيع أو المراسلة أو تنفيذ أي إجراء حتى تؤكد بريدك الإلكتروني. افحص الوارد والرسائل غير المرغوب فيها.",
     verificationEmailError: "تعذر إرسال رسالة التحقق الآن. لم يكتمل التفعيل؛ يمكنك إعادة المحاولة.",
     resendVerification: "إعادة إرسال رسالة التحقق",
+    continueBrowsing: "متابعة تصفح وصلة",
     language: "English",
     passwordHint: "ثمانية أحرف على الأقل",
     accountType: "نوع العضوية",
@@ -64,6 +65,7 @@ const labels = {
     verificationSent: "Your account has been created. You can browse stores and products, but buying, selling, messaging, and all account actions stay locked until you verify your email. Check your inbox and spam folder.",
     verificationEmailError: "We could not send the verification email right now. Activation is not complete; you can retry.",
     resendVerification: "Resend verification email",
+    continueBrowsing: "Continue browsing WASLA",
     language: "العربية",
     passwordHint: "At least 8 characters",
     accountType: "Membership type",
@@ -297,23 +299,29 @@ export default function AuthForm({ mode }: { mode: AuthMode }) {
                 {error}
               </p>
             )}
-            {error === t.verificationEmailError && verificationEmail && (
-              <button className="auth-language" type="button" onClick={() => void handleResendVerification()} disabled={resendingVerification || loading}>
-                {resendingVerification ? t.loading : t.resendVerification}
-              </button>
-            )}
-
             {successMessage && (
               <p className="auth-success" role="status">
                 {successMessage}
               </p>
             )}
 
-            <button className="auth-submit" type="submit" disabled={loading}>
+            <button className="auth-submit" type="submit" disabled={loading || Boolean(verificationEmail)}>
               {loading ? t.loading : isRegister ? t.register : t.login}
               <span aria-hidden="true">↗</span>
             </button>
           </form>
+
+          {verificationEmail && (
+            <div className="auth-verification-actions">
+              <button className="auth-language" type="button" onClick={() => void handleResendVerification()} disabled={resendingVerification || loading}>
+                {resendingVerification ? t.loading : t.resendVerification}
+              </button>
+              <button className="auth-submit" type="button" onClick={() => router.replace("/")}>
+                {t.continueBrowsing}
+                <span aria-hidden="true">↗</span>
+              </button>
+            </div>
+          )}
 
           <p className="auth-switch">
             {isRegister ? t.hasAccount : t.noAccount}{" "}
