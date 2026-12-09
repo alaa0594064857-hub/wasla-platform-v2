@@ -73,4 +73,26 @@ describe("API authorization role parity", () => {
       }
     }
   });
+
+  it("grants sensitive customer-order details only to explicitly authorized account and store roles", async () => {
+    const { ensureAuthorizationRoles } = await import("./authorization-bootstrap.mjs");
+    await ensureAuthorizationRoles();
+
+    const permissionsFor = (roleName: string) => mocks.query.mock.calls
+      .filter(([sql, params]) => String(sql).includes("INSERT INTO role_permissions")
+        && (params as unknown[])[0] === "role:" + roleName)
+      .map(([, params]) => String((params as unknown[])[1]).replace(/^permission:/, ""));
+
+    for (const roleName of ["account_owner", "account_admin", "account_manager"]) {
+      expect(permissionsFor(roleName)).toContain("account.order.customer_details.read");
+    }
+    for (const roleName of ["account_employee", "account_viewer"]) {
+      expect(permissionsFor(roleName)).not.toContain("account.order.customer_details.read");
+    }
+
+    for (const roleName of ["store_owner", "store_admin", "store_manager"]) {
+      expect(permissionsFor(roleName)).toContain("store.order.customer_details.read");
+    }
+    expect(permissionsFor("store_employee")).not.toContain("store.order.customer_details.read");
+  });
 });
