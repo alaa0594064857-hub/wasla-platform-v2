@@ -238,15 +238,15 @@ export default function OfficialStorePage() {
           <div className="absolute left-[7%] top-[9%] h-[78%] w-[78%] rounded-full border border-[#d8bd7c]/20" />
           <div className="absolute left-[14%] top-[16%] h-[64%] w-[64%] rounded-full border border-[#d8bd7c]/15" />
           <div className="absolute left-[23%] top-[4%] h-[85%] w-[48%] rotate-[28deg] rounded-[48%] border border-white/10" />
-          <div className="absolute left-[5%] top-[14%] w-[48%] overflow-hidden rounded-[1.4rem] border border-white/20 bg-[#e9e6df] shadow-[0_28px_70px_rgba(0,0,0,.35)] sm:w-[43%]">
+          <div className="absolute relative left-[5%] top-[14%] w-[48%] overflow-hidden rounded-[1.4rem] border border-white/20 bg-[#e9e6df] shadow-[0_28px_70px_rgba(0,0,0,.35)] sm:w-[43%]">
             <img src="https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=900&q=85" alt="Premium headphones" className="aspect-[.94/1] w-full object-cover" />
             <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#101d2e]/90 to-transparent p-3 pt-10 sm:p-4 sm:pt-12"><span className="text-[8px] font-black tracking-[.2em] text-[#e8d4a9] sm:text-[9px]">TECH / SOUND</span><p className="mt-1 text-xs font-extrabold text-white sm:text-sm">{ar ? "صوت يرافقك" : "SOUND, REIMAGINED"}</p></div>
           </div>
-          <div className="absolute right-[5%] top-[2%] w-[42%] overflow-hidden rounded-[1.4rem] border border-white/20 bg-[#e9e6df] shadow-[0_28px_70px_rgba(0,0,0,.32)] sm:right-[9%] sm:w-[39%]">
+          <div className="absolute relative right-[5%] top-[2%] w-[42%] overflow-hidden rounded-[1.4rem] border border-white/20 bg-[#e9e6df] shadow-[0_28px_70px_rgba(0,0,0,.32)] sm:right-[9%] sm:w-[39%]">
             <img src="https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=800&q=85" alt="Minimal wristwatch" className="aspect-[1.12/1] w-full object-cover" />
             <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#101d2e]/90 to-transparent p-3 pt-8"><span className="text-[8px] font-black tracking-[.18em] text-[#e8d4a9]">STYLE / TIME</span><p className="mt-1 text-xs font-extrabold text-white">{ar ? "تفاصيل تصنع الفرق" : "DETAILS THAT MATTER"}</p></div>
           </div>
-          <div className="absolute bottom-[3%] right-[13%] w-[43%] overflow-hidden rounded-[1.4rem] border border-white/20 bg-[#e9e6df] shadow-[0_28px_70px_rgba(0,0,0,.35)] sm:bottom-[1%] sm:right-[17%] sm:w-[39%]">
+          <div className="absolute relative bottom-[3%] right-[13%] w-[43%] overflow-hidden rounded-[1.4rem] border border-white/20 bg-[#e9e6df] shadow-[0_28px_70px_rgba(0,0,0,.35)] sm:bottom-[1%] sm:right-[17%] sm:w-[39%]">
             <img src="https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=900&q=85" alt="Red athletic sneaker" className="aspect-[1.2/1] w-full object-cover" />
             <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#101d2e]/90 to-transparent p-3 pt-8"><span className="text-[8px] font-black tracking-[.18em] text-[#e8d4a9]">MOVE / EVERYDAY</span><p className="mt-1 text-xs font-extrabold text-white">{ar ? "جاهز لخطوتك التالية" : "MADE FOR YOUR NEXT MOVE"}</p></div>
           </div>
@@ -311,7 +311,7 @@ export default function OfficialStorePage() {
             {searchTerm && products.length > 0 && <button type="button" onClick={() => setSearchTerm("")} className="mt-5 rounded-xl bg-[#17263b] px-5 py-3 text-xs font-bold text-white">{ar ? "مسح البحث" : "Clear search"}</button>}
           </div>
         : <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
-          {visibleProducts.map((product,index) => <article key={product.id} className="group relative overflow-hidden rounded-2xl border border-[#e9e3d9] bg-white transition duration-300 hover:-translate-y-1 hover:border-[#c9ad7b] hover:shadow-[0_22px_50px_rgba(23,38,59,.11)] sm:rounded-[1.35rem]">
+          {visibleProducts.map(product => <article key={product.id} className="group relative overflow-hidden rounded-2xl border border-[#e9e3d9] bg-white transition duration-300 hover:-translate-y-1 hover:border-[#c9ad7b] hover:shadow-[0_22px_50px_rgba(23,38,59,.11)] sm:rounded-[1.35rem]">
             <div className="relative overflow-hidden bg-[#f5f2ec]">
               <div className="absolute inset-x-2 top-2 z-10 flex items-start justify-between gap-1 sm:inset-x-3 sm:top-3"><span className="max-w-[65%] truncate rounded-full border border-white/70 bg-white/90 px-2 py-1 text-[8px] font-black text-[#80643a] backdrop-blur sm:px-3 sm:text-[9px]">{categories.find(item => item.slug === product.category_slug)?.[ar ? "ar" : "en"] || (ar ? "أخرى" : "Other")}</span><span className="rounded-full bg-[#17263b]/90 px-2 py-1 text-[7px] font-bold text-white sm:px-3 sm:text-[8px]">{availabilityLabel(product.availability_status)}</span></div>
               {product.image_url ? <img src={product.image_url} alt={ar ? product.title_ar : product.title_en} loading="lazy" className="aspect-[.92/1] w-full object-contain p-4 transition duration-700 group-hover:scale-[1.06] sm:p-7" /> : <div className="grid aspect-[.92/1] place-items-center text-6xl font-black text-[#c1a36c]/60">W</div>}
