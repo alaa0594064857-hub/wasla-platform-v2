@@ -205,147 +205,147 @@ export default function OfficialStorePage() {
     });
   }, [products, searchTerm, sortBy, ar, availabilityFilter]);
 
-  return <main className="min-h-screen overflow-x-hidden bg-[#f6f3ed] text-[#17263b]" dir={ar ? "rtl" : "ltr"} lang={locale}>
+  return <main className="min-h-screen bg-[#f7f7f7] text-[#242a32]" dir={ar ? "rtl" : "ltr"} lang={locale}>
     <WorkspaceHeader section="account" />
-    <div className="border-b border-[#e8e2d8] bg-[#fbfaf7]">
-      <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-4 py-3 text-[11px] font-semibold text-[#687486] sm:px-7 lg:px-10">
-        <span>{ar ? "وجهتك العالمية للاكتشاف والتسوق" : "YOUR GLOBAL DESTINATION FOR DISCOVERY"}</span>
-        <span className="hidden items-center gap-2 sm:flex"><span className="h-1.5 w-1.5 rounded-full bg-[#b99555]" />{ar ? "تجربة وصلة الرسمية" : "THE OFFICIAL WASLA EXPERIENCE"}</span>
-        <Link href="/" className="font-extrabold text-[#9b793f] transition hover:text-[#17263b]">{copy.back} ↗</Link>
+
+    <div className="border-b border-[#e8e8e8] bg-white">
+      <div className="mx-auto flex max-w-[1440px] items-center gap-3 px-4 py-3 sm:px-6 lg:px-8">
+        <Link href="/" aria-label="WASLA" className="flex shrink-0 items-center gap-2 text-[#172b43] no-underline">
+          <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#172b43] text-xl font-black text-[#e7ca91]">W</span>
+          <span className="hidden text-lg font-black tracking-tight sm:block">WASLA</span>
+        </Link>
+        <form role="search" onSubmit={event => { event.preventDefault(); document.getElementById("wasla-products")?.scrollIntoView({behavior:"smooth"}); }} className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-[#d9dde2] bg-[#f8f9fa] px-3 py-2.5 focus-within:border-[#f27a1a] focus-within:bg-white">
+          <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5 shrink-0 fill-none stroke-[#66717d]" strokeWidth="1.8"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>
+          <input value={searchTerm} onChange={event => setSearchTerm(event.target.value)} type="search" placeholder={ar ? "ابحث عن المنتجات التي تريدها..." : "Search for products..."} aria-label={copy.search} className="w-full min-w-0 bg-transparent text-sm text-[#242a32] outline-none placeholder:text-[#9299a2]" />
+          {searchTerm && <button type="button" onClick={() => setSearchTerm("")} className="shrink-0 text-xs font-bold text-[#737d88]">{ar ? "مسح" : "Clear"}</button>}
+        </form>
+        <div className="hidden items-center gap-5 text-xs font-semibold text-[#4b5560] md:flex">
+          <Link href="/profile" className="flex items-center gap-2 no-underline hover:text-[#f27a1a]"><span className="text-xl">♙</span>{ar ? "حسابي" : "My account"}</Link>
+          <Link href="/account/orders" className="flex items-center gap-2 no-underline hover:text-[#f27a1a]"><span className="text-xl">♡</span>{ar ? "طلباتي" : "My orders"}</Link>
+        </div>
+        <Link href="/account/orders" aria-label={ar ? "طلباتي" : "My orders"} className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-[#e5e7eb] text-xl text-[#26384d] no-underline md:hidden">♡</Link>
       </div>
     </div>
 
-    <section className="relative isolate overflow-hidden bg-[#101d2e] text-white">
-      <div className="absolute inset-0 -z-10 opacity-70" style={{backgroundImage:"radial-gradient(ellipse at 78% 18%,rgba(193,157,91,.27),transparent 34%),radial-gradient(ellipse at 8% 90%,rgba(48,87,119,.35),transparent 36%),linear-gradient(115deg,#101d2e 0%,#172d45 56%,#0e1a2a 100%)"}} />
-      <div className="pointer-events-none absolute -right-36 -top-44 h-[34rem] w-[34rem] rounded-full border border-[#d6b978]/10" />
-      <div className="pointer-events-none absolute -right-16 -top-24 h-[26rem] w-[26rem] rounded-full border border-[#d6b978]/15" />
-      <div className="mx-auto grid max-w-[1440px] items-center gap-10 px-5 pb-14 pt-12 sm:px-8 md:grid-cols-[.92fr_1.08fr] md:gap-5 md:px-12 md:py-20 lg:px-16">
-        <div className="relative z-10 max-w-[610px]">
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#d6b978]/35 bg-white/[.06] px-4 py-2 text-[9px] font-black tracking-[.22em] text-[#e8d4a9] sm:text-[10px]"><span className="h-1.5 w-1.5 rounded-full bg-[#d8b978] shadow-[0_0_12px_#d8b978]" />{ar ? "المتجر الرسمي من وصلة" : "THE OFFICIAL WASLA STORE"}</div>
-          <h1 className="mt-7 text-[clamp(2.7rem,6vw,5.8rem)] font-black leading-[.98] tracking-[-.065em]">WASLA<span className="text-[#d9b978]">.</span><br/><span className="mt-3 block bg-gradient-to-r from-[#fff] via-[#e8d8b5] to-[#b98c4b] bg-clip-text pb-2 text-[.66em] tracking-[-.045em] text-transparent">{ar ? "اكتشف أبعد." : "DISCOVER BEYOND."}</span></h1>
-          <p className="mt-6 max-w-[510px] text-sm leading-8 text-[#c4cfda] sm:text-base">{ar ? "من التقنية التي تدهشك إلى التفاصيل التي تصنع يومك. اكتشف عالماً من الاختيارات في تجربة تسوق صُممت لتكون مختلفة." : "From technology that inspires to the details that elevate every day. Explore a world of finds in a shopping experience designed to feel different."}</p>
-          <div className="mt-8 flex flex-wrap items-center gap-3">
-            <a href="#catalog" className="inline-flex min-h-12 items-center justify-center gap-4 rounded-xl bg-gradient-to-r from-[#ead5a7] to-[#c39a58] px-6 text-sm font-black text-[#17263b] shadow-[0_12px_35px_rgba(195,154,88,.2)] transition hover:-translate-y-1 hover:shadow-[0_18px_42px_rgba(195,154,88,.3)]">{ar ? "ابدأ الاكتشاف" : "START EXPLORING"} <span className="text-lg">↗</span></a>
-            <span className="text-[11px] font-semibold text-[#aab8c7]">{ar ? "اختيارات عالمية. تجربة واحدة." : "GLOBAL FINDS. ONE EXPERIENCE."}</span>
+    <nav aria-label={ar ? "تصنيفات المنتجات" : "Product categories"} className="border-b border-[#e7e7e7] bg-white">
+      <div className="mx-auto flex max-w-[1440px] items-center gap-1 overflow-x-auto px-4 py-2 [scrollbar-width:none] sm:px-6 lg:px-8">
+        <button type="button" onClick={() => setSelectedCategory("all")} aria-pressed={selectedCategory==="all"} className={"shrink-0 rounded-md px-4 py-2.5 text-xs font-extrabold transition " + (selectedCategory==="all" ? "bg-[#fff1e7] text-[#e96b12]" : "text-[#414b56] hover:bg-[#f5f5f5]")}>{ar ? "كل المنتجات" : "All products"}</button>
+        {categories.map(category => <button key={category.slug} type="button" onClick={() => setSelectedCategory(category.slug)} aria-pressed={selectedCategory===category.slug} className={"shrink-0 rounded-md px-3 py-2.5 text-xs font-semibold transition " + (selectedCategory===category.slug ? "bg-[#fff1e7] text-[#e96b12]" : "text-[#414b56] hover:bg-[#f5f5f5]")}>{ar ? category.ar : category.en}</button>)}
+      </div>
+    </nav>
+
+    <div className="mx-auto max-w-[1440px] px-4 pt-4 sm:px-6 lg:px-8">
+      <section className="relative isolate overflow-hidden rounded-xl bg-[#172b43] text-white">
+        <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_78%_35%,rgba(237,151,72,.32),transparent_34%),linear-gradient(105deg,#14283e,#243e58_58%,#172b43)]" />
+        <div className="grid min-h-[220px] items-center gap-4 px-6 py-8 sm:px-10 md:grid-cols-[1.05fr_.95fr] md:px-14">
+          <div className="max-w-xl">
+            <p className="text-[10px] font-black tracking-[.2em] text-[#f3c78e]">{ar ? "تسوّق من المتجر الرسمي" : "SHOP THE WASLA OFFICIAL STORE"}</p>
+            <h1 className="mt-3 text-3xl font-black leading-tight sm:text-4xl md:text-5xl">{ar ? "كل ما تبحث عنه، في مكان واحد" : "Everything you’re looking for, in one place."}</h1>
+            <p className="mt-3 max-w-lg text-xs leading-6 text-[#d5dee7] sm:text-sm">{ar ? "اكتشف المنتجات، اختر وجهة التوصيل، وقارن التفاصيل قبل إرسال طلب التأكيد." : "Discover products, choose your delivery destination, and review the details before requesting confirmation."}</p>
+            <a href="#wasla-products" className="mt-5 inline-flex rounded-lg bg-[#f27a1a] px-5 py-3 text-xs font-extrabold text-white no-underline transition hover:bg-[#df6810]">{ar ? "تسوّق الآن" : "Shop now"} <span className="ms-2">←</span></a>
           </div>
-          <div className="mt-10 flex flex-wrap gap-x-7 gap-y-3 border-t border-white/10 pt-6 text-[10px] font-bold tracking-[.12em] text-[#c4cfda]">
-            <span>✦ {ar ? "اكتشاف متجدد" : "FRESH DISCOVERY"}</span><span>✧ {ar ? "تفاصيل واضحة" : "CLEAR DETAILS"}</span><span>◇ {ar ? "هوية وصلة" : "THE WASLA EDIT"}</span>
+          <div className="hidden items-center justify-center gap-3 md:flex">
+            <div className="w-[36%] rotate-[-7deg] overflow-hidden rounded-xl border-4 border-white/15 bg-white shadow-xl"><img src="https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=500&q=80" alt="Headphones" className="aspect-[.9/1] w-full object-cover"/></div>
+            <div className="z-10 w-[39%] -translate-y-3 overflow-hidden rounded-xl border-4 border-white/20 bg-white shadow-2xl"><img src="https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=500&q=80" alt="Watch" className="aspect-[.9/1] w-full object-cover"/></div>
+            <div className="w-[30%] rotate-[7deg] overflow-hidden rounded-xl border-4 border-white/15 bg-white shadow-xl"><img src="https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=500&q=80" alt="Sneakers" className="aspect-[.9/1] w-full object-cover"/></div>
           </div>
         </div>
+      </section>
+    </div>
 
-        <div className="relative mx-auto min-h-[390px] w-full max-w-[690px] sm:min-h-[470px]">
-          <div className="absolute inset-[10%] rounded-full bg-[#c59b5b]/15 blur-[75px]" />
-          <div className="absolute left-[7%] top-[9%] h-[78%] w-[78%] rounded-full border border-[#d8bd7c]/20" />
-          <div className="absolute left-[14%] top-[16%] h-[64%] w-[64%] rounded-full border border-[#d8bd7c]/15" />
-          <div className="absolute left-[23%] top-[4%] h-[85%] w-[48%] rotate-[28deg] rounded-[48%] border border-white/10" />
-          <div className="absolute left-[5%] top-[14%] w-[48%] overflow-hidden rounded-[1.4rem] border border-white/20 bg-[#e9e6df] shadow-[0_28px_70px_rgba(0,0,0,.35)] sm:w-[43%]">
-            <img src="https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=900&q=85" alt="Premium headphones" className="aspect-[.94/1] w-full object-cover" />
-            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#101d2e]/90 to-transparent p-3 pt-10 sm:p-4 sm:pt-12"><span className="text-[8px] font-black tracking-[.2em] text-[#e8d4a9] sm:text-[9px]">TECH / SOUND</span><p className="mt-1 text-xs font-extrabold text-white sm:text-sm">{ar ? "صوت يرافقك" : "SOUND, REIMAGINED"}</p></div>
-          </div>
-          <div className="absolute right-[5%] top-[2%] w-[42%] overflow-hidden rounded-[1.4rem] border border-white/20 bg-[#e9e6df] shadow-[0_28px_70px_rgba(0,0,0,.32)] sm:right-[9%] sm:w-[39%]">
-            <img src="https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=800&q=85" alt="Minimal wristwatch" className="aspect-[1.12/1] w-full object-cover" />
-            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#101d2e]/90 to-transparent p-3 pt-8"><span className="text-[8px] font-black tracking-[.18em] text-[#e8d4a9]">STYLE / TIME</span><p className="mt-1 text-xs font-extrabold text-white">{ar ? "تفاصيل تصنع الفرق" : "DETAILS THAT MATTER"}</p></div>
-          </div>
-          <div className="absolute bottom-[3%] right-[13%] w-[43%] overflow-hidden rounded-[1.4rem] border border-white/20 bg-[#e9e6df] shadow-[0_28px_70px_rgba(0,0,0,.35)] sm:bottom-[1%] sm:right-[17%] sm:w-[39%]">
-            <img src="https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=900&q=85" alt="Red athletic sneaker" className="aspect-[1.2/1] w-full object-cover" />
-            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#101d2e]/90 to-transparent p-3 pt-8"><span className="text-[8px] font-black tracking-[.18em] text-[#e8d4a9]">MOVE / EVERYDAY</span><p className="mt-1 text-xs font-extrabold text-white">{ar ? "جاهز لخطوتك التالية" : "MADE FOR YOUR NEXT MOVE"}</p></div>
-          </div>
-          <div className="absolute bottom-[12%] left-[1%] rounded-xl border border-[#d8bd7c]/30 bg-[#182d44]/95 px-4 py-3 shadow-xl backdrop-blur sm:left-0 sm:px-5"><span className="block text-[8px] font-black tracking-[.2em] text-[#d8bd7c]">WASLA / EDITION 01</span><span className="mt-1 block text-[10px] font-bold text-white sm:text-xs">{ar ? "العالم أقرب مع وصلة" : "THE WORLD, CLOSER."}</span></div>
-          <div className="absolute right-[2%] top-[46%] grid h-12 w-12 place-items-center rounded-full border border-[#e8d4a9]/40 bg-[#d8bd7c] text-xl text-[#14243a] shadow-[0_0_35px_rgba(216,189,124,.25)] sm:right-[1%] sm:h-14 sm:w-14">✳</div>
+    <section id="wasla-products" className="mx-auto max-w-[1440px] px-4 py-7 sm:px-6 lg:px-8">
+      <div className="mb-5 flex flex-col gap-3 rounded-xl border border-[#e7e9ec] bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <p className="text-[10px] font-bold text-[#e8751b]">{ar ? "المتجر الرسمي • WASLA" : "WASLA • OFFICIAL STORE"}</p>
+          <h2 className="mt-1 text-xl font-black text-[#252d36] sm:text-2xl">{copy.products}</h2>
         </div>
-      </div>
-    </section>
-
-    <section className="border-b border-[#e9e2d6] bg-[#fffefa]">
-      <div className="mx-auto grid max-w-[1440px] grid-cols-3 divide-x divide-[#e9e2d6] px-3 py-5 sm:px-8 md:px-12">
-        <div className="px-2 text-center sm:px-5"><span className="block text-[9px] font-black tracking-[.16em] text-[#a17c43] sm:text-[10px]">{ar ? "اكتشف" : "DISCOVER"}</span><span className="mt-1 block text-[10px] font-semibold text-[#455367] sm:text-xs">{ar ? "فئات تلهمك" : "Find your next favourite"}</span></div>
-        <div className="px-2 text-center sm:px-5"><span className="block text-[9px] font-black tracking-[.16em] text-[#a17c43] sm:text-[10px]">{ar ? "قارن" : "EXPLORE"}</span><span className="mt-1 block text-[10px] font-semibold text-[#455367] sm:text-xs">{ar ? "تفاصيل واضحة" : "Know before you request"}</span></div>
-        <div className="px-2 text-center sm:px-5"><span className="block text-[9px] font-black tracking-[.16em] text-[#a17c43] sm:text-[10px]">{ar ? "تواصل" : "CONNECT"}</span><span className="mt-1 block text-[10px] font-semibold text-[#455367] sm:text-xs">{ar ? "تأكيد قبل الشراء" : "Confirm before purchase"}</span></div>
-      </div>
-    </section>
-
-    <section id="catalog" className="mx-auto max-w-[1440px] px-4 py-12 sm:px-7 md:px-12 md:py-16 lg:px-16">
-      <div className="mb-9 flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
-        <div><span className="text-[10px] font-black tracking-[.22em] text-[#a17c43]">{ar ? "مجموعة وصلة" : "THE WASLA COLLECTION"}</span><h2 className="mt-2 text-3xl font-black tracking-tight text-[#17263b] sm:text-4xl">{ar ? "اعثر على ما يناسب عالمك" : "Find your kind of extraordinary."}</h2><p className="mt-3 max-w-2xl text-xs leading-7 text-[#778293] sm:text-sm">{ar ? "تصفّح الأقسام، اكتشف المنتجات المتاحة لوجهتك، واطلب تأكيد التفاصيل قبل اتخاذ قرارك." : "Browse categories, discover products available for your destination, and request confirmation before making a decision."}</p></div>
-        <div className="w-full rounded-2xl border border-[#e6dfd2] bg-white p-4 shadow-[0_10px_35px_rgba(23,38,59,.04)] md:max-w-[290px]">
-          <label className="block text-[10px] font-extrabold text-[#667386]">{copy.catalogueCountry}</label>
-          <div className="mt-2 flex items-center gap-2"><span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#f4efe4] text-lg text-[#9a763f]">◎</span><input value={catalogueCountry} onChange={event => setCatalogueCountry(event.target.value.toUpperCase().slice(0,2))} maxLength={2} pattern="[A-Za-z]{2}" placeholder="TR" aria-label={copy.catalogueCountry} className="h-11 min-w-0 flex-1 rounded-xl border border-[#e5dfd4] bg-[#fcfbf8] px-4 text-sm font-bold uppercase text-[#17263b] outline-none transition focus:border-[#b99555] focus:ring-4 focus:ring-[#c6a15b]/10" /></div>
-          <p className="mt-2 text-[10px] leading-5 text-[#87909d]">{copy.countryRequired}</p>
-        </div>
-      </div>
-
-      <div className="mb-10">
-        <div className="mb-4 flex items-center justify-between"><h3 className="text-lg font-black text-[#17263b]">{ar ? "تسوّق حسب الفئة" : "Shop by category"}</h3><span className="text-[10px] font-bold tracking-[.12em] text-[#9a763f]">{ar ? "اختر عالمك" : "CHOOSE YOUR WORLD"}</span></div>
-        <div className="flex snap-x gap-3 overflow-x-auto pb-3 [scrollbar-width:thin]">
-          <button type="button" onClick={() => setSelectedCategory("all")} aria-pressed={selectedCategory === "all"} className={"min-w-[145px] snap-start rounded-2xl border p-4 text-start transition sm:min-w-[170px] " + (selectedCategory === "all" ? "border-[#17263b] bg-[#17263b] text-white shadow-lg" : "border-[#e5dfd3] bg-white text-[#17263b] hover:border-[#b99555]")}>
-            <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#d8bd7c]/20 text-xl text-[#b18a4c]">✳</span><span className="mt-4 block text-xs font-black">{ar ? "كل المنتجات" : "All products"}</span><span className="mt-1 block text-[9px] opacity-65">{ar ? "المجموعة كاملة" : "The full collection"}</span>
-          </button>
-          {categories.map(category => <button key={category.slug} type="button" onClick={() => setSelectedCategory(category.slug)} aria-pressed={selectedCategory === category.slug} className={"min-w-[145px] snap-start rounded-2xl border p-4 text-start transition sm:min-w-[170px] " + (selectedCategory === category.slug ? "border-[#c4a269] bg-[#f7eedc] text-[#765a2d] shadow-md" : "border-[#e5dfd3] bg-white text-[#17263b] hover:-translate-y-0.5 hover:border-[#b99555] hover:shadow-md")}>
-            <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#f4f0e7] text-xl text-[#a17c43]">{category.icon}</span><span className="mt-4 block text-xs font-black">{ar ? category.ar : category.en}</span><span className="mt-1 block text-[9px] text-[#87909d]">{ar ? "اكتشف القسم" : "Explore category"} ↗</span>
-          </button>)}
-        </div>
-      </div>
-
-      <div className="mb-6 grid gap-3 rounded-2xl border border-[#e7e0d4] bg-white p-3 shadow-[0_8px_30px_rgba(23,38,59,.035)] sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:p-4">
-        <label className="block min-w-0 text-[10px] font-extrabold text-[#697689]">{copy.search}
-          <input value={searchTerm} onChange={event => setSearchTerm(event.target.value)} type="search" placeholder={ar ? "مثلاً: سماعات، ساعة، منزل..." : "Try headphones, watch, home..."} className="mt-2 h-12 w-full rounded-xl border border-[#e7e1d7] bg-[#faf9f6] px-4 text-sm font-normal text-[#17263b] outline-none transition placeholder:text-[#a2a9b2] focus:border-[#b99555] focus:ring-4 focus:ring-[#c6a15b]/10" />
+        <label className="flex w-full items-center gap-3 text-[11px] font-bold text-[#5c6671] sm:max-w-[310px]">
+          <span className="shrink-0">{ar ? "بلد التوصيل" : "Ship to"}</span>
+          <input value={catalogueCountry} onChange={event => setCatalogueCountry(event.target.value.toUpperCase().slice(0,2))} maxLength={2} pattern="[A-Za-z]{2}" placeholder="TR" aria-label={copy.catalogueCountry} className="h-10 min-w-0 flex-1 rounded-lg border border-[#dfe3e7] bg-[#fafafa] px-3 text-sm font-bold uppercase text-[#26384d] outline-none focus:border-[#f27a1a]"/>
         </label>
-        <label className="block text-[10px] font-extrabold text-[#697689]">{copy.sort}
-          <select value={sortBy} onChange={event => setSortBy(event.target.value)} className="mt-2 h-12 w-full rounded-xl border border-[#e7e1d7] bg-[#faf9f6] px-4 text-xs font-bold text-[#17263b] sm:min-w-[205px]">
+      </div>
+
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <div><h3 className="text-base font-extrabold text-[#2d3540]">{ar ? "تصفّح حسب الفئة" : "Browse categories"}</h3><p className="mt-1 text-[11px] text-[#87909a]">{ar ? "اختر الفئة لعرض منتجاتها" : "Choose a category to see its products"}</p></div>
+        <span className="hidden text-xs text-[#7b858f] sm:block">{visibleProducts.length} {ar ? "منتج" : "products"}</span>
+      </div>
+      <div className="mb-6 flex gap-2 overflow-x-auto pb-2 [scrollbar-width:thin]">
+        <button type="button" onClick={() => setSelectedCategory("all")} aria-pressed={selectedCategory==="all"} className={"shrink-0 rounded-full border px-4 py-2 text-xs font-bold " + (selectedCategory==="all" ? "border-[#f27a1a] bg-[#fff1e7] text-[#e96b12]" : "border-[#e2e5e8] bg-white text-[#505a65]")}>{ar ? "الكل" : "All"}</button>
+        {categories.map(category => <button key={category.slug} type="button" onClick={() => setSelectedCategory(category.slug)} aria-pressed={selectedCategory===category.slug} className={"shrink-0 rounded-full border px-4 py-2 text-xs font-semibold " + (selectedCategory===category.slug ? "border-[#f27a1a] bg-[#fff1e7] text-[#e96b12]" : "border-[#e2e5e8] bg-white text-[#505a65]")}>{ar ? category.ar : category.en}</button>)}
+      </div>
+
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <h3 className="text-lg font-black text-[#252d36]">{selectedCategory === "all" ? copy.products : (ar ? categories.find(item => item.slug === selectedCategory)?.ar : categories.find(item => item.slug === selectedCategory)?.en)}</h3>
+        <label className="flex items-center gap-2 text-[11px] font-bold text-[#65707b]">{ar ? "ترتيب حسب" : "Sort by"}
+          <select value={sortBy} onChange={event => setSortBy(event.target.value)} className="h-10 rounded-lg border border-[#dfe3e7] bg-white px-3 text-xs text-[#303944] outline-none focus:border-[#f27a1a]">
             <option value="newest">{copy.newest}</option><option value="price-low">{copy.priceLow}</option><option value="price-high">{copy.priceHigh}</option>
           </select>
         </label>
       </div>
 
-      <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div><span className="text-[9px] font-black tracking-[.2em] text-[#a17c43]">WASLA / OFFICIAL</span><h3 className="mt-1 text-xl font-black text-[#17263b]">{selectedCategory === "all" ? copy.products : (ar ? categories.find(item => item.slug === selectedCategory)?.ar : categories.find(item => item.slug === selectedCategory)?.en)}</h3></div>
-        <div className="flex flex-wrap gap-2" role="group" aria-label={ar ? "تصفية التوفر" : "Filter availability"}>{[{value:"all",label:ar ? "الكل" : "All"},{value:"available",label:ar ? "متوفر" : "Available"},{value:"limited",label:ar ? "محدود" : "Limited"}].map(option => <button key={option.value} type="button" onClick={() => setAvailabilityFilter(option.value as "all" | "available" | "limited")} aria-pressed={availabilityFilter === option.value} className={"rounded-full border px-4 py-2 text-[10px] font-extrabold transition " + (availabilityFilter === option.value ? "border-[#17263b] bg-[#17263b] text-white" : "border-[#e4ddd1] bg-white text-[#687486] hover:border-[#b99555]")}>{option.label}</button>)}</div>
-      </div>
-
-      {loading ? <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{[1,2,3,4].map(item => <div key={item} className="overflow-hidden rounded-2xl border border-[#ece6dc] bg-white"><div className="aspect-[.92/1] animate-pulse bg-[#eeeae2]" /><div className="space-y-3 p-4"><div className="h-3 w-3/4 animate-pulse rounded bg-[#eeeae2]" /><div className="h-3 w-1/2 animate-pulse rounded bg-[#eeeae2]" /></div></div>)}</div>
-        : failed ? <div role="alert" className="rounded-3xl border border-[#eadfd3] bg-white px-6 py-14 text-center"><div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-[#f6eee2] text-2xl text-[#9c7540]">!</div><h3 className="mt-5 text-xl font-black text-[#17263b]">{copy.unavailable}</h3><button type="button" onClick={() => setCatalogueRetry(value => value + 1)} className="mt-5 rounded-xl bg-[#17263b] px-6 py-3 text-xs font-black text-white">{ar ? "إعادة المحاولة" : "Try again"}</button></div>
-        : visibleProducts.length === 0 ? <div className="rounded-3xl border border-[#e8e1d6] bg-white px-5 py-16 text-center shadow-[0_10px_35px_rgba(23,38,59,.035)]">
-            <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-[#17263b] text-3xl font-black text-[#d8bd7c]">W</div>
-            <h3 className="mt-6 text-xl font-black text-[#17263b]">{products.length > 0 ? copy.noResults : catalogueCountry ? copy.emptyTitle : copy.catalogueCountry}</h3>
-            <p className="mx-auto mt-3 max-w-xl text-sm leading-8 text-[#788394]">{products.length > 0 ? copy.noResultsHint : catalogueCountry ? copy.empty : copy.countryRequired}</p>
-            {searchTerm && products.length > 0 && <button type="button" onClick={() => setSearchTerm("")} className="mt-5 rounded-xl bg-[#17263b] px-5 py-3 text-xs font-bold text-white">{ar ? "مسح البحث" : "Clear search"}</button>}
+      <div className="grid items-start gap-5 lg:grid-cols-[245px_minmax(0,1fr)]">
+        <aside className="hidden rounded-xl border border-[#e5e8eb] bg-white p-4 lg:block">
+          <div className="flex items-center justify-between border-b border-[#edf0f2] pb-3"><h4 className="text-sm font-black">{ar ? "تصفية المنتجات" : "Filter products"}</h4><button type="button" onClick={() => {setAvailabilityFilter("all");setSelectedCategory("all");setSearchTerm("");}} className="text-[10px] font-bold text-[#e8751b]">{ar ? "مسح الكل" : "Clear all"}</button></div>
+          <div className="border-b border-[#edf0f2] py-4">
+            <h5 className="mb-3 text-xs font-extrabold">{ar ? "التوفر" : "Availability"}</h5>
+            {[{value:"all",label:ar ? "كل المنتجات" : "All products"},{value:"available",label:copy.available},{value:"limited",label:copy.limited}].map(option => <label key={option.value} className="mb-3 flex cursor-pointer items-center gap-2 text-xs text-[#4e5863]"><input type="radio" name="availability-desktop" checked={availabilityFilter===option.value} onChange={() => setAvailabilityFilter(option.value as "all" | "available" | "limited")} className="accent-[#f27a1a]"/>{option.label}</label>)}
           </div>
-        : <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
-          {visibleProducts.map(product => <article key={product.id} className="group relative overflow-hidden rounded-2xl border border-[#e9e3d9] bg-white transition duration-300 hover:-translate-y-1 hover:border-[#c9ad7b] hover:shadow-[0_22px_50px_rgba(23,38,59,.11)] sm:rounded-[1.35rem]">
-            <div className="relative overflow-hidden bg-[#f5f2ec]">
-              <div className="absolute inset-x-2 top-2 z-10 flex items-start justify-between gap-1 sm:inset-x-3 sm:top-3"><span className="max-w-[65%] truncate rounded-full border border-white/70 bg-white/90 px-2 py-1 text-[8px] font-black text-[#80643a] backdrop-blur sm:px-3 sm:text-[9px]">{categories.find(item => item.slug === product.category_slug)?.[ar ? "ar" : "en"] || (ar ? "أخرى" : "Other")}</span><span className="rounded-full bg-[#17263b]/90 px-2 py-1 text-[7px] font-bold text-white sm:px-3 sm:text-[8px]">{availabilityLabel(product.availability_status)}</span></div>
-              {product.image_url ? <img src={product.image_url} alt={ar ? product.title_ar : product.title_en} loading="lazy" className="aspect-[.92/1] w-full object-contain p-4 transition duration-700 group-hover:scale-[1.06] sm:p-7" /> : <div className="grid aspect-[.92/1] place-items-center text-6xl font-black text-[#c1a36c]/60">W</div>}
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-white/30 to-transparent" />
+          <div className="py-4">
+            <h5 className="mb-3 text-xs font-extrabold">{ar ? "الفئات" : "Categories"}</h5>
+            <div className="max-h-[340px] space-y-3 overflow-y-auto">{categories.map(category => <label key={category.slug} className="flex cursor-pointer items-center gap-2 text-xs text-[#4e5863]"><input type="radio" name="category-desktop" checked={selectedCategory===category.slug} onChange={() => setSelectedCategory(category.slug)} className="accent-[#f27a1a]"/>{ar ? category.ar : category.en}</label>)}</div>
+          </div>
+        </aside>
+
+        <div className="min-w-0">
+          <div className="mb-3 flex items-center justify-between gap-3 rounded-lg bg-[#f0f1f2] px-3 py-2 lg:hidden">
+            <span className="text-xs font-bold text-[#424b55]">{ar ? "تصفية المنتجات" : "Filter products"}</span>
+            <div className="flex items-center gap-2">
+              <select value={availabilityFilter} onChange={event => setAvailabilityFilter(event.target.value as "all" | "available" | "limited")} aria-label={ar ? "التوفر" : "Availability"} className="h-9 rounded-md border border-[#d9dde1] bg-white px-2 text-[10px]"><option value="all">{ar ? "الكل" : "All"}</option><option value="available">{copy.available}</option><option value="limited">{copy.limited}</option></select>
+              <button type="button" onClick={() => {setAvailabilityFilter("all");setSelectedCategory("all");}} className="rounded-md border border-[#d9dde1] bg-white px-3 py-2 text-[10px] font-bold">{ar ? "مسح" : "Clear"}</button>
             </div>
-            <div className="p-3 sm:p-4">
-              <h4 className="line-clamp-2 min-h-[2.7rem] text-[11px] font-extrabold leading-5 text-[#17263b] sm:text-sm sm:leading-6">{ar ? product.title_ar : product.title_en}</h4>
-              <p className="mt-1 line-clamp-2 min-h-[2.3rem] text-[9px] leading-5 text-[#7b8695] sm:text-[11px] sm:leading-6">{(ar ? product.description_ar : product.description_en) || ""}</p>
-              <div className="mt-3 border-t border-[#eee9e1] pt-3">
-                <div className="flex items-center justify-between gap-1"><div className="min-w-0"><span className="block text-[7px] font-black tracking-[.12em] text-[#a17c43] sm:text-[8px]">{ar ? "السعر المعروض" : "LISTED PRICE"}</span><strong className="mt-1 block truncate text-sm font-black text-[#17263b] sm:text-lg">{product.price} <span className="text-[9px] font-bold text-[#9b7843]">{product.currency}</span></strong></div><button type="button" onClick={() => { setSelected(product); setDestinationCountry(catalogueCountry); setCustomerNote(""); setRequestMessage(""); setRequestError(false); }} className="shrink-0 rounded-lg bg-[#17263b] px-3 py-2.5 text-[9px] font-black text-[#f1dfba] transition hover:bg-[#2b4562] sm:rounded-xl sm:px-4 sm:text-[10px]">{copy.details} ↗</button></div>
+          </div>
+
+          {loading ? <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">{[1,2,3,4,5,6,7,8].map(item => <div key={item} className="overflow-hidden rounded-xl border border-[#e8eaed] bg-white"><div className="aspect-square animate-pulse bg-[#eceef0]"/><div className="space-y-3 p-3"><div className="h-3 w-3/4 animate-pulse rounded bg-[#eceef0]"/><div className="h-3 w-1/2 animate-pulse rounded bg-[#eceef0]"/></div></div>)}</div>
+          : failed ? <div role="alert" className="rounded-xl border border-[#e5e8eb] bg-white px-6 py-14 text-center"><h3 className="text-lg font-black">{copy.unavailable}</h3><button type="button" onClick={() => setCatalogueRetry(value => value+1)} className="mt-4 rounded-lg bg-[#172b43] px-5 py-3 text-xs font-bold text-white">{ar ? "إعادة المحاولة" : "Try again"}</button></div>
+          : visibleProducts.length===0 ? <div className="rounded-xl border border-[#e5e8eb] bg-white px-5 py-16 text-center"><div className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-[#fff1e7] text-2xl text-[#e8751b]">⌕</div><h3 className="mt-4 text-lg font-black text-[#29323c]">{products.length>0 ? copy.noResults : catalogueCountry ? copy.emptyTitle : copy.catalogueCountry}</h3><p className="mx-auto mt-2 max-w-lg text-xs leading-6 text-[#7c8792]">{products.length>0 ? copy.noResultsHint : catalogueCountry ? copy.empty : copy.countryRequired}</p>{searchTerm && products.length>0 && <button type="button" onClick={() => setSearchTerm("")} className="mt-4 text-xs font-bold text-[#e8751b]">{ar ? "مسح البحث" : "Clear search"}</button>}</div>
+          : <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+            {visibleProducts.map(product => <article key={product.id} className="group overflow-hidden rounded-xl border border-[#e5e8eb] bg-white transition hover:-translate-y-0.5 hover:border-[#f0a36b] hover:shadow-[0_8px_24px_rgba(30,40,50,.09)]">
+              <div className="relative bg-[#f5f6f7]">
+                <div className="absolute inset-x-2 top-2 z-10 flex justify-between gap-1"><span className="max-w-[65%] truncate rounded bg-white/95 px-2 py-1 text-[9px] font-bold text-[#59636e]">{categories.find(item => item.slug===product.category_slug)?.[ar ? "ar" : "en"] || (ar ? "أخرى" : "Other")}</span><span className="rounded bg-white/95 px-2 py-1 text-[8px] font-bold text-[#3d6b4b]">{availabilityLabel(product.availability_status)}</span></div>
+                {product.image_url ? <img src={product.image_url} alt={ar ? product.title_ar : product.title_en} loading="lazy" className="aspect-square w-full object-contain p-3 transition duration-300 group-hover:scale-[1.035]"/> : <div className="grid aspect-square place-items-center text-5xl font-black text-[#c7cbd0]">W</div>}
               </div>
-            </div>
-          </article>)}
-        </div>}
-      <p className="mt-7 rounded-2xl border border-[#e9e1d4] bg-[#f0eadf] p-4 text-[11px] leading-7 text-[#655d50] sm:text-xs">{copy.note}</p>
+              <div className="p-3">
+                <h4 className="line-clamp-2 min-h-[2.5rem] text-[11px] font-semibold leading-5 text-[#343d47] sm:text-xs">{ar ? product.title_ar : product.title_en}</h4>
+                <p className="mt-1 line-clamp-2 min-h-[2rem] text-[9px] leading-4 text-[#818b96]">{(ar ? product.description_ar : product.description_en) || ""}</p>
+                <div className="mt-3 border-t border-[#f0f1f2] pt-3">
+                  <strong className="block text-base font-black text-[#222b35]">{product.price} <span className="text-[10px] font-bold text-[#65717d]">{product.currency}</span></strong>
+                  <button type="button" onClick={() => {setSelected(product);setDestinationCountry(catalogueCountry);setCustomerNote("");setRequestMessage("");setRequestError(false);}} className="mt-3 w-full rounded-lg bg-[#f27a1a] px-3 py-2.5 text-[10px] font-extrabold text-white transition hover:bg-[#df6810]">{copy.details}</button>
+                </div>
+              </div>
+            </article>)}
+          </div>}
+        </div>
+      </div>
+      <p className="mt-6 rounded-lg bg-[#fff8ef] p-3 text-[10px] leading-6 text-[#806a51]">{copy.note}</p>
     </section>
 
-    <footer className="border-t border-[#e7e0d4] bg-[#101d2e] px-5 py-8 text-center text-[10px] leading-6 text-[#c4cfda] sm:text-xs">{copy.footer}<div className="mt-2 font-black tracking-[.2em] text-[#d8bd7c]">WASLA / OFFICIAL STORE</div></footer>
+    <footer className="border-t border-[#e6e8ea] bg-white px-5 py-7 text-center text-[10px] text-[#7a838d]">{copy.footer}<div className="mt-2 font-black tracking-[.18em] text-[#172b43]">WASLA / OFFICIAL STORE</div></footer>
 
-    {selected && <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#0d1725]/80 p-3 backdrop-blur-sm sm:p-5" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setSelected(null); }}>
-      <section role="dialog" aria-modal="true" aria-label={ar ? selected.title_ar : selected.title_en} className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-[1.5rem] border border-white/20 bg-white p-5 shadow-2xl sm:p-7">
-        <div className="flex items-start justify-between gap-4"><div><span className="text-[9px] font-black tracking-[.18em] text-[#a17c43]">WASLA / PRODUCT DETAILS</span><h2 className="mt-2 text-xl font-black text-[#17263b] sm:text-2xl">{ar ? selected.title_ar : selected.title_en}</h2></div><button type="button" onClick={() => setSelected(null)} className="rounded-xl border border-[#e7e0d4] px-3 py-2 text-sm font-bold text-[#17263b]">{copy.close} ×</button></div>
-        {selected.image_url && <img src={selected.image_url} alt={ar ? selected.title_ar : selected.title_en} className="mt-5 max-h-64 w-full rounded-2xl bg-[#f5f2ec] object-contain p-4" />}
+    {selected && <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#111923]/70 p-3 backdrop-blur-sm sm:p-5" role="presentation" onMouseDown={event => {if(event.target===event.currentTarget)setSelected(null);}}>
+      <section role="dialog" aria-modal="true" aria-label={ar ? selected.title_ar : selected.title_en} className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl sm:p-7">
+        <div className="flex items-start justify-between gap-4"><div><span className="text-[9px] font-black tracking-[.16em] text-[#e8751b]">WASLA / PRODUCT</span><h2 className="mt-2 text-xl font-black text-[#252d36] sm:text-2xl">{ar ? selected.title_ar : selected.title_en}</h2></div><button type="button" onClick={() => setSelected(null)} className="rounded-lg border border-[#e4e7ea] px-3 py-2 text-sm font-bold">{copy.close} ×</button></div>
+        {selected.image_url && <img src={selected.image_url} alt={ar ? selected.title_ar : selected.title_en} className="mt-5 max-h-64 w-full rounded-xl bg-[#f5f6f7] object-contain p-4"/>}
         <p className="mt-4 whitespace-pre-wrap text-sm leading-8 text-[#657184]">{(ar ? selected.description_ar : selected.description_en) || ""}</p>
-        <p className="mt-5 text-xl font-black text-[#8b6828]">{selected.price} {selected.currency}</p>
+        <p className="mt-5 text-xl font-black text-[#222b35]">{selected.price} {selected.currency}</p>
         <p className="mt-3 text-xs font-semibold text-[#4c596c]">{copy.availability}: {availabilityLabel(selected.availability_status)}</p>
-        <div className="mt-4 rounded-2xl bg-[#f5f1e8] p-4 text-xs leading-7 text-[#4c596c]"><p><strong>{copy.delivery}:</strong> {selected.deliveryCountries.join(", ")}</p><p><strong>{copy.deliveryTime}:</strong> {selected.estimatedDeliveryDaysMin}–{selected.estimatedDeliveryDaysMax} {copy.days}</p></div>
+        <div className="mt-4 rounded-xl bg-[#f5f6f7] p-4 text-xs leading-7 text-[#4c596c]"><p><strong>{copy.delivery}:</strong> {selected.deliveryCountries.join(", ")}</p><p><strong>{copy.deliveryTime}:</strong> {selected.estimatedDeliveryDaysMin}–{selected.estimatedDeliveryDaysMax} {copy.days}</p></div>
         <div className="mt-5 space-y-3">
-          <label className="block text-xs font-bold text-[#4c596c]">{copy.chooseDestination}<select value={destinationCountry} onChange={event => setDestinationCountry(event.target.value)} className="mt-2 w-full rounded-xl border border-[#ded7cb] bg-white px-3 py-3 text-sm text-[#17263b]">{selected.deliveryCountries.map(country => <option key={country} value={country}>{country}</option>)}</select></label>
-          <label className="block text-xs font-bold text-[#4c596c]">{copy.customerNote}<textarea value={customerNote} onChange={event => setCustomerNote(event.target.value)} maxLength={1000} rows={2} className="mt-2 w-full rounded-xl border border-[#ded7cb] bg-white px-3 py-3 text-sm text-[#17263b]" /></label>
+          <label className="block text-xs font-bold text-[#4c596c]">{copy.chooseDestination}<select value={destinationCountry} onChange={event => setDestinationCountry(event.target.value)} className="mt-2 w-full rounded-lg border border-[#dfe3e7] bg-white px-3 py-3 text-sm text-[#17263b]">{selected.deliveryCountries.map(country => <option key={country} value={country}>{country}</option>)}</select></label>
+          <label className="block text-xs font-bold text-[#4c596c]">{copy.customerNote}<textarea value={customerNote} onChange={event => setCustomerNote(event.target.value)} maxLength={1000} rows={2} className="mt-2 w-full rounded-lg border border-[#dfe3e7] bg-white px-3 py-3 text-sm text-[#17263b]"/></label>
           <p className="text-[10px] leading-6 text-[#7b8695]">{copy.requestDisclaimer}</p>
-          {requestMessage && <p role={requestError ? "alert" : "status"} className={"rounded-xl p-3 text-xs leading-7 " + (requestError ? "bg-red-50 text-red-800" : "bg-emerald-50 text-emerald-800")}>{requestMessage}</p>}
-          {requestMessage && !requestError && <Link href="/account/orders" className="inline-flex text-xs font-bold text-[#8b6828] underline">{copy.myRequests}</Link>}
-          <button type="button" disabled={requesting || !destinationCountry} onClick={submitSupplierConfirmationRequest} className="w-full rounded-xl bg-[#17263b] px-5 py-3.5 text-xs font-black text-white transition hover:bg-[#2b4562] disabled:opacity-50">{requesting ? copy.requestPending : copy.requestConfirmation}</button>
+          {requestMessage && <p role={requestError ? "alert" : "status"} className={"rounded-lg p-3 text-xs leading-7 " + (requestError ? "bg-red-50 text-red-800" : "bg-emerald-50 text-emerald-800")}>{requestMessage}</p>}
+          {requestMessage && !requestError && <Link href="/account/orders" className="inline-flex text-xs font-bold text-[#e8751b] underline">{copy.myRequests}</Link>}
+          <button type="button" disabled={requesting || !destinationCountry} onClick={submitSupplierConfirmationRequest} className="w-full rounded-lg bg-[#f27a1a] px-5 py-3.5 text-xs font-black text-white transition hover:bg-[#df6810] disabled:opacity-50">{requesting ? copy.requestPending : copy.requestConfirmation}</button>
         </div>
       </section>
     </div>}
