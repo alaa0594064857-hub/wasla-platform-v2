@@ -7,6 +7,7 @@ import WorkspaceHeader from "@/components/workspace-header";
 
 type OfficialProduct = {
   id: string;
+  category_slug: string;
   title_ar: string;
   title_en: string;
   description_ar: string | null;
@@ -38,6 +39,7 @@ export default function OfficialStorePage() {
   const [requestError, setRequestError] = useState(false);
   const [availabilityFilter, setAvailabilityFilter] = useState<"all" | "available" | "limited">("all");
   const [catalogueRetry, setCatalogueRetry] = useState(0);
+  const [selectedCategory, setSelectedCategory] = useState("all");
 
   const copy = ar ? {
     eyebrow: "المتجر الرسمي للمنصة",
@@ -110,6 +112,20 @@ export default function OfficialStorePage() {
     footer: "The official store is separate from member stores and their transactions."
   };
 
+  const categories = [
+    { slug: "electronics", ar: "الإلكترونيات", en: "Electronics", icon: "⚡" },
+    { slug: "home-living", ar: "المنزل والمعيشة", en: "Home & living", icon: "⌂" },
+    { slug: "fashion", ar: "الأزياء", en: "Fashion", icon: "◇" },
+    { slug: "beauty", ar: "الجمال والعناية", en: "Beauty & care", icon: "✧" },
+    { slug: "sports-outdoors", ar: "الرياضة والهواء الطلق", en: "Sports & outdoors", icon: "↗" },
+    { slug: "business-tools", ar: "أدوات الأعمال", en: "Business tools", icon: "▤" },
+    { slug: "design-marketing", ar: "التصميم والتسويق", en: "Design & marketing", icon: "◈" },
+    { slug: "video-content", ar: "الفيديو وصناعة المحتوى", en: "Video & content", icon: "▷" },
+    { slug: "learning", ar: "التعليم والتعلّم", en: "Learning & education", icon: "▧" },
+    { slug: "daily-life", ar: "الحياة اليومية", en: "Everyday life", icon: "☼" },
+    { slug: "other", ar: "أخرى", en: "Other", icon: "＋" },
+  ];
+
   async function submitSupplierConfirmationRequest() {
     if (!selected || !destinationCountry || requesting) return;
     setRequesting(true);
@@ -160,7 +176,8 @@ export default function OfficialStorePage() {
       return () => { active = false; };
     }
     setLoading(true); setFailed(false);
-    fetch(`/api/official-store/products?country=${encodeURIComponent(catalogueCountry)}`, { cache: "no-store" })
+    const categoryQuery = selectedCategory === "all" ? "" : `&category=${encodeURIComponent(selectedCategory)}`;
+    fetch(`/api/official-store/products?country=${encodeURIComponent(catalogueCountry)}${categoryQuery}`, { cache: "no-store" })
       .then(async response => {
         const data = await response.json();
         if (!response.ok || !data.success) throw new Error("catalogue");
@@ -170,7 +187,7 @@ export default function OfficialStorePage() {
       .catch(() => { if (active) setFailed(true); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [catalogueCountry, catalogueRetry]);
+  }, [catalogueCountry, catalogueRetry, selectedCategory]);
 
   const visibleProducts = useMemo(() => {
     const term = searchTerm.trim().toLocaleLowerCase(ar ? "ar" : "en");
@@ -207,6 +224,13 @@ export default function OfficialStorePage() {
         </label>
         <p className="mt-2 text-xs text-slate-500">{copy.countryRequired}</p>
       </div>
+      <div className="mb-7">
+        <div className="mb-3 flex items-end justify-between gap-3"><div><span className="text-[11px] font-extrabold tracking-[.2em] text-[#9a742d]">{ar ? "تصفّح حسب القسم" : "SHOP BY CATEGORY"}</span><h2 className="mt-1 text-xl font-black">{ar ? "الأقسام" : "Categories"}</h2></div><span className="text-xs text-slate-500">{ar ? "اختر قسماً لعرض منتجاته" : "Choose a category to explore"}</span></div>
+        <div className="flex gap-2 overflow-x-auto pb-2" role="group" aria-label={ar ? "أقسام المتجر" : "Store categories"}>
+          <button type="button" onClick={() => setSelectedCategory("all")} aria-pressed={selectedCategory === "all"} className={"shrink-0 rounded-xl border px-4 py-3 text-sm font-bold transition " + (selectedCategory === "all" ? "border-[#17253a] bg-[#17253a] text-white" : "border-[#e1d9c9] bg-white text-[#4d5b6d] hover:border-[#b89545]")}>{ar ? "كل المنتجات" : "All products"}</button>
+          {categories.map(category => <button key={category.slug} type="button" onClick={() => setSelectedCategory(category.slug)} aria-pressed={selectedCategory === category.slug} className={"shrink-0 rounded-xl border px-4 py-3 text-sm font-bold transition " + (selectedCategory === category.slug ? "border-[#d8bd7c] bg-[#fff7e5] text-[#755b29]" : "border-[#e1d9c9] bg-white text-[#4d5b6d] hover:border-[#b89545]")}><span className="me-2">{category.icon}</span>{ar ? category.ar : category.en}</button>)}
+        </div>
+      </div>
       <div className="mb-7 grid gap-4 rounded-2xl border border-[#e4ddcf] bg-white p-4 shadow-sm sm:grid-cols-[1fr_auto] sm:items-center">
         <label className="block min-w-0 text-xs font-bold text-[#6d7580]">{copy.search}
           <input value={searchTerm} onChange={event => setSearchTerm(event.target.value)} type="search" className="mt-2 h-12 w-full rounded-xl border border-[#e4ddcf] bg-[#fbfaf7] px-4 text-sm font-normal text-[#17253a] outline-none transition focus:border-[#b89545] focus:ring-4 focus:ring-[#c6a15b]/15" />
@@ -218,7 +242,7 @@ export default function OfficialStorePage() {
         </label>
       </div>
       <div className="mb-7 flex flex-wrap items-end justify-between gap-3">
-        <div><span className="text-xs font-bold tracking-widest text-[#9a742d]">WASLA OFFICIAL</span><h2 className="mt-2 text-2xl font-bold">{copy.products}</h2></div>
+        <div><span className="text-xs font-bold tracking-widest text-[#9a742d]">WASLA OFFICIAL</span><h2 className="mt-2 text-2xl font-bold">{selectedCategory === "all" ? copy.products : (ar ? categories.find(item => item.slug === selectedCategory)?.ar : categories.find(item => item.slug === selectedCategory)?.en)}</h2><p className="mt-1 text-xs text-slate-500">{ar ? "يعرض الكتالوج المنتجات المنشورة ذات السعر المعتمد لوجهة التوصيل المختارة فقط." : "Only published products with an approved price for your selected destination are shown."}</p></div>
         <span className="rounded-full border border-[#d7c79f] bg-[#fffaf0] px-4 py-2 text-xs font-semibold text-[#755b29]">{copy.storePromise}</span>
       </div>
       <div className="mb-7 flex flex-wrap gap-2" role="group" aria-label={ar ? "تصفية التوفر" : "Filter availability"}>{[{value:"all",label:ar ? "كل المنتجات" : "All products"},{value:"available",label:ar ? "متوفر الآن" : "Available now"},{value:"limited",label:ar ? "توفر محدود" : "Limited availability"}].map(option => <button key={option.value} type="button" onClick={() => setAvailabilityFilter(option.value as "all" | "available" | "limited")} aria-pressed={availabilityFilter === option.value} className={"rounded-full border px-5 py-2.5 text-xs font-bold transition " + (availabilityFilter === option.value ? "border-[#17253a] bg-[#17253a] text-white shadow-md" : "border-[#ded6c7] bg-white text-[#596477] hover:border-[#b89545]")}>{option.label}</button>)}</div>
@@ -234,7 +258,7 @@ export default function OfficialStorePage() {
           {visibleProducts.map(product => <article key={product.id} className="group overflow-hidden rounded-2xl border border-[#e4ddcf] bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl">
             {product.image_url ? <img src={product.image_url} alt={ar ? product.title_ar : product.title_en} loading="lazy" className="aspect-[4/3] w-full bg-[#f8f7f3] object-contain p-5 transition duration-300 group-hover:scale-[1.03]" /> : <div className="grid aspect-[4/3] place-items-center bg-[#ece6d9] text-6xl font-black text-[#b89545]">W</div>}
             <div className="p-5">
-              <span className="text-xs font-semibold text-[#96732e]">{availabilityLabel(product.availability_status)}</span>
+              <div className="flex items-center justify-between gap-2"><span className="text-[11px] font-bold text-[#96732e]">{categories.find(item => item.slug === product.category_slug)?.[ar ? "ar" : "en"] || (ar ? "أخرى" : "Other")}</span><span className="text-xs font-semibold text-[#96732e]">{availabilityLabel(product.availability_status)}</span></div>
               <h3 className="mt-2 text-xl font-bold">{ar ? product.title_ar : product.title_en}</h3>
               <p className="mt-2 line-clamp-3 min-h-16 text-sm leading-7 text-slate-600">{(ar ? product.description_ar : product.description_en) || ""}</p>
               <div className="mt-4 flex items-center justify-between gap-3">
