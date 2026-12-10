@@ -7,7 +7,7 @@ import { authClient } from "@/lib/auth-client";
 import { useLocale } from "../../../components/locale-provider";
 
 type Product = {
-  id: string; title_ar: string; title_en: string; description_ar: string | null;
+  id: string; title_ar: string; title_en: string; category_slug: string; description_ar: string | null;
   description_en: string | null; price: string; currency: string; supplier_name: string | null;
   availability_status: "available" | "limited" | "unavailable" | "needs_confirmation";
   fulfillment_notes: string | null; image_url: string | null; status: "draft" | "published" | "archived";
@@ -15,7 +15,7 @@ type Product = {
 };
 
 const emptyForm = {
-  titleAr: "", titleEn: "", descriptionAr: "", descriptionEn: "", price: "0",
+  titleAr: "", titleEn: "", categorySlug: "other", descriptionAr: "", descriptionEn: "", price: "0",
   currency: "USD", supplierName: "", availabilityStatus: "needs_confirmation",
   fulfillmentNotes: "", imageUrl: "", status: "draft",
 };
@@ -38,11 +38,12 @@ export default function OwnerOfficialStorePage() {
     title: "إدارة متجر WASLA الرسمي", subtitle: "إدارة منتجات المتجر المملوك للمنصة بصورة مستقلة عن متاجر الأعضاء.",
     back: "العودة لمركز المالك", denied: "هذه الصفحة مخصصة لمالك المنصة.",
     add: "إضافة منتج رسمي", edit: "تعديل المنتج", save: "حفظ المنتج", saving: "جارٍ الحفظ...",
-    titleAr: "اسم المنتج بالعربية", titleEn: "اسم المنتج بالإنجليزية",
+    titleAr: "اسم المنتج بالعربية", titleEn: "اسم المنتج بالإنجليزية", category: "تصنيف المنتج",
     descAr: "الوصف بالعربية", descEn: "الوصف بالإنجليزية", price: "قيمة مرجعية فقط (ليست سعر العميل)", currency: "العملة",
     supplier: "اسم المورد", availability: "حالة التوفر", fulfillment: "ملاحظات التوريد والتسليم",
     image: "رابط صورة المنتج (HTTPS)", status: "حالة النشر", draft: "مسودة", published: "منشور", archived: "مؤرشف",
     available: "متوفر", limited: "توفر محدود", unavailable: "غير متوفر", needs_confirmation: "يتطلب تأكيد المورد",
+    categories: { electronics: "الإلكترونيات", "home-living": "المنزل والمعيشة", fashion: "الأزياء", beauty: "الجمال والعناية", "sports-outdoors": "الرياضة والهواء الطلق", "business-tools": "أدوات الأعمال", "design-marketing": "التصميم والتسويق", "video-content": "الفيديو وصناعة المحتوى", learning: "التعليم والتعلّم", "daily-life": "الحياة اليومية", other: "أخرى" },
     list: "منتجات المتجر", empty: "لا توجد منتجات بعد.", editAction: "تعديل", cancel: "إلغاء التعديل",
     loading: "جارٍ تحميل المنتجات...", loadError: "تعذر تحميل المنتجات.", saveError: "تعذر حفظ المنتج. راجع الحقول.",
     inventory: "لا تدير WASLA مخزوناً مركزياً. حالة التوفر يحدّثها المورد أو فريق المتجر بعد التأكد.",
@@ -52,11 +53,12 @@ export default function OwnerOfficialStorePage() {
     title: "Official WASLA Store administration", subtitle: "Manage platform-owned products separately from member stores.",
     back: "Back to owner center", denied: "This page is restricted to the platform owner.",
     add: "Add official product", edit: "Edit product", save: "Save product", saving: "Saving...",
-    titleAr: "Arabic product title", titleEn: "English product title",
+    titleAr: "Arabic product title", titleEn: "English product title", category: "Product category",
     descAr: "Arabic description", descEn: "English description", price: "Reference value only (not customer price)", currency: "Currency",
     supplier: "Supplier name", availability: "Availability", fulfillment: "Fulfillment notes",
     image: "Product image URL (HTTPS)", status: "Publication status", draft: "Draft", published: "Published", archived: "Archived",
     available: "Available", limited: "Limited availability", unavailable: "Unavailable", needs_confirmation: "Supplier confirmation required",
+    categories: { electronics: "Electronics", "home-living": "Home & living", fashion: "Fashion", beauty: "Beauty & care", "sports-outdoors": "Sports & outdoors", "business-tools": "Business tools", "design-marketing": "Design & marketing", "video-content": "Video & content creation", learning: "Learning & education", "daily-life": "Everyday life", other: "Other" },
     list: "Store products", empty: "No products yet.", editAction: "Edit", cancel: "Cancel editing",
     loading: "Loading products...", loadError: "Could not load products.", saveError: "Could not save product. Check the fields.",
     inventory: "WASLA does not manage central inventory. Availability must be confirmed with the supplier.",
@@ -103,7 +105,7 @@ export default function OwnerOfficialStorePage() {
   function beginEdit(product: Product) {
     setEditingId(product.id);
     setForm({
-      titleAr: product.title_ar, titleEn: product.title_en,
+      titleAr: product.title_ar, titleEn: product.title_en, categorySlug: product.category_slug || "other",
       descriptionAr: product.description_ar || "", descriptionEn: product.description_en || "",
       price: product.price, currency: product.currency, supplierName: product.supplier_name || "",
       availabilityStatus: product.availability_status, fulfillmentNotes: product.fulfillment_notes || "",
@@ -116,7 +118,7 @@ export default function OwnerOfficialStorePage() {
     event.preventDefault(); setSaving(true); setError("");
     try {
       const body = {
-        titleAr: form.titleAr.trim(), titleEn: form.titleEn.trim(),
+        titleAr: form.titleAr.trim(), titleEn: form.titleEn.trim(), categorySlug: form.categorySlug,
         descriptionAr: form.descriptionAr.trim() || null, descriptionEn: form.descriptionEn.trim() || null,
         price: Number(form.price), currency: form.currency.trim().toUpperCase(),
         supplierName: form.supplierName.trim() || null,
@@ -162,6 +164,7 @@ export default function OwnerOfficialStorePage() {
       <form onSubmit={save} style={styles.form}>
         <label>{t.titleAr}<input required maxLength={180} style={styles.input} value={form.titleAr} onChange={e => update("titleAr", e.target.value)} /></label>
         <label>{t.titleEn}<input required maxLength={180} style={styles.input} value={form.titleEn} onChange={e => update("titleEn", e.target.value)} /></label>
+        <label>{t.category}<select style={styles.input} value={form.categorySlug} onChange={e => update("categorySlug", e.target.value)}>{Object.entries(t.categories).map(([slug, label]) => <option key={slug} value={slug}>{label}</option>)}</select></label>
         <label>{t.price}<input required type="number" min="0" max="1000000000" step="0.01" style={styles.input} value={form.price} onChange={e => update("price", e.target.value)} /></label>
         <label>{t.currency}<input required minLength={3} maxLength={3} pattern="[A-Za-z]{3}" style={styles.input} value={form.currency} onChange={e => update("currency", e.target.value)} /></label>
         <label>{t.supplier}<input maxLength={180} style={styles.input} value={form.supplierName} onChange={e => update("supplierName", e.target.value)} /></label>
@@ -186,6 +189,7 @@ export default function OwnerOfficialStorePage() {
           {product.image_url ? <img src={product.image_url} alt="" style={styles.image} /> : <div style={styles.imagePlaceholder}>W</div>}
           <div style={styles.productBody}>
             <strong>{ar ? product.title_ar : product.title_en}</strong>
+            <small>{t.category}: {t.categories[product.category_slug as keyof typeof t.categories] || t.categories.other}</small>
             <small>{ar ? "مرجع:" : "Reference:"} {product.price} {product.currency} · {t.productStatus}: {statusLabel(product.status)} · {availabilityLabel(product.availability_status)}</small>
             {product.supplier_name && <small>{t.supplier}: {product.supplier_name}</small>}
             <small>{ar ? "الأسعار المعتمدة حسب الدولة:" : "Approved destination prices:"} {(product.activePriceApprovals || []).length
