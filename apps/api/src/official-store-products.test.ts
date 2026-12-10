@@ -39,7 +39,7 @@ describe("official WASLA Store public catalogue", () => {
   it("returns only public product fields and requires a currently approved verified direct-shipping offer", async () => {
     mocks.query.mockImplementation(async (sql: unknown) => String(sql).includes("SELECT p.id")
       ? { rows: [{
-          id: "product-1", title_ar: "منتج", title_en: "Product", price: "20.00",
+          id: "product-1", title_ar: "منتج", title_en: "Product", category_slug: "electronics", price: "20.00",
           currency: "EUR", availability_status: "available", deliveryCountries: ["TR"],
           estimatedDeliveryDaysMin: 4, estimatedDeliveryDaysMax: 8,
         }] }
@@ -49,13 +49,15 @@ describe("official WASLA Store public catalogue", () => {
     const data = await response.json();
 
     expect(response.status).toBe(200);
-    expect(data).toMatchObject({ success: true, products: [{ id: "product-1", title_en: "Product", deliveryCountries: ["TR"], estimatedDeliveryDaysMin: 4, estimatedDeliveryDaysMax: 8 }] });
+    expect(data).toMatchObject({ success: true, products: [{ id: "product-1", title_en: "Product", category_slug: "electronics", deliveryCountries: ["TR"], estimatedDeliveryDaysMin: 4, estimatedDeliveryDaysMax: 8 }] });
     expect(JSON.stringify(data)).not.toMatch(/supplier_name|supplier_price|supplier_reference|source_product_url|shipping_cost/i);
     const sql = String(mocks.query.mock.calls.find(call => String(call[0]).includes("SELECT p.id"))?.[0]);
     expect(sql).toContain("s.status = 'active'");
     expect(sql).toContain("official_store_price_approvals");
     expect(sql).toContain("approval.status = 'active'");
     expect(sql).toContain("approval.destination_country = $1");
+    expect(sql).toContain("p.category_slug");
+    expect(sql).toContain("($2::text IS NULL OR p.category_slug = $2)");
     expect(sql).toContain("offer.offer_status = 'approved'");
     expect(sql).toContain("offer.direct_to_customer_confirmed = TRUE");
     expect(sql).toContain("offer.supplier_identity_verified = TRUE");
@@ -69,6 +71,23 @@ describe("official WASLA Store public catalogue", () => {
     expect(sql).not.toContain("supplier_name");
     expect(sql).not.toContain("supplier_price");
     expect(sql).not.toContain("p.supplier_dropship_confirmed = TRUE");
+  });
+
+  it("filters the public catalogue by a validated category", async () => {
+    mocks.query.mockResolvedValue({ rows: [] });
+    const baseUrl = await startServer(true);
+    const response = await fetch(`${baseUrl}?country=TR&category=electronics`);
+    const data = await response.json();
+    expect(response.status).toBe(200);
+    expect(data).toMatchObject({ success: true, destinationCountry: "TR", categorySlug: "electronics", products: [] });
+    expect(mocks.query.mock.calls[0][1]).toEqual(["TR", "electronics"]);
+  });
+
+  it("rejects unknown public catalogue categories", async () => {
+    const baseUrl = await startServer(true);
+    const response = await fetch(`${baseUrl}?country=TR&category=not-a-category`);
+    expect(response.status).toBe(400);
+    expect(mocks.query).not.toHaveBeenCalled();
   });
 
   it("requires a destination country before returning public prices", async () => {
