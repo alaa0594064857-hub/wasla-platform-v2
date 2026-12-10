@@ -28,6 +28,7 @@ function sendJson(
 export function shouldEnforceSessionGuard(pathname: string, method = "GET"): boolean {
   const isBetterAuthRoute = pathname === "/api/auth" || pathname.startsWith("/api/auth/");
   const isPublicCatalogRoute =
+    pathname === "/api/public/catalog" ||
     pathname === "/api/public/stores" ||
     /^\/api\/public\/stores\/[^/]+$/.test(pathname) ||
     (pathname.startsWith("/api/public/products/") &&
@@ -114,6 +115,18 @@ async function handleRequest(
       }
     }
 
+    return;
+  }
+
+  if (requestUrl.pathname === "/api/public/catalog") {
+    try {
+      const { handlePublicMarketplaceRequest } = await import("./public-catalog.mjs");
+      await handlePublicMarketplaceRequest(request, response);
+    } catch (error) {
+      console.error("WASLA public marketplace catalog route error:", error);
+      if (!response.headersSent) sendJson(response, 500, { success: false, error: "Marketplace catalog service error" });
+      else response.destroy(error instanceof Error ? error : undefined);
+    }
     return;
   }
 
