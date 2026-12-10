@@ -4,14 +4,14 @@ import { authorizePlatformPermission } from "./platform-security.mjs";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const fields = [
-  "titleAr", "titleEn", "descriptionAr", "descriptionEn", "price", "currency",
+  "titleAr", "titleEn", "descriptionAr", "descriptionEn", "categorySlug", "price", "currency",
   "supplierName", "supplierAccountId", "supplierContactUserId",
   "supplierProductReference", "availabilityStatus", "fulfillmentNotes", "imageUrl", "status",
 ] as const;
 type Field = typeof fields[number];
 const columns: Record<Field, string> = {
   titleAr: "title_ar", titleEn: "title_en", descriptionAr: "description_ar",
-  descriptionEn: "description_en", price: "price", currency: "currency",
+  descriptionEn: "description_en", categorySlug: "category_slug", price: "price", currency: "currency",
   supplierName: "supplier_name", supplierAccountId: "supplier_account_id",
   supplierContactUserId: "supplier_contact_user_id",
   supplierProductReference: "supplier_product_reference",
@@ -50,6 +50,7 @@ function validate(input: Record<string, unknown>, partial: boolean): string | nu
     if (has(key) && input[key] !== null && (typeof input[key] !== "string" || String(input[key]).length > 10000)) return "Invalid product description or fulfillment notes";
   }
   if ((!partial && !has("price")) || (has("price") && (typeof input.price !== "number" || !Number.isFinite(input.price) || input.price < 0 || input.price > 1000000000 || Math.round(input.price * 100) !== input.price * 100))) return "Invalid product price";
+  if (has("categorySlug") && !["electronics", "home-living", "fashion", "beauty", "sports-outdoors", "business-tools", "design-marketing", "video-content", "learning", "daily-life", "other"].includes(String(input.categorySlug))) return "Invalid product category";
   if (has("currency") && (typeof input.currency !== "string" || !/^[A-Z]{3}$/.test(input.currency))) return "Currency must be a 3-letter uppercase code";
   for (const key of ["supplierName", "supplierProductReference"]) {
     if (has(key) && input[key] !== null && (typeof input[key] !== "string" || String(input[key]).length > 180)) return "Invalid supplier information";
@@ -83,11 +84,15 @@ export async function handleOfficialStoreProductsRequest(
     if (publicCatalogue) {
       if (request.method !== "GET") { reply(response, 405, { success: false, error: "Method not allowed" }); return; }
       const destinationCountry = new URL(request.url || "/", "http://localhost").searchParams.get("country")?.toUpperCase();
+      const categorySlug = new URL(request.url || "/", "http://localhost").searchParams.get("category") || null;
+      if (categorySlug && !["electronics", "home-living", "fashion", "beauty", "sports-outdoors", "business-tools", "design-marketing", "video-content", "learning", "daily-life", "other"].includes(categorySlug)) {
+        reply(response, 400, { success: false, error: "Invalid product category" }); return;
+      }
       if (!destinationCountry || !/^[A-Z]{2}$/.test(destinationCountry)) {
         reply(response, 400, { success: false, error: "Choose a valid two-letter delivery country to view destination-specific prices" }); return;
       }
       const result = await db.query(
-        `SELECT p.id, p.title_ar, p.title_en, p.description_ar, p.description_en,
+        `SELECT p.id, p.title_ar, p.title_en, p.description_ar, p.description_en, p.category_slug,
                 trim_scale(approval.customer_price)::text AS price, approval.currency, p.availability_status,
                 p.image_url, p.created_at,
                 ARRAY[approval.destination_country] AS "deliveryCountries",
@@ -110,11 +115,12 @@ export async function handleOfficialStoreProductsRequest(
           AND offer.quote_valid_until > NOW() AND offer.last_verified_at IS NOT NULL
           AND offer.ships_to_countries @> to_jsonb(ARRAY[$1]::text[])
          WHERE p.status = 'published' AND p.availability_status IN ('available', 'limited')
+           AND ($2::text IS NULL OR p.category_slug = $2)
          ORDER BY p.created_at DESC
          LIMIT 100`,
-        [destinationCountry],
+        [destinationCountry, categorySlug],
       );
-      reply(response, 200, { success: true, destinationCountry, products: result.rows });
+      reply(response, 200, { success: true, destinationCountry, categorySlug, products: result.rows });
       return;
     }
 
@@ -127,7 +133,7 @@ export async function handleOfficialStoreProductsRequest(
 
     if (request.method === "GET" && !productId) {
       const result = await db.query(
-        `SELECT id, title_ar, title_en, description_ar, description_en,
+        `SELECT id, title_ar, title_en, description_ar, description_en, category_slug,
                 price::text AS price, currency, supplier_name, supplier_account_id,
                 supplier_contact_user_id, supplier_product_reference,
                 availability_status, fulfillment_notes, image_url, status,
@@ -225,7 +231,7 @@ export async function handleOfficialStoreProductsRequest(
         result = await client.query(
           `INSERT INTO official_store_products (${names.join(", ")})
            VALUES (${placeholders.join(", ")})
-           RETURNING id, title_ar, title_en, description_ar, description_en,
+           RETURNING id, title_ar, title_en, description_ar, description_en, category_slug,
                      price::text AS price, currency, supplier_name, supplier_account_id,
                      supplier_contact_user_id, supplier_product_reference,
                      availability_status, fulfillment_notes, image_url, status, created_at, updated_at`,
@@ -235,8 +241,8 @@ export async function handleOfficialStoreProductsRequest(
         const assignments = keys.map((key, index) => `${columns[key]} = $${index + 1}${key === "price" ? "::numeric(12,2)" : ""}`);
         result = await client.query(
           `UPDATE official_store_products SET ${assignments.join(", ")}, updated_at = NOW()
-           WHERE id = $${keys.length + 1}
-           RETURNING id, title_ar, title_en, description_ar, description_en,
+           WHERE id = ${keys.length + 1}
+           RETURNING id, title_ar, title_en, description_ar, description_en, category_slug,
                      price::text AS price, currency, supplier_name, supplier_account_id,
                      supplier_contact_user_id, supplier_product_reference,
                      availability_status, fulfillment_notes, image_url, status, created_at, updated_at`,

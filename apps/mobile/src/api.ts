@@ -8,6 +8,7 @@ export type OfficialStoreProduct = {
   id: string;
   title_ar: string;
   title_en: string;
+  category_slug: string;
   description_ar: string | null;
   description_en: string | null;
   price: string;

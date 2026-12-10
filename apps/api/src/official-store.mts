@@ -59,6 +59,26 @@ export async function ensureOfficialStoreTables(): Promise<void> {
     `);
 
     await client.query(`
+      ALTER TABLE official_store_products
+        ADD COLUMN IF NOT EXISTS category_slug varchar(80) NOT NULL DEFAULT 'other'
+    `);
+    await client.query(`
+      DO $
+      BEGIN
+        IF NOT EXISTS (
+          SELECT 1 FROM pg_constraint
+          WHERE conname = 'official_store_products_category_slug_check'
+            AND conrelid = 'official_store_products'::regclass
+        ) THEN
+          ALTER TABLE official_store_products
+            ADD CONSTRAINT official_store_products_category_slug_check
+            CHECK (category_slug IN ('electronics', 'home-living', 'fashion', 'beauty', 'sports-outdoors', 'business-tools', 'design-marketing', 'video-content', 'learning', 'daily-life', 'other'));
+        END IF;
+      END
+      $
+    `);
+
+    await client.query(`
       CREATE INDEX IF NOT EXISTS official_store_products_status_created_idx
       ON official_store_products (status, created_at DESC)
     `);
