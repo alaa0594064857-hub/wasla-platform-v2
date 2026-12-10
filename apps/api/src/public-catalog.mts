@@ -1,6 +1,9 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { getDatabasePool } from "./database.js";
 
+export const PUBLIC_PRODUCT_CATEGORIES = [{"slug":"electronics","ar":"الإلكترونيات","en":"Electronics","icon":"⚡"},{"slug":"phones","ar":"الجوالات والهواتف","en":"Phones & mobiles","icon":"▣"},{"slug":"computers","ar":"الحواسيب والملحقات","en":"Computers & accessories","icon":"⌘"},{"slug":"home","ar":"المنزل والمطبخ","en":"Home & kitchen","icon":"⌂"},{"slug":"fashion","ar":"الملابس والأزياء","en":"Fashion & clothing","icon":"✦"},{"slug":"beauty","ar":"الجمال والعناية","en":"Beauty & care","icon":"✿"},{"slug":"sports","ar":"الرياضة والأنشطة","en":"Sports & outdoors","icon":"◎"},{"slug":"toys","ar":"الألعاب والأطفال","en":"Toys & kids","icon":"✧"},{"slug":"books","ar":"الكتب والتعليم","en":"Books & learning","icon":"▤"},{"slug":"software-tools","ar":"البرامج وأدوات الأعمال","en":"Software & business tools","icon":"◇"},{"slug":"other","ar":"أقسام أخرى","en":"Other categories","icon":"▦"}] as const;
+const publicCategorySlugs = new Set(PUBLIC_PRODUCT_CATEGORIES.map(category => category.slug));
+
 function respond(response: ServerResponse, status: number, data: Record<string, unknown>): void {
   response.writeHead(status, {
     "Content-Type": "application/json; charset=utf-8",
@@ -8,6 +11,48 @@ function respond(response: ServerResponse, status: number, data: Record<string, 
     "X-Content-Type-Options": "nosniff",
   });
   response.end(JSON.stringify(data));
+}
+
+
+/** Public marketplace catalog across active, verified member stores. */
+export async function handlePublicMarketplaceRequest(request: IncomingMessage, response: ServerResponse): Promise<void> {
+  if (request.method !== "GET") { respond(response, 405, { success: false, error: "Method not allowed" }); return; }
+  const url = new URL(request.url ?? "/api/public/catalog", "http://localhost");
+  const search = (url.searchParams.get("q") ?? "").trim().slice(0, 100);
+  const category = (url.searchParams.get("category") ?? "").trim().toLowerCase();
+  const sort = (url.searchParams.get("sort") ?? "newest").trim();
+  const page = Number(url.searchParams.get("page") ?? "1");
+  if (category && !publicCategorySlugs.has(category as typeof PUBLIC_PRODUCT_CATEGORIES[number]["slug"])) { respond(response, 400, { success: false, error: "Invalid product category" }); return; }
+  const orderBy: Record<string, string> = { newest:"p.created_at DESC, p.id DESC", price_asc:"p.price ASC, p.created_at DESC", price_desc:"p.price DESC, p.created_at DESC", name_asc:"p.title ASC, p.created_at DESC" };
+  if (!Object.hasOwn(orderBy, sort)) { respond(response, 400, { success: false, error: "Invalid sort order" }); return; }
+  if (!Number.isSafeInteger(page) || page < 1 || page > 10000) { respond(response, 400, { success: false, error: "Invalid page number" }); return; }
+  const pageSize = 24, offset = (page - 1) * pageSize;
+  try {
+    const db = getDatabasePool();
+    const filters = `
+      FROM store_products p
+      INNER JOIN stores s ON s.id = p.store_id AND s.status = 'active'
+      INNER JOIN accounts a ON a.id = s.account_id AND a.status = 'active'
+      INNER JOIN business_profiles bp ON bp.account_id = a.id AND bp.verification_status = 'verified'
+      WHERE p.status = 'active' AND p.stock_quantity > 0
+        AND ($1 = '' OR p.title ILIKE '%' || $1 || '%' OR COALESCE(p.description, '') ILIKE '%' || $1 || '%' OR s.name ILIKE '%' || $1 || '%' OR a.display_name ILIKE '%' || $1 || '%')
+        AND ($2::text IS NULL OR p.category_slug = $2)
+    `;
+    const count = await db.query(`SELECT COUNT(*)::int AS total ${filters}`, [search, category || null]);
+    const result = await db.query(
+      `SELECT p.id, p.title, p.description, p.price::text AS price, p.currency,
+              p.image_url AS "imageUrl", p.category_slug AS "categorySlug",
+              p.created_at AS "createdAt", s.name AS "storeName", s.slug AS "storeSlug",
+              a.display_name AS "businessName"
+       ${filters} ORDER BY ${orderBy[sort]} LIMIT $3 OFFSET $4`,
+      [search, category || null, pageSize, offset],
+    );
+    const total = Number(count.rows[0]?.total ?? 0);
+    respond(response, 200, { success:true, products:result.rows, total, page, pageSize, totalPages:Math.ceil(total/pageSize), categories:PUBLIC_PRODUCT_CATEGORIES });
+  } catch (error) {
+    console.error("WASLA public marketplace catalog error:", error);
+    respond(response, 500, { success:false, error:"Could not load marketplace catalog" });
+  }
 }
 
 /** Public, read-only catalog endpoints. Only active, verified stores and published products are exposed. */
@@ -32,7 +77,8 @@ export async function handlePublicCatalogRequest(
         `SELECT p.id, p.title, p.description, p.price::text AS price,
                 p.currency, p.image_url AS "imageUrl", p.video_url AS "videoUrl",
                 p.seller_checkout_url AS "sellerCheckoutUrl",
-                s.id AS "storeId", s.name AS "storeName", s.slug AS "storeSlug"
+                s.id AS "storeId", s.name AS "storeName", s.slug AS "storeSlug",
+                p.category_slug AS "categorySlug"
          FROM store_products p
          INNER JOIN stores s ON s.id = p.store_id AND s.status = 'active'
          INNER JOIN accounts a ON a.id = s.account_id AND a.status = 'active'
@@ -69,7 +115,7 @@ export async function handlePublicCatalogRequest(
     }
     const products = await db.query(
       `SELECT id, title, description, price::text AS price, currency,
-              image_url AS "imageUrl", created_at AS "createdAt"
+              image_url AS "imageUrl", category_slug AS "categorySlug", created_at AS "createdAt"
        FROM store_products
        WHERE store_id = $1 AND status = 'active' AND stock_quantity > 0
        ORDER BY created_at DESC LIMIT 100`,
