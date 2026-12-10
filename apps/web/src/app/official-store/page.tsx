@@ -238,15 +238,15 @@ export default function OfficialStorePage() {
           <div className="absolute left-[7%] top-[9%] h-[78%] w-[78%] rounded-full border border-[#d8bd7c]/20" />
           <div className="absolute left-[14%] top-[16%] h-[64%] w-[64%] rounded-full border border-[#d8bd7c]/15" />
           <div className="absolute left-[23%] top-[4%] h-[85%] w-[48%] rotate-[28deg] rounded-[48%] border border-white/10" />
-          <div className="absolute relative left-[5%] top-[14%] w-[48%] overflow-hidden rounded-[1.4rem] border border-white/20 bg-[#e9e6df] shadow-[0_28px_70px_rgba(0,0,0,.35)] sm:w-[43%]">
+          <div className="absolute left-[5%] top-[14%] w-[48%] overflow-hidden rounded-[1.4rem] border border-white/20 bg-[#e9e6df] shadow-[0_28px_70px_rgba(0,0,0,.35)] sm:w-[43%]">
             <img src="https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=900&q=85" alt="Premium headphones" className="aspect-[.94/1] w-full object-cover" />
             <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#101d2e]/90 to-transparent p-3 pt-10 sm:p-4 sm:pt-12"><span className="text-[8px] font-black tracking-[.2em] text-[#e8d4a9] sm:text-[9px]">TECH / SOUND</span><p className="mt-1 text-xs font-extrabold text-white sm:text-sm">{ar ? "صوت يرافقك" : "SOUND, REIMAGINED"}</p></div>
           </div>
-          <div className="absolute relative right-[5%] top-[2%] w-[42%] overflow-hidden rounded-[1.4rem] border border-white/20 bg-[#e9e6df] shadow-[0_28px_70px_rgba(0,0,0,.32)] sm:right-[9%] sm:w-[39%]">
+          <div className="absolute right-[5%] top-[2%] w-[42%] overflow-hidden rounded-[1.4rem] border border-white/20 bg-[#e9e6df] shadow-[0_28px_70px_rgba(0,0,0,.32)] sm:right-[9%] sm:w-[39%]">
             <img src="https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=800&q=85" alt="Minimal wristwatch" className="aspect-[1.12/1] w-full object-cover" />
             <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#101d2e]/90 to-transparent p-3 pt-8"><span className="text-[8px] font-black tracking-[.18em] text-[#e8d4a9]">STYLE / TIME</span><p className="mt-1 text-xs font-extrabold text-white">{ar ? "تفاصيل تصنع الفرق" : "DETAILS THAT MATTER"}</p></div>
           </div>
-          <div className="absolute relative bottom-[3%] right-[13%] w-[43%] overflow-hidden rounded-[1.4rem] border border-white/20 bg-[#e9e6df] shadow-[0_28px_70px_rgba(0,0,0,.35)] sm:bottom-[1%] sm:right-[17%] sm:w-[39%]">
+          <div className="absolute bottom-[3%] right-[13%] w-[43%] overflow-hidden rounded-[1.4rem] border border-white/20 bg-[#e9e6df] shadow-[0_28px_70px_rgba(0,0,0,.35)] sm:bottom-[1%] sm:right-[17%] sm:w-[39%]">
             <img src="https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=900&q=85" alt="Red athletic sneaker" className="aspect-[1.2/1] w-full object-cover" />
             <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#101d2e]/90 to-transparent p-3 pt-8"><span className="text-[8px] font-black tracking-[.18em] text-[#e8d4a9]">MOVE / EVERYDAY</span><p className="mt-1 text-xs font-extrabold text-white">{ar ? "جاهز لخطوتك التالية" : "MADE FOR YOUR NEXT MOVE"}</p></div>
           </div>
