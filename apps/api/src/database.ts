@@ -271,10 +271,18 @@ export async function ensureStoreProductsTable(): Promise<void> {
       )
     `);
     await client.query(`ALTER TABLE store_products ADD COLUMN IF NOT EXISTS seller_checkout_url text`);
+    await client.query(`ALTER TABLE store_products ADD COLUMN IF NOT EXISTS category_slug varchar(64) NOT NULL DEFAULT 'other'`);
     await client.query(`
-      CREATE INDEX IF NOT EXISTS store_products_store_status_created_idx
-      ON store_products (store_id, status, created_at DESC)
+      DO $wasla$
+      BEGIN
+        IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'store_products_category_slug_check') THEN
+          ALTER TABLE store_products ADD CONSTRAINT store_products_category_slug_check CHECK (category_slug IN ('electronics', 'phones', 'computers', 'home', 'fashion', 'beauty', 'sports', 'toys', 'books', 'software-tools', 'other'));
+        END IF;
+      END;
+      $wasla$
     `);
+    await client.query(`CREATE INDEX IF NOT EXISTS store_products_store_status_created_idx ON store_products (store_id, status, created_at DESC)`);
+    await client.query(`CREATE INDEX IF NOT EXISTS store_products_public_category_idx ON store_products (category_slug, created_at DESC) WHERE status = 'active' AND stock_quantity > 0`);
   } finally {
     client.release();
   }

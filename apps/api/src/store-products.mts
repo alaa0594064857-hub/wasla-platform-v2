@@ -5,6 +5,7 @@ import { getDatabasePool } from "./database.js";
 
 type ProductStatus = "draft" | "active" | "archived";
 const statuses = new Set<ProductStatus>(["draft", "active", "archived"]);
+const productCategorySlugs = new Set(["electronics","phones","computers","home","fashion","beauty","sports","toys","books","software-tools","other"]);
 
 function respond(response: ServerResponse, status: number, data: Record<string, unknown>) {
   response.writeHead(status, {
@@ -101,7 +102,7 @@ export async function handleStoreProductsRequest(
         `SELECT id, store_id AS "storeId", title, description, sku,
                 price::text AS price, currency, stock_quantity AS "stockQuantity",
                 image_url AS "imageUrl", video_url AS "videoUrl", seller_checkout_url AS "sellerCheckoutUrl", status,
-                created_at AS "createdAt", updated_at AS "updatedAt"
+                category_slug AS "categorySlug", created_at AS "createdAt", updated_at AS "updatedAt"
          FROM store_products WHERE store_id = $1
          ORDER BY created_at DESC`,
         [store.id],
@@ -127,6 +128,8 @@ export async function handleStoreProductsRequest(
     const currency = typeof body.currency === "string" ? body.currency.trim().toUpperCase() : "USD";
     const stock = body.stockQuantity;
     const status = body.status === undefined ? "draft" : body.status;
+    const categorySlug = body.categorySlug === undefined ? "other" : body.categorySlug;
+    if (typeof categorySlug !== "string" || !productCategorySlugs.has(categorySlug)) { respond(response, 400, { success: false, error: "Choose a valid product category" }); return; }
     if (title.length < 2 || title.length > 180 || description.length > 5000 ||
         sku.length > 80 || !/^\d{1,10}(\.\d{1,2})?$/.test(price) ||
         !/^[A-Z]{3}$/.test(currency) || !Number.isSafeInteger(stock) ||
@@ -140,14 +143,14 @@ export async function handleStoreProductsRequest(
       await client.query("BEGIN");
       const result = await client.query(
         `INSERT INTO store_products
-          (store_id, title, description, sku, price, currency, stock_quantity, image_url, video_url, seller_checkout_url, status)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+          (store_id, title, description, sku, price, currency, stock_quantity, image_url, video_url, seller_checkout_url, status, category_slug)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
          RETURNING id, store_id AS "storeId", title, description, sku,
            price::text AS price, currency, stock_quantity AS "stockQuantity",
            image_url AS "imageUrl", video_url AS "videoUrl", seller_checkout_url AS "sellerCheckoutUrl", status,
            created_at AS "createdAt", updated_at AS "updatedAt"`,
         [store.id, title, description || null, sku || null, price, currency,
-         stock, body.imageUrl || null, body.videoUrl || null, body.sellerCheckoutUrl || null, status],
+         stock, body.imageUrl || null, body.videoUrl || null, body.sellerCheckoutUrl || null, status, categorySlug],
       );
       await client.query(
         `INSERT INTO audit_logs (actor_user_id, action, resource_type, resource_id, account_id, store_id, metadata)
@@ -250,6 +253,10 @@ export async function handleStoreProductDetailRequest(
       }
       add("status", body.status);
     }
+    if (body.categorySlug !== undefined) {
+      if (typeof body.categorySlug !== "string" || !productCategorySlugs.has(body.categorySlug)) { respond(response, 400, { success: false, error: "Choose a valid product category" }); return; }
+      add("category_slug", body.categorySlug);
+    }
     if (fields.length === 0) {
       respond(response, 400, { success: false, error: "No product changes supplied" }); return;
     }
@@ -266,7 +273,7 @@ export async function handleStoreProductDetailRequest(
          RETURNING p.id, p.store_id AS "storeId", p.title, p.description, p.sku,
            p.price::text AS price, p.currency, p.stock_quantity AS "stockQuantity",
            p.image_url AS "imageUrl", p.video_url AS "videoUrl", p.seller_checkout_url AS "sellerCheckoutUrl", p.status,
-           p.created_at AS "createdAt", p.updated_at AS "updatedAt"`,
+           p.category_slug AS "categorySlug", p.created_at AS "createdAt", p.updated_at AS "updatedAt"`,
         queryValues,
       );
       if (result.rowCount !== 1) {
