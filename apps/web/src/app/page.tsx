@@ -12,7 +12,7 @@ const worlds = [
     descriptionAr: "اكتشف منتجات وعلامات تجارية من أسواق متعددة حول العالم.",
     descriptionEn: "Discover products and brands across markets around the world.",
     category: "COMMERCE", categoryAr: "التجارة والتسوق", nameAr: "وصلة للتسوق",
-    href: "/official-store",
+    href: "/marketplace",
     statusAr: "قيد التجهيز",
     statusEn: "Preparing",
     theme: "store",
