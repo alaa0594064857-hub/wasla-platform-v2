@@ -241,8 +241,8 @@ export async function handleOfficialStoreProductsRequest(
         const assignments = keys.map((key, index) => `${columns[key]} = $${index + 1}${key === "price" ? "::numeric(12,2)" : ""}`);
         result = await client.query(
           `UPDATE official_store_products SET ${assignments.join(", ")}, updated_at = NOW()
-           WHERE id = $${keys.length + 1}
-           RETURNING id, title_ar, title_en, description_ar, description_en,
+           WHERE id = ${keys.length + 1}
+           RETURNING id, title_ar, title_en, description_ar, description_en, category_slug,
                      price::text AS price, currency, supplier_name, supplier_account_id,
                      supplier_contact_user_id, supplier_product_reference,
                      availability_status, fulfillment_notes, image_url, status, created_at, updated_at`,
