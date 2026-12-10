@@ -190,17 +190,17 @@ export default function OfficialStorePage() {
 
   return <main className="min-h-screen bg-[#f5f1e8] text-[#17253a]" dir={ar ? "rtl" : "ltr"} lang={locale}>
     <WorkspaceHeader section="account" />
-    <section className="relative overflow-hidden border-b border-[#d9cfbb] bg-[#17253a] px-5 py-16 text-white md:px-12 md:py-24">
+    <section className="relative isolate overflow-hidden border-b border-[#d9cfbb] bg-gradient-to-br from-[#14243a] via-[#1c3451] to-[#101d30] px-5 py-16 text-white md:px-12 md:py-24">
       <div className="pointer-events-none absolute -end-20 -top-28 h-80 w-80 rounded-full border border-[#b89545]/30" />
       <div className="pointer-events-none absolute -end-8 -top-16 h-56 w-56 rounded-full border border-[#b89545]/30" />
       <div className="relative mx-auto max-w-6xl">
         <span className="text-xs font-bold tracking-[.22em] text-[#d8bd7c]">{copy.eyebrow}</span>
-        <h1 className="mt-4 text-4xl font-bold md:text-6xl">{copy.title}</h1>
+        <h1 className="mt-4 text-5xl font-black tracking-tight md:text-7xl">{copy.title}<span className="text-[#d8bd7c]">.</span></h1>
         <p className="mt-5 max-w-2xl text-base leading-8 text-[#e4e8ef]">{copy.intro}</p>
-        <Link href="/" className="mt-8 inline-flex rounded-xl border border-[#d8bd7c]/70 px-5 py-3 text-sm font-semibold text-[#f4e5bf] hover:bg-white/10">{copy.back} ↗</Link>
+        <div className="mt-8 flex flex-wrap gap-3"><a href="#catalog" className="inline-flex items-center gap-3 rounded-xl bg-[#d8bd7c] px-6 py-3.5 text-sm font-extrabold text-[#17253a] shadow-lg transition hover:-translate-y-0.5">{ar ? "تسوّق المجموعة" : "Explore the collection"} ↗</a><Link href="/" className="inline-flex rounded-xl border border-white/25 px-5 py-3.5 text-sm font-semibold text-white hover:bg-white/10">{copy.back}</Link></div>
       </div>
     </section>
-    <section className="mx-auto max-w-6xl px-5 py-12 md:px-8">
+    <section id="catalog" className="mx-auto max-w-7xl px-5 py-12 md:px-8">
       <div className="mb-6 max-w-sm">
         <label className="block text-sm font-semibold">{copy.catalogueCountry}
           <input value={catalogueCountry} onChange={event => setCatalogueCountry(event.target.value.toUpperCase().slice(0,2))} maxLength={2} pattern="[A-Za-z]{2}" placeholder="TR" className="mt-2 w-full rounded-xl border border-[#d9cfbb] bg-white px-4 py-3 text-base text-[#17253a]" />
@@ -221,8 +221,9 @@ export default function OfficialStorePage() {
         <div><span className="text-xs font-bold tracking-widest text-[#9a742d]">WASLA OFFICIAL</span><h2 className="mt-2 text-2xl font-bold">{copy.products}</h2></div>
         <span className="rounded-full border border-[#d7c79f] bg-[#fffaf0] px-4 py-2 text-xs font-semibold text-[#755b29]">{copy.storePromise}</span>
       </div>
+      <div className="mb-7 flex flex-wrap gap-2" role="group" aria-label={ar ? "تصفية التوفر" : "Filter availability"}>{[{value:"all",label:ar ? "كل المنتجات" : "All products"},{value:"available",label:ar ? "متوفر الآن" : "Available now"},{value:"limited",label:ar ? "توفر محدود" : "Limited availability"}].map(option => <button key={option.value} type="button" onClick={() => setAvailabilityFilter(option.value as "all" | "available" | "limited")} aria-pressed={availabilityFilter === option.value} className={"rounded-full border px-5 py-2.5 text-xs font-bold transition " + (availabilityFilter === option.value ? "border-[#17253a] bg-[#17253a] text-white shadow-md" : "border-[#ded6c7] bg-white text-[#596477] hover:border-[#b89545]")}>{option.label}</button>)}</div>
       {loading ? <p className="rounded-2xl bg-white p-8 text-center">{copy.loading}</p>
-        : failed ? <p role="alert" className="rounded-2xl bg-white p-8 text-center text-[#963f35]">{copy.unavailable}</p>
+        : failed ? <div role="alert" className="rounded-2xl bg-white p-8 text-center text-[#963f35]">{copy.unavailable}<div><button type="button" onClick={() => setCatalogueRetry(value => value + 1)} className="mt-4 rounded-xl bg-[#17253a] px-5 py-3 text-sm font-bold text-white">{ar ? "إعادة المحاولة" : "Try again"}</button></div></div>
         : visibleProducts.length === 0 ? <div className="rounded-3xl border border-[#e0d7c6] bg-white px-6 py-16 text-center shadow-sm">
             <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-[#17253a] text-3xl font-black text-[#d8bd7c]">W</div>
             <h3 className="mt-6 text-2xl font-bold">{products.length > 0 ? copy.noResults : catalogueCountry ? copy.emptyTitle : copy.catalogueCountry}</h3>
@@ -230,8 +231,8 @@ export default function OfficialStorePage() {
             {searchTerm && products.length > 0 && <button type="button" onClick={() => setSearchTerm("")} className="mt-5 rounded-xl bg-[#17253a] px-5 py-3 text-sm font-bold text-white">{ar ? "مسح البحث" : "Clear search"}</button>}
           </div>
         : <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {visibleProducts.map(product => <article key={product.id} className="overflow-hidden rounded-2xl border border-[#e4ddcf] bg-white shadow-sm">
-            {product.image_url ? <img src={product.image_url} alt={ar ? product.title_ar : product.title_en} className="aspect-[4/3] w-full object-cover" /> : <div className="grid aspect-[4/3] place-items-center bg-[#ece6d9] text-6xl font-black text-[#b89545]">W</div>}
+          {visibleProducts.map(product => <article key={product.id} className="group overflow-hidden rounded-2xl border border-[#e4ddcf] bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl">
+            {product.image_url ? <img src={product.image_url} alt={ar ? product.title_ar : product.title_en} loading="lazy" className="aspect-[4/3] w-full bg-[#f8f7f3] object-contain p-5 transition duration-300 group-hover:scale-[1.03]" /> : <div className="grid aspect-[4/3] place-items-center bg-[#ece6d9] text-6xl font-black text-[#b89545]">W</div>}
             <div className="p-5">
               <span className="text-xs font-semibold text-[#96732e]">{availabilityLabel(product.availability_status)}</span>
               <h3 className="mt-2 text-xl font-bold">{ar ? product.title_ar : product.title_en}</h3>
