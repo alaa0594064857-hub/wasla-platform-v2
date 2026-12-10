@@ -36,6 +36,8 @@ export default function OfficialStorePage() {
   const [requesting, setRequesting] = useState(false);
   const [requestMessage, setRequestMessage] = useState("");
   const [requestError, setRequestError] = useState(false);
+  const [availabilityFilter, setAvailabilityFilter] = useState<"all" | "available" | "limited">("all");
+  const [catalogueRetry, setCatalogueRetry] = useState(0);
 
   const copy = ar ? {
     eyebrow: "المتجر الرسمي للمنصة",
@@ -168,21 +170,23 @@ export default function OfficialStorePage() {
       .catch(() => { if (active) setFailed(true); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [catalogueCountry]);
+  }, [catalogueCountry, catalogueRetry]);
 
   const visibleProducts = useMemo(() => {
     const term = searchTerm.trim().toLocaleLowerCase(ar ? "ar" : "en");
     const filtered = products.filter(product => {
       const title = (ar ? product.title_ar : product.title_en).toLocaleLowerCase(ar ? "ar" : "en");
       const description = (ar ? product.description_ar : product.description_en) || "";
-      return !term || title.includes(term) || description.toLocaleLowerCase(ar ? "ar" : "en").includes(term);
+      const matchesSearch = !term || title.includes(term) || description.toLocaleLowerCase(ar ? "ar" : "en").includes(term);
+      const matchesAvailability = availabilityFilter === "all" || product.availability_status === availabilityFilter;
+      return matchesSearch && matchesAvailability;
     });
     return [...filtered].sort((a, b) => {
       if (sortBy === "price-low") return Number(a.price) - Number(b.price);
       if (sortBy === "price-high") return Number(b.price) - Number(a.price);
       return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
     });
-  }, [products, searchTerm, sortBy, ar]);
+  }, [products, searchTerm, sortBy, ar, availabilityFilter]);
 
   return <main className="min-h-screen bg-[#f5f1e8] text-[#17253a]" dir={ar ? "rtl" : "ltr"} lang={locale}>
     <WorkspaceHeader section="account" />
