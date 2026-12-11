@@ -192,4 +192,3 @@ export default function ShopManagementPage(){
   </div>
  </main>;
 }
-}
