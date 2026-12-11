@@ -63,7 +63,7 @@ export async function ensureOfficialStoreTables(): Promise<void> {
         ADD COLUMN IF NOT EXISTS category_slug varchar(80) NOT NULL DEFAULT 'other'
     `);
     await client.query(`
-      DO $
+      DO $$
       BEGIN
         IF NOT EXISTS (
           SELECT 1 FROM pg_constraint
@@ -75,7 +75,7 @@ export async function ensureOfficialStoreTables(): Promise<void> {
             CHECK (category_slug IN ('electronics', 'home-living', 'fashion', 'beauty', 'sports-outdoors', 'business-tools', 'design-marketing', 'video-content', 'learning', 'daily-life', 'other'));
         END IF;
       END
-      $
+      $$
     `);
 
     await client.query(`
