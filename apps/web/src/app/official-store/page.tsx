@@ -225,24 +225,48 @@ export default function OfficialStorePage() {
         </nav>
       </header>
 
-      <div className="mx-auto max-w-[1440px] px-4 pt-5">
-        <section className="grid overflow-hidden rounded-2xl bg-[#f1eadc] md:min-h-[350px] md:grid-cols-[1.1fr_.9fr]">
-          <div className="flex flex-col items-start justify-center px-7 py-10 sm:px-12 md:px-16">
-            <span className="rounded-full bg-white px-4 py-2 text-[10px] font-black tracking-[.15em] text-[#8a682a]">{t.heroEyebrow}</span>
-            <h1 className="mt-5 max-w-xl text-3xl font-black leading-tight text-[#17233a] sm:text-4xl lg:text-5xl">{t.heroTitle}</h1>
-            <p className="mt-4 max-w-lg text-sm leading-7 text-[#665d50]">{t.heroText}</p>
-            <a href="#official-products" className="mt-7 rounded-full bg-[#b18a3c] px-7 py-3.5 text-xs font-black text-white shadow-sm transition hover:bg-[#96722e]">{t.discover} <span className="ml-2">←</span></a>
-          </div>
-          <div className="relative hidden min-h-[350px] items-center justify-center overflow-hidden bg-[#17233a] p-8 md:flex">
-            <div className="absolute -right-20 -top-24 h-80 w-80 rounded-full border border-[#d8bb7a]/30" />
-            <div className="absolute -right-10 -top-14 h-60 w-60 rounded-full border border-[#d8bb7a]/25" />
-            <div className="absolute -bottom-28 -left-16 h-72 w-72 rounded-full bg-[#b18a3c]/15 blur-2xl" />
-            <div className="relative z-10 text-center">
-              <span className="mx-auto grid h-32 w-32 place-items-center rounded-[2rem] border border-[#d8bb7a]/60 bg-white/5 text-7xl font-black text-[#d8bb7a] shadow-2xl">W</span>
-              <p className="mt-7 text-[10px] font-black tracking-[.35em] text-[#d8bb7a]">WASLA OFFICIAL STORE</p>
-              <p className="mt-3 text-2xl font-black text-white">{ar ? "اكتشف. اختر. وصلة." : "Discover. Choose. WASLA."}</p>
-              <p className="mt-2 text-xs text-white/60">{ar ? "اختيارات تتجدد مع كل منتج موثوق" : "A considered selection, backed by verified details."}</p>
+      <div className="mx-auto max-w-[1480px] px-4 pt-5 sm:px-6">
+        <section className="relative isolate grid overflow-hidden rounded-[2rem] bg-[#14233b] text-white shadow-[0_24px_70px_rgba(20,35,59,.16)] md:min-h-[440px] md:grid-cols-[1.02fr_.98fr]">
+          <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_8%_5%,rgba(198,161,91,.19),transparent_35%),radial-gradient(ellipse_at_90%_90%,rgba(83,112,148,.26),transparent_42%)]" />
+          <div className="flex flex-col items-start justify-center px-6 py-12 sm:px-10 md:px-14 lg:px-16">
+            <span className="inline-flex items-center gap-2 rounded-full border border-[#d8bb7a]/30 bg-white/[.07] px-4 py-2 text-[10px] font-black tracking-[.18em] text-[#e7cd91]"><span className="h-1.5 w-1.5 rounded-full bg-[#d8bb7a]" />{t.heroEyebrow}</span>
+            <h1 className="mt-6 max-w-xl text-4xl font-black leading-[1.15] tracking-tight text-white sm:text-5xl lg:text-[3.6rem]">{t.heroTitle}</h1>
+            <p className="mt-5 max-w-lg text-sm leading-8 text-slate-300 sm:text-base">{t.heroText}</p>
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <a href="#official-products" className="inline-flex min-h-12 items-center justify-center rounded-full bg-[#d0ad68] px-7 py-3 text-xs font-black text-[#17233a] shadow-lg shadow-black/10 transition hover:-translate-y-0.5 hover:bg-[#e2c78e]">{t.discover} <span className="ms-2">↗</span></a>
+              <span className="text-[11px] font-semibold text-white/55">{ar ? "تجربة تسوق واضحة عبر الأسواق" : "A clearer way to discover across markets"}</span>
             </div>
+            <div className="mt-9 flex flex-wrap gap-x-6 gap-y-3 border-t border-white/10 pt-5 text-[10px] font-bold text-slate-300">
+              <span className="inline-flex items-center gap-2"><span className="text-[#d8bb7a]">✦</span>{ar ? "اختيارات منتقاة" : "Curated selection"}</span>
+              <span className="inline-flex items-center gap-2"><span className="text-[#d8bb7a]">◎</span>{ar ? "حسب بلد التوصيل" : "Destination-aware"}</span>
+              <span className="inline-flex items-center gap-2"><span className="text-[#d8bb7a]">✓</span>{ar ? "تأكيد قبل الطلب" : "Confirmed before request"}</span>
+            </div>
+          </div>
+          <div className="relative hidden min-h-[440px] overflow-hidden md:block">
+            <div className="absolute -right-16 -top-20 h-[27rem] w-[27rem] rounded-full border border-[#d8bb7a]/20" />
+            <div className="absolute right-4 top-4 h-[22rem] w-[22rem] rounded-full border border-[#d8bb7a]/15" />
+            <div className="absolute bottom-[-7rem] left-[-4rem] h-72 w-72 rounded-full bg-[#b18a3c]/20 blur-3xl" />
+            <div className="absolute inset-0 bg-[linear-gradient(135deg,transparent_35%,rgba(255,255,255,.035)_35%,transparent_36%,transparent_64%,rgba(255,255,255,.035)_64%,transparent_65%)]" />
+            {dailySelection.slice(0, 3).map((product, index) => (
+              <div key={product.id} className={"absolute z-10 w-[42%] overflow-hidden rounded-2xl border border-white/15 bg-white p-3 text-[#17233a] shadow-[0_22px_55px_rgba(0,0,0,.28)] " + (index === 0 ? "left-[8%] top-[17%] rotate-[-8deg]" : index === 1 ? "right-[8%] top-[12%] rotate-[7deg]" : "bottom-[10%] left-[31%] rotate-[2deg]")}>
+                <div className="overflow-hidden rounded-xl bg-[#f3f1eb]">
+                  {product.image_url ? <img src={product.image_url} alt={ar ? product.title_ar : product.title_en} loading="lazy" className="aspect-[1.12/1] w-full object-contain p-3" /> : <div className="grid aspect-[1.12/1] place-items-center text-4xl font-black text-[#b18a3c]">W</div>}
+                </div>
+                <p className="mt-2 line-clamp-1 text-[10px] font-extrabold">{ar ? product.title_ar : product.title_en}</p>
+                <p className="mt-1 text-xs font-black text-[#98732f]">{product.price} {product.currency}</p>
+              </div>
+            ))}
+            {dailySelection.length === 0 && (
+              <div className="absolute inset-0 flex flex-col items-center justify-center px-8 text-center">
+                <div className="relative grid h-44 w-44 place-items-center rounded-[2.5rem] border border-[#d8bb7a]/35 bg-white/[.06] shadow-2xl backdrop-blur-sm">
+                  <div className="absolute inset-4 rounded-[2rem] border border-[#d8bb7a]/20" />
+                  <span className="font-serif text-8xl font-black text-[#d8bb7a]">W</span>
+                </div>
+                <p className="mt-7 text-[10px] font-black tracking-[.32em] text-[#d8bb7a]">WASLA / GLOBAL DISCOVERY</p>
+                <p className="mt-3 text-xl font-black">{ar ? "عالم من الاختيارات" : "A world of possibilities"}</p>
+              </div>
+            )}
+            <div className="absolute bottom-5 right-6 rounded-full border border-white/15 bg-[#0d1a2d]/75 px-4 py-2 text-[9px] font-bold tracking-[.18em] text-[#e7cd91] backdrop-blur">{ar ? "تسوّق بثقة ووضوح" : "DISCOVER WITH CLARITY"}</div>
           </div>
         </section>
 
@@ -253,7 +277,7 @@ export default function OfficialStorePage() {
         </section>
       </div>
 
-      <section className="mx-auto max-w-[1440px] px-4 pt-9">
+      <section className="mx-auto max-w-[1480px] px-4 pt-10 sm:px-6">
         <div className="grid gap-5 lg:grid-cols-2">
           {[
             { key: "daily", title: t.dailyTitle, description: t.dailyText, items: dailySelection },
