@@ -60,6 +60,7 @@ export default function OfficialStorePage() {
   const [message, setMessage] = useState("");
   const [messageError, setMessageError] = useState(false);
   const [mobileFilters, setMobileFilters] = useState(false);
+  const [previewMode, setPreviewMode] = useState(false);
 
   const t = ar ? {
     announcement: "عروض واختيارات جديدة كل يوم من المتجر الرسمي",
@@ -116,6 +117,10 @@ export default function OfficialStorePage() {
   };
 
   useEffect(() => {
+    setPreviewMode(window.location.hostname.endsWith(".workers.dev"));
+  }, []);
+
+  useEffect(() => {
     let active = true;
     setLoading(true);
     setFailed(false);
@@ -165,6 +170,11 @@ export default function OfficialStorePage() {
   }
 
   async function submitRequest() {
+    if (window.location.hostname.endsWith(".workers.dev")) {
+      setMessageError(true);
+      setMessage(ar ? "هذه معاينة للعرض فقط؛ لا يمكن إرسال طلبات أو تنفيذ عمليات حسابية." : "Preview only: requests and account actions are disabled.");
+      return;
+    }
     if (!selected || !destination || sending) return;
     setSending(true); setMessage(""); setMessageError(false);
     try {
@@ -193,6 +203,7 @@ export default function OfficialStorePage() {
   return (
     <main dir={ar ? "rtl" : "ltr"} lang={locale} className="min-h-screen bg-[#f7f4ed] text-[#17233a]">
       <div className="bg-[#17233a] px-4 py-2 text-center text-[11px] font-semibold text-white">{t.announcement}</div>
+      {previewMode && <div role="status" className="bg-[#fff2d6] px-4 py-2 text-center text-[11px] font-bold text-[#6b4b12]">{ar ? "وضع المعاينة: التصفح فقط. تسجيل الدخول وإرسال الطلبات غير متاحين هنا." : "PREVIEW MODE: browsing only. Sign-in and order requests are disabled."}</div>}
 
       <header className="sticky top-0 z-40 border-b border-[#e9e9e9] bg-white shadow-[0_2px_8px_rgba(0,0,0,.035)]">
         <div className="mx-auto flex max-w-[1440px] items-center gap-4 px-4 py-4 lg:gap-8">
@@ -208,8 +219,9 @@ export default function OfficialStorePage() {
           </form>
 
           <div className="ml-auto flex shrink-0 items-center gap-4 text-xs font-semibold">
-            <Link href="/profile" className="flex flex-col items-center gap-1 hover:text-[#9b742d]"><span className="text-xl">♙</span><span>{t.account}</span></Link>
-            <Link href="/account/orders" className="flex flex-col items-center gap-1 hover:text-[#9b742d]"><span className="text-xl">▤</span><span>{t.orders}</span></Link>
+            {!previewMode && <><Link href="/profile" className="flex flex-col items-center gap-1 hover:text-[#9b742d]"><span className="text-xl">♙</span><span>{t.account}</span></Link>
+            <Link href="/account/orders" className="flex flex-col items-center gap-1 hover:text-[#9b742d]"><span className="text-xl">▤</span><span>{t.orders}</span></Link></>}
+            {previewMode && <span className="rounded-full bg-[#f5eedf] px-3 py-2 text-[10px] font-black text-[#8a682a]">{ar ? "نسخة معاينة" : "PREVIEW"}</span>}
           </div>
         </div>
 
@@ -397,8 +409,7 @@ export default function OfficialStorePage() {
           <div>
             <h3 className="text-xs font-black text-[#e4c987]">{ar ? "حسابك" : "Your account"}</h3>
             <div className="mt-4 grid gap-3 text-xs text-white/65">
-              <Link href="/profile" className="transition hover:text-white">{t.account}</Link>
-              <Link href="/account/orders" className="transition hover:text-white">{t.orders}</Link>
+              {!previewMode ? <><Link href="/profile" className="transition hover:text-white">{t.account}</Link><Link href="/account/orders" className="transition hover:text-white">{t.orders}</Link></> : <span>{ar ? "التصفح متاح في وضع المعاينة فقط" : "Browsing only in preview mode"}</span>}
             </div>
           </div>
         </div>
@@ -422,7 +433,7 @@ export default function OfficialStorePage() {
             <p className="text-[10px] leading-6 text-[#888]">{t.disclaimer}</p>
             {message && <p role={messageError ? "alert" : "status"} className={"rounded-lg p-3 text-xs leading-7 " + (messageError ? "bg-red-50 text-red-800" : "bg-green-50 text-green-800")}>{message}</p>}
             {message && !messageError && <Link href="/account/orders" className="inline-flex text-xs font-bold text-[#8a682a] underline">{ar ? "متابعة طلباتي" : "Track my requests"}</Link>}
-            <button disabled={sending || !destination} onClick={submitRequest} className="w-full rounded-lg bg-[#b18a3c] px-5 py-3.5 text-xs font-black text-white hover:bg-[#96722e] disabled:opacity-50">{sending ? t.sending : t.confirm}</button>
+            <button disabled={previewMode || sending || !destination} onClick={submitRequest} className="w-full rounded-lg bg-[#b18a3c] px-5 py-3.5 text-xs font-black text-white hover:bg-[#96722e] disabled:opacity-50">{previewMode ? (ar ? "متاح للعرض فقط" : "Preview only") : sending ? t.sending : t.confirm}</button>
           </div>
         </section>
       </div>}
