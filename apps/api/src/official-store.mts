@@ -74,7 +74,7 @@ export async function ensureOfficialStoreTables(): Promise<void> {
             ADD CONSTRAINT official_store_products_category_slug_check
             CHECK (category_slug IN ('electronics', 'home-living', 'fashion', 'beauty', 'sports-outdoors', 'business-tools', 'design-marketing', 'video-content', 'learning', 'daily-life', 'other'));
         END IF;
-      END
+      END;
       $
     `);
 
