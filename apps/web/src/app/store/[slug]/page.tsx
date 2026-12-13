@@ -29,6 +29,7 @@ const copy = {
     window: "مهلة الطلب:", days: "يوماً", conditions: "شروط المنتج:", exclusions: "الاستثناءات:",
     buyer: "تعليمات المشتري", contact: "التواصل", legal: "تقديم طلب لا يعني استرداداً مالياً تلقائياً ولا يضمن الموافقة.",
     powered: "مدعوم من WASLA", clear: "مسح البحث", result: "نتيجة البحث",
+    announcement: "اكتشف متجرك المستقل على وصلة — منتجات البائع مباشرة وبوضوح",
   },
   en: {
     eyebrow: "Independent store on WASLA", home: "Home", products: "Explore products", search: "Search products...",
@@ -45,6 +46,7 @@ const copy = {
     window: "Request window:", days: "days", conditions: "Item conditions:", exclusions: "Exclusions:",
     buyer: "Buyer instructions", contact: "Contact", legal: "Submitting a request is not an automatic refund and does not guarantee approval.",
     powered: "Powered by WASLA", clear: "Clear search", result: "Search result",
+    announcement: "Discover independent stores on WASLA — explore each seller's own collection",
   },
 };
 
@@ -151,6 +153,9 @@ export default function PublicStorePage() {
 
   return (
     <main className="min-h-screen bg-[#f7f6f2] text-[#17263d]" dir={ar ? "rtl" : "ltr"} lang={locale}>
+      <div className="bg-[#17263d] px-4 py-2 text-center text-[10px] font-semibold tracking-wide text-[#ead7ad] sm:text-xs">
+        {t.announcement}
+      </div>
       <header className="sticky top-0 z-30 border-b border-[#e8e5dd] bg-white/95 backdrop-blur">
         <div className="mx-auto flex min-h-[72px] max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-8">
           <Link href="/" className="flex shrink-0 items-center gap-2.5" aria-label="WASLA home">
