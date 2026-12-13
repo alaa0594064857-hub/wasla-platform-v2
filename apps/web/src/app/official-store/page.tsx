@@ -60,12 +60,13 @@ export default function OfficialStorePage() {
   const [message, setMessage] = useState("");
   const [messageError, setMessageError] = useState(false);
   const [mobileFilters, setMobileFilters] = useState(false);
+  const [previewMode, setPreviewMode] = useState(false);
 
   const t = ar ? {
     announcement: "عروض واختيارات جديدة كل يوم من المتجر الرسمي",
     dailyTitle: "اختيارات اليوم", dailyText: "منتجات متاحة أو محدودة التوفر، بعد مراجعة بيانات المورد.",
     arrivalsTitle: "وصل حديثاً", arrivalsText: "أحدث المنتجات المنشورة في المتجر الرسمي.",
-    shelfEmpty: "نضيف الاختيارات هنا فور اعتماد المنتجات والأسعار وبيانات التوصيل.",
+    shelfEmpty: "لا توجد منتجات اجتازت بعد اعتماد المورد والسعر وبيانات الشحن لهذه الوجهة. لن نعرض منتجات غير موثقة.",
     search: "ابحث عن المنتجات والعلامات التجارية والاحتياجات...",
     account: "حسابي", orders: "طلباتي", categories: "الأقسام", all: "كل المنتجات",
     heroEyebrow: "WASLA OFFICIAL STORE", heroTitle: "اكتشف عالم التسوّق في مكان واحد",
@@ -91,7 +92,7 @@ export default function OfficialStorePage() {
     announcement: "Fresh finds and new selections, every day at WASLA Official Store",
     dailyTitle: "Today's picks", dailyText: "Available and limited items with verified supplier details.",
     arrivalsTitle: "Just arrived", arrivalsText: "The latest products published in the official store.",
-    shelfEmpty: "New selections will appear here after products, pricing and delivery details are approved.",
+    shelfEmpty: "No products have passed supplier, destination-price and shipping approval for this destination yet. Unverified products are not displayed.",
     search: "Search products, brands and more...",
     account: "Account", orders: "Orders", categories: "Departments", all: "All products",
     heroEyebrow: "WASLA OFFICIAL STORE", heroTitle: "Discover more. Shop it all in one place.",
@@ -114,6 +115,10 @@ export default function OfficialStorePage() {
     disclaimer: "This is an availability and delivery request only. It is not a purchase or payment.",
     footer: "WASLA — Shop with clarity. Discover more.",
   };
+
+  useEffect(() => {
+    setPreviewMode(window.location.hostname.endsWith(".workers.dev"));
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -165,6 +170,11 @@ export default function OfficialStorePage() {
   }
 
   async function submitRequest() {
+    if (window.location.hostname.endsWith(".workers.dev")) {
+      setMessageError(true);
+      setMessage(ar ? "هذه معاينة للعرض فقط؛ لا يمكن إرسال طلبات أو تنفيذ عمليات حسابية." : "Preview only: requests and account actions are disabled.");
+      return;
+    }
     if (!selected || !destination || sending) return;
     setSending(true); setMessage(""); setMessageError(false);
     try {
@@ -193,6 +203,7 @@ export default function OfficialStorePage() {
   return (
     <main dir={ar ? "rtl" : "ltr"} lang={locale} className="min-h-screen bg-[#f7f4ed] text-[#17233a]">
       <div className="bg-[#17233a] px-4 py-2 text-center text-[11px] font-semibold text-white">{t.announcement}</div>
+      {previewMode && <div role="status" className="bg-[#fff2d6] px-4 py-2 text-center text-[11px] font-bold text-[#6b4b12]">{ar ? "وضع المعاينة: التصفح فقط. تسجيل الدخول وإرسال الطلبات غير متاحين هنا." : "PREVIEW MODE: browsing only. Sign-in and order requests are disabled."}</div>}
 
       <header className="sticky top-0 z-40 border-b border-[#e9e9e9] bg-white shadow-[0_2px_8px_rgba(0,0,0,.035)]">
         <div className="mx-auto flex max-w-[1440px] items-center gap-4 px-4 py-4 lg:gap-8">
@@ -208,13 +219,14 @@ export default function OfficialStorePage() {
           </form>
 
           <div className="ml-auto flex shrink-0 items-center gap-4 text-xs font-semibold">
-            <Link href="/profile" className="flex flex-col items-center gap-1 hover:text-[#9b742d]"><span className="text-xl">♙</span><span>{t.account}</span></Link>
-            <Link href="/account/orders" className="flex flex-col items-center gap-1 hover:text-[#9b742d]"><span className="text-xl">▤</span><span>{t.orders}</span></Link>
+            {!previewMode && <><Link href="/profile" className="flex flex-col items-center gap-1 hover:text-[#9b742d]"><span className="text-xl">♙</span><span>{t.account}</span></Link>
+            <Link href="/account/orders" className="flex flex-col items-center gap-1 hover:text-[#9b742d]"><span className="text-xl">▤</span><span>{t.orders}</span></Link></>}
+            {previewMode && <span className="rounded-full bg-[#f5eedf] px-3 py-2 text-[10px] font-black text-[#8a682a]">{ar ? "نسخة معاينة" : "PREVIEW"}</span>}
           </div>
         </div>
 
-        <nav className="border-t border-[#f0f0f0]">
-          <div className="mx-auto flex max-w-[1440px] items-center gap-1 overflow-x-auto px-4 py-2 [scrollbar-width:none]">
+        <nav aria-label={t.categories} className="border-t border-[#f0f0f0]">
+          <div tabIndex={0} aria-label={t.categories} className="mx-auto flex max-w-[1440px] items-center gap-1 overflow-x-auto overscroll-x-contain scroll-smooth px-4 py-2 touch-pan-x [scrollbar-width:none]">
             <button onClick={() => chooseCategory("all")} className={"shrink-0 rounded-full px-4 py-2 text-xs font-bold " + (category === "all" ? "bg-[#f5eedf] text-[#8a682a]" : "text-[#444] hover:bg-[#f7f4ed]")}>{t.all}</button>
             {categories.map(item => <button key={item.slug} onClick={() => chooseCategory(item.slug)} className={"shrink-0 rounded-full px-3 py-2 text-xs font-semibold " + (category === item.slug ? "bg-[#f5eedf] text-[#8a682a]" : "text-[#555] hover:bg-[#f7f4ed]")}>{ar ? item.ar : item.en}</button>)}
             <div className="ml-auto flex shrink-0 items-center gap-2 border-l border-[#eee] pl-3 text-[11px] font-bold text-[#555]">
@@ -225,35 +237,72 @@ export default function OfficialStorePage() {
         </nav>
       </header>
 
-      <div className="mx-auto max-w-[1440px] px-4 pt-5">
-        <section className="grid overflow-hidden rounded-2xl bg-[#f1eadc] md:min-h-[350px] md:grid-cols-[1.1fr_.9fr]">
-          <div className="flex flex-col items-start justify-center px-7 py-10 sm:px-12 md:px-16">
-            <span className="rounded-full bg-white px-4 py-2 text-[10px] font-black tracking-[.15em] text-[#8a682a]">{t.heroEyebrow}</span>
-            <h1 className="mt-5 max-w-xl text-3xl font-black leading-tight text-[#17233a] sm:text-4xl lg:text-5xl">{t.heroTitle}</h1>
-            <p className="mt-4 max-w-lg text-sm leading-7 text-[#665d50]">{t.heroText}</p>
-            <a href="#official-products" className="mt-7 rounded-full bg-[#b18a3c] px-7 py-3.5 text-xs font-black text-white shadow-sm transition hover:bg-[#96722e]">{t.discover} <span className="ml-2">←</span></a>
-          </div>
-          <div className="relative hidden min-h-[350px] items-center justify-center overflow-hidden bg-[#17233a] p-8 md:flex">
-            <div className="absolute -right-20 -top-24 h-80 w-80 rounded-full border border-[#d8bb7a]/30" />
-            <div className="absolute -right-10 -top-14 h-60 w-60 rounded-full border border-[#d8bb7a]/25" />
-            <div className="absolute -bottom-28 -left-16 h-72 w-72 rounded-full bg-[#b18a3c]/15 blur-2xl" />
-            <div className="relative z-10 text-center">
-              <span className="mx-auto grid h-32 w-32 place-items-center rounded-[2rem] border border-[#d8bb7a]/60 bg-white/5 text-7xl font-black text-[#d8bb7a] shadow-2xl">W</span>
-              <p className="mt-7 text-[10px] font-black tracking-[.35em] text-[#d8bb7a]">WASLA OFFICIAL STORE</p>
-              <p className="mt-3 text-2xl font-black text-white">{ar ? "اكتشف. اختر. وصلة." : "Discover. Choose. WASLA."}</p>
-              <p className="mt-2 text-xs text-white/60">{ar ? "اختيارات تتجدد مع كل منتج موثوق" : "A considered selection, backed by verified details."}</p>
+      <div className="mx-auto max-w-[1480px] px-4 pt-5 sm:px-6">
+        <section className="relative isolate grid overflow-hidden rounded-[2rem] bg-[#14233b] text-white shadow-[0_24px_70px_rgba(20,35,59,.16)] md:min-h-[440px] md:grid-cols-[1.02fr_.98fr]">
+          <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_8%_5%,rgba(198,161,91,.19),transparent_35%),radial-gradient(ellipse_at_90%_90%,rgba(83,112,148,.26),transparent_42%)]" />
+          <div className="flex flex-col items-start justify-center px-6 py-12 sm:px-10 md:px-14 lg:px-16">
+            <span className="inline-flex items-center gap-2 rounded-full border border-[#d8bb7a]/30 bg-white/[.07] px-4 py-2 text-[10px] font-black tracking-[.18em] text-[#e7cd91]"><span className="h-1.5 w-1.5 rounded-full bg-[#d8bb7a]" />{t.heroEyebrow}</span>
+            <h1 className="mt-6 max-w-xl text-4xl font-black leading-[1.15] tracking-tight text-white sm:text-5xl lg:text-[3.6rem]">{t.heroTitle}</h1>
+            <p className="mt-5 max-w-lg text-sm leading-8 text-slate-300 sm:text-base">{t.heroText}</p>
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <a href="#official-products" className="inline-flex min-h-12 items-center justify-center rounded-full bg-[#d0ad68] px-7 py-3 text-xs font-black text-[#17233a] shadow-lg shadow-black/10 transition hover:-translate-y-0.5 hover:bg-[#e2c78e]">{t.discover} <span className="ms-2">↗</span></a>
+              <span className="text-[11px] font-semibold text-white/55">{ar ? "تجربة تسوق واضحة عبر الأسواق" : "A clearer way to discover across markets"}</span>
             </div>
+            <div className="mt-9 flex flex-wrap gap-x-6 gap-y-3 border-t border-white/10 pt-5 text-[10px] font-bold text-slate-300">
+              <span className="inline-flex items-center gap-2"><span className="text-[#d8bb7a]">✦</span>{ar ? "اختيارات منتقاة" : "Curated selection"}</span>
+              <span className="inline-flex items-center gap-2"><span className="text-[#d8bb7a]">◎</span>{ar ? "حسب بلد التوصيل" : "Destination-aware"}</span>
+              <span className="inline-flex items-center gap-2"><span className="text-[#d8bb7a]">✓</span>{ar ? "تأكيد قبل الطلب" : "Confirmed before request"}</span>
+            </div>
+          </div>
+          <div className="relative hidden min-h-[440px] overflow-hidden md:block">
+            <div className="absolute -right-16 -top-20 h-[27rem] w-[27rem] rounded-full border border-[#d8bb7a]/20" />
+            <div className="absolute right-4 top-4 h-[22rem] w-[22rem] rounded-full border border-[#d8bb7a]/15" />
+            <div className="absolute bottom-[-7rem] left-[-4rem] h-72 w-72 rounded-full bg-[#b18a3c]/20 blur-3xl" />
+            <div className="absolute inset-0 bg-[linear-gradient(135deg,transparent_35%,rgba(255,255,255,.035)_35%,transparent_36%,transparent_64%,rgba(255,255,255,.035)_64%,transparent_65%)]" />
+            {dailySelection.slice(0, 3).map((product, index) => (
+              <div key={product.id} className={"absolute z-10 w-[42%] overflow-hidden rounded-2xl border border-white/15 bg-white p-3 text-[#17233a] shadow-[0_22px_55px_rgba(0,0,0,.28)] " + (index === 0 ? "left-[8%] top-[17%] rotate-[-8deg]" : index === 1 ? "right-[8%] top-[12%] rotate-[7deg]" : "bottom-[10%] left-[31%] rotate-[2deg]")}>
+                <div className="overflow-hidden rounded-xl bg-[#f3f1eb]">
+                  {product.image_url ? <img src={product.image_url} alt={ar ? product.title_ar : product.title_en} loading="lazy" className="aspect-[1.12/1] w-full object-contain p-3" /> : <div className="grid aspect-[1.12/1] place-items-center text-4xl font-black text-[#b18a3c]">W</div>}
+                </div>
+                <p className="mt-2 line-clamp-1 text-[10px] font-extrabold">{ar ? product.title_ar : product.title_en}</p>
+                <p className="mt-1 text-xs font-black text-[#98732f]">{product.price} {product.currency}</p>
+              </div>
+            ))}
+            {dailySelection.length === 0 && (
+              <div className="absolute inset-0 flex flex-col items-center justify-center px-8 text-center">
+                <div className="relative grid h-44 w-44 place-items-center rounded-[2.5rem] border border-[#d8bb7a]/35 bg-white/[.06] shadow-2xl backdrop-blur-sm">
+                  <div className="absolute inset-4 rounded-[2rem] border border-[#d8bb7a]/20" />
+                  <span className="font-serif text-8xl font-black text-[#d8bb7a]">W</span>
+                </div>
+                <p className="mt-7 text-[10px] font-black tracking-[.32em] text-[#d8bb7a]">WASLA / GLOBAL DISCOVERY</p>
+                <p className="mt-3 text-xl font-black">{ar ? "عالم من الاختيارات" : "A world of possibilities"}</p>
+              </div>
+            )}
+            <div className="absolute bottom-5 right-6 rounded-full border border-white/15 bg-[#0d1a2d]/75 px-4 py-2 text-[9px] font-bold tracking-[.18em] text-[#e7cd91] backdrop-blur">{ar ? "تسوّق بثقة ووضوح" : "DISCOVER WITH CLARITY"}</div>
+          </div>
+          <div className="grid grid-cols-2 gap-3 px-4 pb-5 md:hidden">
+            {dailySelection.slice(0, 2).map(product => (
+              <button key={product.id} type="button" onClick={() => { setSelected(product); setDestination(country); setNote(""); setMessage(""); setMessageError(false); }} className="overflow-hidden rounded-2xl border border-white/15 bg-white/[.08] p-2 text-start shadow-xl backdrop-blur-sm">
+                <div className="overflow-hidden rounded-xl bg-[#f4f0e7]">
+                  {product.image_url ? <img src={product.image_url} alt={ar ? product.title_ar : product.title_en} loading="lazy" className="aspect-[1.25/1] w-full object-contain p-2" /> : <div className="grid aspect-[1.25/1] place-items-center text-4xl font-black text-[#b18a3c]">W</div>}
+                </div>
+                <span className="mt-2 block line-clamp-1 text-[10px] font-bold text-white">{ar ? product.title_ar : product.title_en}</span>
+                <span className="mt-1 block text-xs font-black text-[#e7cd91]">{product.price} {product.currency}</span>
+              </button>
+            ))}
+            {dailySelection.length === 0 && <div className="col-span-2 rounded-2xl border border-[#d8bb7a]/25 bg-white/[.05] px-4 py-5 text-center text-xs leading-6 text-white/70">{ar ? "نجهّز اختيارات المتجر الرسمية لتظهر هنا." : "Official store selections will appear here as they are approved."}</div>}
           </div>
         </section>
 
-        <section className="mt-4 grid gap-3 md:grid-cols-3">
-          <div className="flex items-center gap-3 rounded-xl bg-white p-4"><span className="text-2xl text-[#9b742d]">✦</span><div><b className="block text-xs">{ar ? "اختيارات المتجر الرسمي" : "Official store selection"}</b><span className="mt-1 block text-[10px] text-[#888]">{ar ? "منتجات مختارة بعناية" : "Carefully selected products"}</span></div></div>
-          <div className="flex items-center gap-3 rounded-xl bg-white p-4"><span className="text-2xl text-[#9b742d]">◎</span><div><b className="block text-xs">{ar ? "أسعار حسب بلدك" : "Prices for your destination"}</b><span className="mt-1 block text-[10px] text-[#888]">{ar ? "التوفر حسب وجهة التوصيل" : "Availability by delivery country"}</span></div></div>
-          <div className="flex items-center gap-3 rounded-xl bg-white p-4"><span className="text-2xl text-[#9b742d]">✓</span><div><b className="block text-xs">{ar ? "تأكيد المورد أولاً" : "Supplier confirmation first"}</b><span className="mt-1 block text-[10px] text-[#888]">{ar ? "لا يتم الشراء قبل التحقق" : "No purchase before confirmation"}</span></div></div>
+        <section className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="flex items-center gap-3 rounded-2xl border border-[#e9e1d2] bg-white p-4 shadow-[0_8px_24px_rgba(23,35,58,.035)]"><span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#f5eedf] text-xl text-[#9b742d]">✦</span><div><b className="block text-xs">{ar ? "اختيارات المتجر الرسمي" : "Official store selection"}</b><span className="mt-1 block text-[10px] leading-5 text-[#888]">{ar ? "منتجات منشورة بعد مراجعة بياناتها" : "Published products with reviewed details"}</span></div></div>
+          <div className="flex items-center gap-3 rounded-2xl border border-[#e9e1d2] bg-white p-4 shadow-[0_8px_24px_rgba(23,35,58,.035)]"><span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#f5eedf] text-xl text-[#9b742d]">◎</span><div><b className="block text-xs">{ar ? "حسب بلد التوصيل" : "Destination-aware"}</b><span className="mt-1 block text-[10px] leading-5 text-[#888]">{ar ? "السعر والتوفر وفق الوجهة المختارة" : "Pricing and availability by destination"}</span></div></div>
+          <div className="flex items-center gap-3 rounded-2xl border border-[#e9e1d2] bg-white p-4 shadow-[0_8px_24px_rgba(23,35,58,.035)]"><span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#f5eedf] text-xl text-[#9b742d]">✓</span><div><b className="block text-xs">{ar ? "تأكيد المورد أولاً" : "Supplier confirmation first"}</b><span className="mt-1 block text-[10px] leading-5 text-[#888]">{ar ? "نراجع التوفر قبل متابعة الطلب" : "Availability is checked before proceeding"}</span></div></div>
+          <div className="flex items-center gap-3 rounded-2xl border border-[#e9e1d2] bg-white p-4 shadow-[0_8px_24px_rgba(23,35,58,.035)]"><span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#f5eedf] text-xl text-[#9b742d]">◇</span><div><b className="block text-xs">{ar ? "طلب واضح بلا دفع" : "Clear request, no payment"}</b><span className="mt-1 block text-[10px] leading-5 text-[#888]">{ar ? "طلب التأكيد لا يخصم أي مبلغ" : "Availability requests do not charge you"}</span></div></div>
         </section>
       </div>
 
-      <section className="mx-auto max-w-[1440px] px-4 pt-9">
+      <section className="mx-auto max-w-[1480px] px-4 pt-10 sm:px-6">
         <div className="grid gap-5 lg:grid-cols-2">
           {[
             { key: "daily", title: t.dailyTitle, description: t.dailyText, items: dailySelection },
@@ -300,7 +349,7 @@ export default function OfficialStorePage() {
       </section>
 
       <section className="mx-auto max-w-[1440px] px-4 pt-9">
-        <div className="flex flex-col justify-between gap-3 rounded-2xl bg-[#292929] px-6 py-6 text-white sm:flex-row sm:items-center sm:px-9">
+        <div className="relative isolate flex flex-col justify-between gap-4 overflow-hidden rounded-[1.75rem] bg-[#14233b] px-6 py-7 text-white shadow-[0_18px_50px_rgba(20,35,59,.12)] sm:flex-row sm:items-center sm:px-10"><div className="pointer-events-none absolute -right-10 -top-24 -z-10 h-64 w-64 rounded-full border border-[#d8bb7a]/20" /><div className="pointer-events-none absolute -bottom-28 left-1/3 -z-10 h-64 w-64 rounded-full bg-[#b18a3c]/15 blur-3xl" />
           <div><p className="text-[10px] font-black tracking-[.18em] text-[#d8bb7a]">WASLA / DISCOVER</p><h2 className="mt-2 text-xl font-black">{t.campaignTitle}</h2><p className="mt-1 text-xs text-white/70">{t.campaignText}</p></div>
           <a href="#official-products" className="inline-flex shrink-0 items-center justify-center rounded-full bg-[#b18a3c] px-6 py-3 text-xs font-black text-white">{t.shop} ←</a>
         </div>
@@ -340,7 +389,35 @@ export default function OfficialStorePage() {
         </div>
       </section>
 
-      <footer className="mt-4 border-t border-[#e9e9e9] bg-white px-5 py-8 text-center text-[10px] text-[#777]">{t.footer}<div className="mt-2 font-black tracking-[.18em] text-[#9b742d]">WASLA OFFICIAL STORE</div></footer>
+      <footer className="mt-8 bg-[#101d31] px-5 py-10 text-white sm:px-8">
+        <div className="mx-auto grid max-w-[1440px] gap-9 border-b border-white/10 pb-9 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr]">
+          <div>
+            <Link href="/official-store" className="inline-flex items-center gap-3">
+              <span className="grid h-12 w-12 place-items-center rounded-2xl border border-[#d8bb7a]/50 bg-white/[.06] font-serif text-3xl font-black text-[#d8bb7a]">W</span>
+              <span className="text-xl font-black tracking-tight">WASLA<span className="text-[#d8bb7a]">.</span><small className="mt-0.5 block text-[9px] font-bold tracking-[.2em] text-[#d8bb7a]">OFFICIAL STORE</small></span>
+            </Link>
+            <p className="mt-5 max-w-sm text-xs leading-7 text-white/60">{t.footer}</p>
+          </div>
+          <div>
+            <h3 className="text-xs font-black text-[#e4c987]">{ar ? "اكتشف المتجر" : "Explore the store"}</h3>
+            <div className="mt-4 grid gap-3 text-xs text-white/65">
+              <a href="#official-products" className="transition hover:text-white">{t.all}</a>
+              <a href="#official-products" className="transition hover:text-white">{t.popular}</a>
+              <a href="#official-products" className="transition hover:text-white">{t.products}</a>
+            </div>
+          </div>
+          <div>
+            <h3 className="text-xs font-black text-[#e4c987]">{ar ? "حسابك" : "Your account"}</h3>
+            <div className="mt-4 grid gap-3 text-xs text-white/65">
+              {!previewMode ? <><Link href="/profile" className="transition hover:text-white">{t.account}</Link><Link href="/account/orders" className="transition hover:text-white">{t.orders}</Link></> : <span>{ar ? "التصفح متاح في وضع المعاينة فقط" : "Browsing only in preview mode"}</span>}
+            </div>
+          </div>
+        </div>
+        <div className="mx-auto flex max-w-[1440px] flex-col items-center justify-between gap-3 pt-5 text-[10px] text-white/40 sm:flex-row">
+          <span>© {new Date().getFullYear()} WASLA. {ar ? "جميع الحقوق محفوظة." : "All rights reserved."}</span>
+          <span className="font-bold tracking-[.18em] text-[#d8bb7a]">DISCOVER · CONNECT · GROW</span>
+        </div>
+      </footer>
 
       {selected && <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-3 backdrop-blur-sm sm:p-5" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setSelected(null); }}>
         <section role="dialog" aria-modal="true" aria-label={ar ? selected.title_ar : selected.title_en} className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl sm:p-7">
@@ -356,7 +433,7 @@ export default function OfficialStorePage() {
             <p className="text-[10px] leading-6 text-[#888]">{t.disclaimer}</p>
             {message && <p role={messageError ? "alert" : "status"} className={"rounded-lg p-3 text-xs leading-7 " + (messageError ? "bg-red-50 text-red-800" : "bg-green-50 text-green-800")}>{message}</p>}
             {message && !messageError && <Link href="/account/orders" className="inline-flex text-xs font-bold text-[#8a682a] underline">{ar ? "متابعة طلباتي" : "Track my requests"}</Link>}
-            <button disabled={sending || !destination} onClick={submitRequest} className="w-full rounded-lg bg-[#b18a3c] px-5 py-3.5 text-xs font-black text-white hover:bg-[#96722e] disabled:opacity-50">{sending ? t.sending : t.confirm}</button>
+            <button disabled={previewMode || sending || !destination} onClick={submitRequest} className="w-full rounded-lg bg-[#b18a3c] px-5 py-3.5 text-xs font-black text-white hover:bg-[#96722e] disabled:opacity-50">{previewMode ? (ar ? "متاح للعرض فقط" : "Preview only") : sending ? t.sending : t.confirm}</button>
           </div>
         </section>
       </div>}
