@@ -66,7 +66,7 @@ export default function OfficialStorePage() {
     announcement: "عروض واختيارات جديدة كل يوم من المتجر الرسمي",
     dailyTitle: "اختيارات اليوم", dailyText: "منتجات متاحة أو محدودة التوفر، بعد مراجعة بيانات المورد.",
     arrivalsTitle: "وصل حديثاً", arrivalsText: "أحدث المنتجات المنشورة في المتجر الرسمي.",
-    shelfEmpty: "نضيف الاختيارات هنا فور اعتماد المنتجات والأسعار وبيانات التوصيل.",
+    shelfEmpty: "لا توجد منتجات اجتازت بعد اعتماد المورد والسعر وبيانات الشحن لهذه الوجهة. لن نعرض منتجات غير موثقة.",
     search: "ابحث عن المنتجات والعلامات التجارية والاحتياجات...",
     account: "حسابي", orders: "طلباتي", categories: "الأقسام", all: "كل المنتجات",
     heroEyebrow: "WASLA OFFICIAL STORE", heroTitle: "اكتشف عالم التسوّق في مكان واحد",
@@ -92,7 +92,7 @@ export default function OfficialStorePage() {
     announcement: "Fresh finds and new selections, every day at WASLA Official Store",
     dailyTitle: "Today's picks", dailyText: "Available and limited items with verified supplier details.",
     arrivalsTitle: "Just arrived", arrivalsText: "The latest products published in the official store.",
-    shelfEmpty: "New selections will appear here after products, pricing and delivery details are approved.",
+    shelfEmpty: "No products have passed supplier, destination-price and shipping approval for this destination yet. Unverified products are not displayed.",
     search: "Search products, brands and more...",
     account: "Account", orders: "Orders", categories: "Departments", all: "All products",
     heroEyebrow: "WASLA OFFICIAL STORE", heroTitle: "Discover more. Shop it all in one place.",
@@ -225,8 +225,8 @@ export default function OfficialStorePage() {
           </div>
         </div>
 
-        <nav className="border-t border-[#f0f0f0]">
-          <div className="mx-auto flex max-w-[1440px] items-center gap-1 overflow-x-auto px-4 py-2 [scrollbar-width:none]">
+        <nav aria-label={t.categories} className="border-t border-[#f0f0f0]">
+          <div tabIndex={0} aria-label={t.categories} className="mx-auto flex max-w-[1440px] items-center gap-1 overflow-x-auto overscroll-x-contain scroll-smooth px-4 py-2 touch-pan-x [scrollbar-width:none]">
             <button onClick={() => chooseCategory("all")} className={"shrink-0 rounded-full px-4 py-2 text-xs font-bold " + (category === "all" ? "bg-[#f5eedf] text-[#8a682a]" : "text-[#444] hover:bg-[#f7f4ed]")}>{t.all}</button>
             {categories.map(item => <button key={item.slug} onClick={() => chooseCategory(item.slug)} className={"shrink-0 rounded-full px-3 py-2 text-xs font-semibold " + (category === item.slug ? "bg-[#f5eedf] text-[#8a682a]" : "text-[#555] hover:bg-[#f7f4ed]")}>{ar ? item.ar : item.en}</button>)}
             <div className="ml-auto flex shrink-0 items-center gap-2 border-l border-[#eee] pl-3 text-[11px] font-bold text-[#555]">
