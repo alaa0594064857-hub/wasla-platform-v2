@@ -268,6 +268,18 @@ export default function OfficialStorePage() {
             )}
             <div className="absolute bottom-5 right-6 rounded-full border border-white/15 bg-[#0d1a2d]/75 px-4 py-2 text-[9px] font-bold tracking-[.18em] text-[#e7cd91] backdrop-blur">{ar ? "تسوّق بثقة ووضوح" : "DISCOVER WITH CLARITY"}</div>
           </div>
+          <div className="grid grid-cols-2 gap-3 px-4 pb-5 md:hidden">
+            {dailySelection.slice(0, 2).map(product => (
+              <button key={product.id} type="button" onClick={() => { setSelected(product); setDestination(country); setNote(""); setMessage(""); setMessageError(false); }} className="overflow-hidden rounded-2xl border border-white/15 bg-white/[.08] p-2 text-start shadow-xl backdrop-blur-sm">
+                <div className="overflow-hidden rounded-xl bg-[#f4f0e7]">
+                  {product.image_url ? <img src={product.image_url} alt={ar ? product.title_ar : product.title_en} loading="lazy" className="aspect-[1.25/1] w-full object-contain p-2" /> : <div className="grid aspect-[1.25/1] place-items-center text-4xl font-black text-[#b18a3c]">W</div>}
+                </div>
+                <span className="mt-2 block line-clamp-1 text-[10px] font-bold text-white">{ar ? product.title_ar : product.title_en}</span>
+                <span className="mt-1 block text-xs font-black text-[#e7cd91]">{product.price} {product.currency}</span>
+              </button>
+            ))}
+            {dailySelection.length === 0 && <div className="col-span-2 rounded-2xl border border-[#d8bb7a]/25 bg-white/[.05] px-4 py-5 text-center text-xs leading-6 text-white/70">{ar ? "نجهّز اختيارات المتجر الرسمية لتظهر هنا." : "Official store selections will appear here as they are approved."}</div>}
+          </div>
         </section>
 
         <section className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
