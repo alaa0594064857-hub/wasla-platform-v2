@@ -165,6 +165,7 @@ describe("store product operation permissions", () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ success: true, product: { status: "active" } });
     expect(String(clientQuery.mock.calls[1][0])).toContain("status = $4");
+    expect(String(clientQuery.mock.calls[1][0])).toContain("a.status");
     expect(clientQuery.mock.calls[3][0]).toBe("COMMIT");
     expect(release).toHaveBeenCalledOnce();
   });
