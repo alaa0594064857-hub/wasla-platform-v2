@@ -86,3 +86,8 @@ No EAS build has been started by this work. Render deployments have previously b
 - The model weights remain subject to Meta's Llama 3.2 Community License and acceptable-use terms. The app must retain model attribution and comply with those terms for commercial distribution.
 - This is the first local inference engine and assistant interface, not a claim that the base model was trained by WASLA. WASLA-owned prompts, workflows, tools, memory and future fine-tuning/adaptation are the product layer built around it.
 - A native Android build is required for the llama.rn module; Expo Go cannot load this native inference runtime. Do not trigger paid EAS builds or paid build-minute purchases without the platform owner's approval.
+
+
+## Standalone Android test APK build
+
+The standalone Android APK workflow uses the Gradle `assembleRelease` variant so React Native embeds `assets/index.android.bundle`. The workflow fails before publishing if that bundle is missing from the APK. This is a test build, not a Google Play production release.
