@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -202,14 +203,14 @@ export default function LocalAIChat({ rtl }: Props) {
         </View>
       ) : (
         <>
-          <View style={styles.chatArea}>
+          <ScrollView style={styles.chatArea} contentContainerStyle={styles.chatContent} nestedScrollEnabled keyboardShouldPersistTaps="handled">
             {messages.length === 0 ? <Text style={[styles.empty, rtl && styles.right]}>{rtl ? "مرحباً! أنا مساعد WASLA المحلي. كيف أساعدك؟" : "Welcome. I am your local WASLA assistant. How can I help?"}</Text> : null}
             {messages.map((message, index) => (
               <View key={index} style={[styles.message, message.role === "user" ? styles.userMessage : styles.assistantMessage]}>
                 <Text style={[styles.messageText, message.role === "user" && styles.userMessageText, rtl && styles.right]}>{message.content || (thinking && index === messages.length - 1 ? "…" : "")}</Text>
               </View>
             ))}
-          </View>
+          </ScrollView>
           <View style={[styles.composer, rtl && styles.rtl]}>
             <TextInput
               value={draft}
@@ -252,7 +253,8 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.55 },
   progressTrack: { height: 7, backgroundColor: "#33475A", borderRadius: 8, overflow: "hidden" },
   progressFill: { height: 7, backgroundColor: "#D9B66F", borderRadius: 8 },
-  chatArea: { maxHeight: 360, gap: 10 },
+  chatArea: { maxHeight: 360 },
+  chatContent: { gap: 10 },
   empty: { color: "#D8E0E8", fontSize: 14, lineHeight: 22, paddingVertical: 18 },
   message: { maxWidth: "92%", padding: 12, borderRadius: 14 },
   userMessage: { alignSelf: "flex-end", backgroundColor: "#C7A25D" },
