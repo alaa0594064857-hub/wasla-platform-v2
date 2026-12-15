@@ -780,7 +780,6 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   }
   return retried.rows.length;
 }
-
 async function processOne():Promise<boolean> {
   const db=getDatabasePool();
   const tavilyKey=process.env.TAVILY_API_KEY?.trim()||"";
