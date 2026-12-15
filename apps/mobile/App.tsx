@@ -20,6 +20,7 @@ import {
   TextInput,
   ActivityIndicator,
   Image,
+  Linking,
   View,
 } from "react-native";
 
@@ -37,7 +38,9 @@ const copy = {
     business: "الأعمال والموردون",
     trade: "الفرص التجارية",
     messages: "الرسائل",
-    account: "حساب موحد",
+    notifications: "الإشعارات",
+    profileTab: "حسابي",
+    account: "أقسام وصلة",
     footer: "وصلة تجمع عالم التجارة والأعمال.",
     setup: "كتالوج المتجر الرسمي مرتبط بواجهة WASLA API.",
     country: "رمز دولة التوصيل (مثلاً TR أو US)",
@@ -48,6 +51,8 @@ const copy = {
     price: "السعر",
     available: "متوفر",
     limited: "توفر محدود",
+    estimatedDelivery: "التوصيل المتوقع",
+    days: "يوم",
     email: "البريد الإلكتروني",
     password: "كلمة المرور",
     signIn: "تسجيل الدخول",
@@ -85,6 +90,8 @@ const copy = {
     profileSaved: "تم حفظ الملف الشخصي بنجاح.",
     profileError: "تعذر تحميل أو حفظ الملف الشخصي.",
     profileHint: "بياناتك الشخصية لا تظهر إلا بعد تسجيل الدخول.",
+    deleteAccount: "طلب حذف الحساب والبيانات",
+    deleteAccountHint: "يفتح صفحة توضح طريقة تقديم طلب الحذف ومراجعته عبر الدعم.",
     enableNotifications: "تفعيل إشعارات الهاتف",
     notificationsEnabled: "تم تفعيل إشعارات الهاتف على هذا الجهاز.",
     notificationsError: "تعذر تفعيل الإشعارات. تحقق من الأذونات وإعداد التطبيق."
@@ -100,7 +107,9 @@ const copy = {
     business: "Businesses & suppliers",
     trade: "Trade opportunities",
     messages: "Messages",
-    account: "One unified account",
+    notifications: "Notifications",
+    profileTab: "My account",
+    account: "WASLA sections",
     footer: "WASLA connects commerce and business.",
     setup: "The official store catalogue is connected to the WASLA API.",
     country: "Delivery country code (e.g. TR or US)",
@@ -111,6 +120,8 @@ const copy = {
     price: "Price",
     available: "Available",
     limited: "Limited availability",
+    estimatedDelivery: "Estimated delivery",
+    days: "days",
     email: "Email address",
     password: "Password",
     signIn: "Sign in",
@@ -148,6 +159,8 @@ const copy = {
     profileSaved: "Your profile was saved.",
     profileError: "Could not load or save your profile.",
     profileHint: "Your profile details are available after sign-in.",
+    deleteAccount: "Request account and data deletion",
+    deleteAccountHint: "Opens the page explaining how to submit and review a deletion request through Support.",
     enableNotifications: "Enable phone notifications",
     notificationsEnabled: "Phone notifications are enabled on this device.",
     notificationsError: "Could not enable notifications. Check permissions and app setup."
@@ -158,11 +171,14 @@ const modules = [
   { key: "shops", icon: "▦" },
   { key: "business", icon: "◈" },
   { key: "trade", icon: "⇄" },
-  { key: "messages", icon: "✉" }
+  { key: "messages", icon: "✉" },
+  { key: "notifications", icon: "◉" },
+  { key: "profileTab", icon: "◎", section: "profile" }
 ] as const;
 
 export default function App() {
   const [language, setLanguage] = useState<Language>("ar");
+  const [activeSection, setActiveSection] = useState<"shops" | "business" | "trade" | "messages" | "notifications" | "profile">("shops");
   const t = useMemo(() => copy[language], [language]);
   const rtl = t.direction === "rtl";
   const [country, setCountry] = useState("TR");
@@ -195,7 +211,7 @@ export default function App() {
     setResetBusy(true);
     setAuthError("");
     try {
-      const webBase = (process.env.EXPO_PUBLIC_WASLA_WEB_URL || "https://wasla-web-4a64.onrender.com").replace(/\/+$/, "");
+      const webBase = (process.env.EXPO_PUBLIC_WASLA_WEB_URL || "https://wasla.trade").replace(/\/+$/, "");
       const result = await authClient.requestPasswordReset({
         email: email.trim(),
         redirectTo: `${webBase}/reset-password`,
@@ -375,7 +391,7 @@ export default function App() {
   async function handleSignOut() {
     setPushBusy(true);
     try {
-      if (pushToken) await disablePushNotifications(pushToken);
+      await disablePushNotifications(pushToken || undefined);
     } catch {
       // Sign-out must remain possible even if device-token cleanup is unavailable.
     } finally {
@@ -418,68 +434,77 @@ export default function App() {
           </Pressable>
         </View>
 
-        <View style={[styles.hero, rtl && styles.alignEnd]}>
-          <Text style={[styles.eyebrow, rtl && styles.textRight]}>{t.eyebrow}</Text>
-          <Text style={[styles.title, rtl && styles.textRight]}>{t.title}</Text>
-          <Text style={[styles.subtitle, rtl && styles.textRight]}>{t.subtitle}</Text>
-          <Pressable accessibilityRole="button" style={styles.primaryButton} onPress={() => void loadCatalogue()}>
-            <Text style={styles.primaryButtonText}>{t.explore}</Text>
-          </Pressable>
-        </View>
+        {!session?.user ? (
+          <View style={[styles.hero, rtl && styles.alignEnd]}>
+            <Text style={[styles.eyebrow, rtl && styles.textRight]}>{t.eyebrow}</Text>
+            <Text style={[styles.title, rtl && styles.textRight]}>{t.title}</Text>
+            <Text style={[styles.subtitle, rtl && styles.textRight]}>{t.subtitle}</Text>
+            <Pressable accessibilityRole="button" style={styles.primaryButton} onPress={() => void loadCatalogue()}>
+              <Text style={styles.primaryButtonText}>{t.explore}</Text>
+            </Pressable>
+          </View>
+        ) : null}
 
         <View style={[styles.sectionHeader, rtl && styles.rowRtl]}>
           <Text style={[styles.sectionTitle, rtl && styles.textRight]}>{t.account}</Text>
           <View style={styles.goldLine} />
         </View>
 
-        <View style={styles.grid}>
-          {modules.map((item) => (
-            <View key={item.key} style={styles.moduleCard}>
-              <Text style={styles.moduleIcon}>{item.icon}</Text>
-              <Text style={[styles.moduleTitle, rtl && styles.textRight]}>{t[item.key]}</Text>
-            </View>
-          ))}
-        </View>
-
         <View style={styles.authCard}>
           {session?.user ? (
             <>
               <Text style={[styles.catalogueTitle, rtl && styles.textRight]}>{t.signedIn}: {session.user.name}</Text>
-              <Text style={[styles.catalogueTitle, rtl && styles.textRight]}>{t.profile}</Text>
-              {profileBusy && !profile ? <ActivityIndicator color="#14283F" /> : null}
-              {profile ? (
+              {activeSection === "profile" ? (
                 <>
-                  {avatarReference.startsWith("https://") || avatarReference.startsWith("data:image/") ? <Image source={{ uri: avatarReference }} style={styles.avatarPreview} /> : null}
-                  <Text style={[styles.noteText, rtl && styles.textRight]}>{profile.email}</Text>
-                  <TextInput value={displayName} onChangeText={setDisplayName} placeholder={t.displayName} style={[styles.countryInput, rtl && styles.textRight]} />
-                  <Pressable accessibilityRole="button" onPress={() => void chooseProfilePhoto()} disabled={profileBusy} style={styles.catalogueButton}>
-                    <Text style={styles.primaryButtonText}>{t.chooseAvatar}</Text>
-                  </Pressable>
-                  <TextInput value={avatarReference.startsWith("data:image/") ? "" : avatarReference} onChangeText={setAvatarReference} autoCapitalize="none" keyboardType="url" placeholder={t.avatar} style={styles.countryInput} />
-                  {avatarReference ? <Pressable accessibilityRole="button" onPress={() => setAvatarReference("")} disabled={profileBusy}>
-                    <Text style={[styles.noteText, rtl && styles.textRight]}>{t.removeAvatar}</Text>
-                  </Pressable> : null}
-                  <TextInput value={bio} onChangeText={setBio} multiline maxLength={500} placeholder={t.bio} style={[styles.countryInput, styles.multilineInput, rtl && styles.textRight]} />
-                  <TextInput value={website} onChangeText={setWebsite} autoCapitalize="none" keyboardType="url" placeholder={t.website} style={styles.countryInput} />
-                  <Pressable accessibilityRole="button" onPress={() => void saveProfile()} disabled={profileBusy} style={styles.catalogueButton}>
-                    {profileBusy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryButtonText}>{t.saveProfile}</Text>}
-                  </Pressable>
+                  <Text style={[styles.catalogueTitle, rtl && styles.textRight]}>{t.profile}</Text>
+                  {profileBusy && !profile ? <ActivityIndicator color="#14283F" /> : null}
+                  {profile ? (
+                    <>
+                      {avatarReference.startsWith("https://") || avatarReference.startsWith("data:image/") ? <Image source={{ uri: avatarReference }} style={styles.avatarPreview} /> : null}
+                      <Text style={[styles.noteText, rtl && styles.textRight]}>{profile.email}</Text>
+                      <TextInput value={displayName} onChangeText={setDisplayName} placeholder={t.displayName} style={[styles.countryInput, rtl && styles.textRight]} />
+                      <Pressable accessibilityRole="button" onPress={() => void chooseProfilePhoto()} disabled={profileBusy} style={styles.catalogueButton}>
+                        <Text style={styles.primaryButtonText}>{t.chooseAvatar}</Text>
+                      </Pressable>
+                      <TextInput value={avatarReference.startsWith("data:image/") ? "" : avatarReference} onChangeText={setAvatarReference} autoCapitalize="none" keyboardType="url" placeholder={t.avatar} style={styles.countryInput} />
+                      {avatarReference ? <Pressable accessibilityRole="button" onPress={() => setAvatarReference("")} disabled={profileBusy}>
+                        <Text style={[styles.noteText, rtl && styles.textRight]}>{t.removeAvatar}</Text>
+                      </Pressable> : null}
+                      <TextInput value={bio} onChangeText={setBio} multiline maxLength={500} placeholder={t.bio} style={[styles.countryInput, styles.multilineInput, rtl && styles.textRight]} />
+                      <TextInput value={website} onChangeText={setWebsite} autoCapitalize="none" keyboardType="url" placeholder={t.website} style={styles.countryInput} />
+                      <Pressable accessibilityRole="button" onPress={() => void saveProfile()} disabled={profileBusy} style={styles.catalogueButton}>
+                        {profileBusy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryButtonText}>{t.saveProfile}</Text>}
+                      </Pressable>
+                      <Text style={[styles.noteText, rtl && styles.textRight]}>{t.deleteAccountHint}</Text>
+                      <Pressable
+                        accessibilityRole="link"
+                        onPress={() => void Linking.openURL("https://wasla.trade/delete-account")}
+                        style={styles.catalogueButton}
+                      >
+                        <Text style={styles.primaryButtonText}>{t.deleteAccount}</Text>
+                      </Pressable>
+                    </>
+                  ) : (
+                    <Pressable accessibilityRole="button" onPress={() => void loadProfile()} disabled={profileBusy} style={styles.catalogueButton}>
+                      {profileBusy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryButtonText}>{t.loadProfile}</Text>}
+                    </Pressable>
+                  )}
+                  {!!profileMessage && <Text style={profileMessage === t.profileSaved ? styles.successText : styles.errorText}>{profileMessage}</Text>}
                 </>
-              ) : (
-                <Pressable accessibilityRole="button" onPress={() => void loadProfile()} disabled={profileBusy} style={styles.catalogueButton}>
-                  {profileBusy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryButtonText}>{t.loadProfile}</Text>}
-                </Pressable>
-              )}
-              {!!profileMessage && <Text style={profileMessage === t.profileSaved ? styles.successText : styles.errorText}>{profileMessage}</Text>}
-              <Pressable accessibilityRole="button" onPress={() => void handleEnablePushNotifications()} disabled={pushBusy || !!pushToken} style={styles.catalogueButton}>
-                {pushBusy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryButtonText}>{pushToken ? t.notificationsEnabled : t.enableNotifications}</Text>}
-              </Pressable>
-              {!!pushMessage && <Text style={pushToken ? styles.successText : styles.errorText}>{pushMessage}</Text>}
-              <MemberStorefront rtl={rtl} />
-              <BusinessHub rtl={rtl} />
-              <TradeCenter rtl={rtl} />
-              <MessagesCenter rtl={rtl} />
-              <NotificationsCenter rtl={rtl} />
+              ) : null}
+              {activeSection === "shops" ? <MemberStorefront rtl={rtl} /> : null}
+              {activeSection === "business" ? <BusinessHub rtl={rtl} /> : null}
+              {activeSection === "trade" ? <TradeCenter rtl={rtl} /> : null}
+              {activeSection === "messages" ? <MessagesCenter rtl={rtl} /> : null}
+              {activeSection === "notifications" ? (
+                <>
+                  <Pressable accessibilityRole="button" onPress={() => void handleEnablePushNotifications()} disabled={pushBusy || !!pushToken} style={styles.catalogueButton}>
+                    {pushBusy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryButtonText}>{pushToken ? t.notificationsEnabled : t.enableNotifications}</Text>}
+                  </Pressable>
+                  {!!pushMessage && <Text style={pushToken ? styles.successText : styles.errorText}>{pushMessage}</Text>}
+                  <NotificationsCenter rtl={rtl} />
+                </>
+              ) : null}
               <Pressable accessibilityRole="button" onPress={() => void handleSignOut()} disabled={pushBusy} style={styles.catalogueButton}>
                 <Text style={styles.primaryButtonText}>{t.signOut}</Text>
               </Pressable>
@@ -515,6 +540,7 @@ export default function App() {
           )}
         </View>
 
+        {(!session?.user || activeSection === "shops") ? (
         <View style={styles.catalogue}>
           <Text style={[styles.catalogueTitle, rtl && styles.textRight]}>{t.shops}</Text>
           <TextInput value={country} onChangeText={setCountry} autoCapitalize="characters" maxLength={2} placeholder={t.country} style={[styles.countryInput, rtl && styles.textRight]} />
@@ -524,19 +550,43 @@ export default function App() {
           {!!catalogueError && <Text style={styles.errorText}>{catalogueError}</Text>}
           {products.map(product => (
             <View key={product.id} style={styles.productCard}>
+              {product.image_url?.startsWith("https://") ? (
+                <Image source={{ uri: product.image_url }} accessibilityLabel={rtl ? product.title_ar : product.title_en} style={styles.officialProductImage} resizeMode="cover" />
+              ) : null}
               <Text style={[styles.productTitle, rtl && styles.textRight]}>{rtl ? product.title_ar : product.title_en}</Text>
+              {(rtl ? product.description_ar : product.description_en) ? (
+                <Text style={[styles.noteText, rtl && styles.textRight]}>{rtl ? product.description_ar : product.description_en}</Text>
+              ) : null}
               <Text style={[styles.productPrice, rtl && styles.textRight]}>{t.price}: {product.price} {product.currency}</Text>
               <Text style={[styles.productStatus, rtl && styles.textRight]}>{product.availability_status === "available" ? t.available : t.limited}</Text>
+              {product.estimatedDeliveryDaysMin !== null && product.estimatedDeliveryDaysMax !== null ? (
+                <Text style={[styles.noteText, rtl && styles.textRight]}>{t.estimatedDelivery}: {product.estimatedDeliveryDaysMin}–{product.estimatedDeliveryDaysMax} {t.days}</Text>
+              ) : null}
             </View>
           ))}
           {!catalogueLoading && !catalogueError && products.length === 0 && <Text style={[styles.noteText, rtl && styles.textRight]}>{t.empty}</Text>}
         </View>
+        ) : null}
 
         <View style={styles.note}>
           <Text style={[styles.noteText, rtl && styles.textRight]}>{t.setup}</Text>
         </View>
         <Text style={styles.footer}>{t.footer}</Text>
       </ScrollView>
+      {session?.user ? (
+        <View style={[styles.bottomNav, rtl && styles.rowRtl]}>
+          {modules.map((item) => {
+            const section = "section" in item ? item.section : item.key;
+            const selected = activeSection === section;
+            return (
+              <Pressable key={item.key} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => setActiveSection(section as typeof activeSection)} style={[styles.bottomNavItem, selected && styles.bottomNavItemActive]}>
+                <Text style={[styles.bottomNavIcon, selected && styles.bottomNavIconActive]}>{item.icon}</Text>
+                <Text numberOfLines={1} style={[styles.bottomNavLabel, selected && styles.bottomNavLabelActive]}>{t[item.key]}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : null}
     </SafeAreaView>
   );
 }
@@ -564,7 +614,16 @@ const styles = StyleSheet.create({
   sectionTitle: { color: "#14283F", fontSize: 18, fontWeight: "800" },
   goldLine: { width: 54, height: 3, borderRadius: 3, backgroundColor: "#C9A45D" },
   grid: { marginTop: 18, flexDirection: "row", flexWrap: "wrap", gap: 12 },
-  moduleCard: { width: "48%", minHeight: 118, flexGrow: 1, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#ECE6D9", borderRadius: 16, padding: 16, justifyContent: "space-between" },
+  bottomNav: { flexDirection: "row", alignItems: "stretch", justifyContent: "space-around", backgroundColor: "#FFFFFF", borderTopWidth: 1, borderTopColor: "#ECE6D9", paddingHorizontal: 4, paddingTop: 7, paddingBottom: 5, gap: 2 },
+  bottomNavItem: { flex: 1, minWidth: 0, alignItems: "center", justifyContent: "center", paddingHorizontal: 2, paddingVertical: 5, borderRadius: 9, gap: 2 },
+  bottomNavItemActive: { backgroundColor: "#14283F" },
+  bottomNavIcon: { color: "#A17B3D", fontSize: 18, fontWeight: "800" },
+  bottomNavIconActive: { color: "#D8B56D" },
+  bottomNavLabel: { color: "#536171", fontSize: 9, fontWeight: "700", textAlign: "center" },
+  bottomNavLabelActive: { color: "#FFFFFF" },
+  moduleCard: { width: "31%", minHeight: 88, flexGrow: 1, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#ECE6D9", borderRadius: 16, padding: 12, justifyContent: "space-between" },
+  moduleCardActive: { backgroundColor: "#14283F", borderColor: "#C9A45D" },
+  moduleTitleActive: { color: "#FFFFFF" },
   moduleIcon: { color: "#B18A4A", fontSize: 25, fontWeight: "700" },
   moduleTitle: { color: "#14283F", fontSize: 15, fontWeight: "800" },
   authCard: { marginTop: 28, borderRadius: 16, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#ECE6D9", padding: 16, gap: 12 },
@@ -581,6 +640,7 @@ const styles = StyleSheet.create({
   roleChoiceTextActive: { color: "#FFFFFF" },
   catalogueButton: { backgroundColor: "#14283F", padding: 14, borderRadius: 11, alignItems: "center" },
   productCard: { borderTopWidth: 1, borderTopColor: "#ECE6D9", paddingTop: 12, gap: 5 },
+  officialProductImage: { width: "100%", height: 160, borderRadius: 10, backgroundColor: "#EEE9DD" },
   productTitle: { color: "#14283F", fontSize: 15, fontWeight: "800" },
   productPrice: { color: "#5E6873", fontSize: 13 },
   productStatus: { color: "#A17B3D", fontSize: 12, fontWeight: "700" },
