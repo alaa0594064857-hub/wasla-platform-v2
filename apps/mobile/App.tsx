@@ -542,23 +542,23 @@ export default function App() {
           {!catalogueLoading && !catalogueError && products.length === 0 && <Text style={[styles.noteText, rtl && styles.textRight]}>{t.empty}</Text>}
         </View>
         </View>}
-        {session?.user && activeTab === "business" && <View style={styles.screenPanel}>
+        {session?.user && <View style={[styles.screenPanel, activeTab !== "business" && styles.hiddenScreen]}>
           <Text style={[styles.screenTitle, rtl && styles.textRight]}>{rtl ? "الأعمال والموردون" : "Business & suppliers"}</Text>
           <BusinessHub rtl={rtl} />
         </View>}
-        {session?.user && activeTab === "trade" && <View style={styles.screenPanel}>
+        {session?.user && <View style={[styles.screenPanel, activeTab !== "trade" && styles.hiddenScreen]}>
           <Text style={[styles.screenTitle, rtl && styles.textRight]}>{rtl ? "التجارة والفرص" : "Trade opportunities"}</Text>
           <TradeCenter rtl={rtl} />
         </View>}
-        {session?.user && activeTab === "messages" && <View style={styles.screenPanel}>
+        {session?.user && <View style={[styles.screenPanel, activeTab !== "messages" && styles.hiddenScreen]}>
           <Text style={[styles.screenTitle, rtl && styles.textRight]}>{rtl ? "مركز الرسائل" : "Messages"}</Text>
           <MessagesCenter rtl={rtl} />
         </View>}
-        {session?.user && activeTab === "notifications" && <View style={styles.screenPanel}>
+        {session?.user && <View style={[styles.screenPanel, activeTab !== "notifications" && styles.hiddenScreen]}>
           <Text style={[styles.screenTitle, rtl && styles.textRight]}>{rtl ? "الإشعارات" : "Notifications"}</Text>
           <NotificationsCenter rtl={rtl} />
         </View>}
-        {session?.user && activeTab === "ai" && <View style={styles.screenPanel}>
+        {session?.user && <View style={[styles.screenPanel, activeTab !== "ai" && styles.hiddenScreen]}>
           <Text style={[styles.screenTitle, rtl && styles.textRight]}>{rtl ? "مركز WASLA AI" : "WASLA AI workspace"}</Text>
           <AIWorkspace rtl={rtl} />
         </View>}
@@ -592,6 +592,7 @@ const styles = StyleSheet.create({
   headerIconButton: { width: 38, height: 38, borderRadius: 13, backgroundColor: "#EEE9DD", alignItems: "center", justifyContent: "center" },
   headerIcon: { color: "#14283F", fontSize: 20, fontWeight: "800" },
   screenPanel: { flex: 1, gap: 10, paddingTop: 20, paddingBottom: 24 },
+  hiddenScreen: { display: "none" },
   screenTitle: { color: "#14283F", fontSize: 24, fontWeight: "900" },
   screenSubtitle: { color: "#66717C", fontSize: 13, lineHeight: 20, marginBottom: 8 },
   bottomNav: { flexDirection: "row", backgroundColor: "#FFFFFF", borderTopWidth: 1, borderTopColor: "#E9E3D8", paddingTop: 8, paddingBottom: 6, paddingHorizontal: 3, justifyContent: "space-around" },
