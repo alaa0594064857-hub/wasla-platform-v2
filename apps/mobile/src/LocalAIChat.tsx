@@ -92,7 +92,7 @@ export default function LocalAIChat({ rtl }: Props) {
     setStatus(rtl ? "جارٍ تحميل النموذج في الذاكرة..." : "Loading model into memory...");
     try {
       contextRef.current = await initLlama({
-        model: MODEL_PATH,
+        model: `file://${MODEL_PATH}`,
         n_ctx: 2048,
         n_batch: 128,
         n_threads: 4,
@@ -173,8 +173,9 @@ export default function LocalAIChat({ rtl }: Props) {
           </Pressable>
           {modelBusy ? (
             <View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${progress}%` }]} /></View>
+            <Text style={styles.meta}>{progress}%</Text>
           ) : null}
-            </View>
+          </View>
       ) : !contextRef.current ? (
         <View style={styles.setup}>
           <Text style={[styles.body, rtl && styles.right]}>{rtl ? "النموذج محفوظ داخل التطبيق. حمّله إلى الذاكرة لبدء المحادثة." : "The model is stored inside the app. Load it into memory to start chatting."}</Text>
