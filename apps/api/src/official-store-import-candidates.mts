@@ -112,8 +112,11 @@ export async function handleOfficialStoreImportCandidatesRequest(request: Incomi
     const dataSourceId = textValue(body.dataSourceId, 64);
     const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
     if (dataSourceId && !UUID.test(dataSourceId)) { reply(response, 400, { success: false, error: "Invalid registered data source" }); return; }
-    if (!sourcePlatform || (!dataSourceId && sourcePlatform.toLowerCase() !== provider)) {
-      reply(response, 403, { success: false, error: "A registered approved data source is required when importing from an external source platform." }); return;
+    if (!dataSourceId) {
+      reply(response, 403, { success: false, error: "Select an approved registered data source before importing candidates." }); return;
+    }
+    if (!sourcePlatform) {
+      reply(response, 400, { success: false, error: "The original source platform is required." }); return;
     }
     const supplierName = textValue(body.supplierName, 180);
     const productUrl = body.productUrl;
