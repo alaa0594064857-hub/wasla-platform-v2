@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useLocale } from "../../../../components/locale-provider";
 import "./headquarters.css";
 
-type Task = { id: string; specialistKey: string; title: string; status: string; resultText?: string | null; errorCode?: string | null; createdAt: string };
+type Task = { id: string; specialistKey: string; title: string; status: string; resultText?: string | null; errorCode?: string | null; createdAt: string; updatedAt?: string; startedAt?: string | null };
 type AssistantStatus = { configured: boolean; managerEnabled: boolean };
 type ProviderState = { cooldownUntil?: string | null; lastErrorCode?: string | null; updatedAt?: string | null } | null;
 
@@ -31,8 +31,8 @@ export default function AiHeadquartersPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     setError("");
     try {
       const [tasksResponse, statusResponse] = await Promise.all([
@@ -49,11 +49,15 @@ export default function AiHeadquartersPage() {
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to load AI headquarters");
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, []);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    void load();
+    const refreshTimer = window.setInterval(() => { void load(true); }, 30000);
+    return () => window.clearInterval(refreshTimer);
+  }, [load]);
 
   const stats = useMemo(() => ({
     total: Object.values(taskCounts).reduce((sum, count) => sum + count, 0),
@@ -149,6 +153,8 @@ export default function AiHeadquartersPage() {
     quotaUnknown: "The cooldown end time is not currently available.",
     quotaAttempts: "Tasks that exhausted their attempts remain saved and are not reset automatically.",
     footer: "Permission boundary: the system does not publish products, contact suppliers or execute payments automatically. These actions remain subject to review and approval.",
+    liveTitle: "Team activity now", liveSubtitle: "Live status from tasks actually recorded in WASLA, refreshed automatically every 30 seconds.", liveRunning: "Working now", liveQueued: "Queued", liveReview: "Awaiting your review", liveFailed: "Needs attention", liveDone: "Latest saved result", liveEmpty: "No active task is recorded for this specialist right now.", liveUpdated: "Auto-refresh every 30 seconds",
+    liveTitle: "الفريق يعمل الآن", liveSubtitle: "حالة مباشرة من المهام المسجلة في النظام، وتتحدث تلقائياً كل 30 ثانية.", liveRunning: "ينفّذ الآن", liveQueued: "في قائمة الانتظار", liveReview: "بانتظار مراجعتك", liveFailed: "يحتاج متابعة", liveDone: "آخر إنجاز محفوظ", liveEmpty: "لا توجد مهمة نشطة لهذا الموظف حالياً.", liveUpdated: "آخر تحديث تلقائي كل 30 ثانية",
   };
 
   return (
@@ -227,6 +233,47 @@ export default function AiHeadquartersPage() {
               <div><h3>{copy.meetingTitle}</h3><p>{copy.meetingDesc}</p></div>
               <strong>{copy.open} ↗</strong>
             </Link>
+          </div>
+        </section>
+
+        <section className="rounded-2xl border border-[#e5e0d5] bg-white p-4 shadow-sm sm:p-5" aria-labelledby="ai-live-activity">
+          <div className="flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <p className="text-[10px] font-extrabold tracking-[.18em] text-[#9b783d]">LIVE TEAM ACTIVITY</p>
+              <h2 id="ai-live-activity" className="mt-1 text-lg font-extrabold">{copy.liveTitle}</h2>
+              <p className="mt-1 text-xs leading-5 text-slate-500">{copy.liveSubtitle}</p>
+            </div>
+            <span className="inline-flex items-center gap-2 rounded-full border border-[#e5e0d5] bg-[#f7f4ed] px-3 py-2 text-[10px] font-bold text-slate-600"><span className="h-2 w-2 rounded-full bg-emerald-500" />{copy.liveUpdated}</span>
+          </div>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {team.map(([key, arName, enName, arDesc, enDesc, icon]) => {
+              const officeTasks = tasks.filter(task => task.specialistKey === key);
+              const current = officeTasks.find(task => task.status === "running")
+                || officeTasks.find(task => task.status === "queued")
+                || officeTasks.find(task => task.status === "needs_owner_review")
+                || officeTasks.find(task => task.status === "failed")
+                || officeTasks[0];
+              const label = !current ? copy.liveEmpty
+                : current.status === "running" ? copy.liveRunning
+                : current.status === "queued" ? copy.liveQueued
+                : current.status === "needs_owner_review" ? copy.liveReview
+                : current.status === "failed" ? copy.liveFailed
+                : current.status === "completed" ? copy.liveDone
+                : current.status;
+              const tone = current?.status === "running" ? "bg-emerald-50 text-emerald-800"
+                : current?.status === "queued" ? "bg-blue-50 text-blue-800"
+                : current?.status === "needs_owner_review" ? "bg-amber-50 text-amber-800"
+                : current?.status === "failed" ? "bg-rose-50 text-rose-800"
+                : "bg-slate-100 text-slate-600";
+              return <Link key={key} href={"/owner/ai/office/" + key} className="rounded-xl border border-[#eee9df] bg-[#fffefa] p-3 no-underline transition hover:border-[#c9aa70] hover:shadow-sm">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-extrabold text-[#14243a]">{ar ? arName : enName}</span>
+                  <span className={"rounded-full px-2.5 py-1 text-[10px] font-bold " + tone}>{label}</span>
+                </div>
+                {current ? <><p className="mt-2 line-clamp-2 text-xs font-semibold leading-5 text-slate-700">{current.title}</p><p className="mt-2 text-[10px] text-slate-400">{current.updatedAt ? new Date(current.updatedAt).toLocaleString(ar ? "ar" : "en", { dateStyle: "medium", timeStyle: "short" }) : ""}</p></>
+                  : <p className="mt-2 text-xs leading-5 text-slate-400">{copy.liveEmpty}</p>}
+              </Link>;
+            })}
           </div>
         </section>
 
