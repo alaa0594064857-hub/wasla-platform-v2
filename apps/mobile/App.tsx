@@ -383,6 +383,7 @@ export default function App() {
       // Sign-out must remain possible even if device-token cleanup is unavailable.
     } finally {
       setPushToken("");
+      setActiveTab("home");
       await authClient.signOut();
       setPushBusy(false);
     }
@@ -442,7 +443,7 @@ export default function App() {
 
         <View style={styles.grid}>
           {modules.map((item) => (
-            <Pressable key={item.key} accessibilityRole="button" onPress={() => setActiveTab(item.key === "shops" ? "shops" : item.key === "business" ? "business" : item.key === "trade" ? "trade" : "messages")} style={styles.moduleCard}>
+            <Pressable key={item.key} accessibilityRole="button" onPress={() => { if (item.key === "shops") setActiveTab("shops"); else if (session?.user) setActiveTab(item.key === "business" ? "business" : item.key === "trade" ? "trade" : "messages"); else setAuthError(rtl ? "سجّل الدخول للوصول إلى هذا القسم." : "Please sign in to access this section."); }} style={styles.moduleCard}>
               <Text style={styles.moduleIcon}>{item.icon}</Text>
               <Text style={[styles.moduleTitle, rtl && styles.textRight]}>{t[item.key]}</Text>
             </Pressable>
@@ -520,7 +521,7 @@ export default function App() {
 
         </>}
 
-        {session?.user && activeTab === "shops" && <View style={styles.screenPanel}>
+        {activeTab === "shops" && <View style={styles.screenPanel}>
           <Text style={[styles.screenTitle, rtl && styles.textRight]}>{rtl ? "المتاجر والتسوق" : "Stores & shopping"}</Text>
           <Text style={[styles.screenSubtitle, rtl && styles.textRight]}>{rtl ? "اكتشف متاجر الأعضاء وتسوّق من المتجر الرسمي." : "Discover member stores and shop the official catalogue."}</Text>
           <MemberStorefront rtl={rtl} />
