@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -29,7 +28,6 @@ export default function LocalAIChat({ rtl }: Props) {
   const [thinking, setThinking] = useState(false);
   const contextRef = useRef<Awaited<ReturnType<typeof initLlama>> | null>(null);
   const downloadRef = useRef<FileSystem.DownloadResumable | null>(null);
-  const scrollRef = useRef<ScrollView>(null);
 
   useEffect(() => {
     let active = true;
@@ -43,7 +41,7 @@ export default function LocalAIChat({ rtl }: Props) {
       active = false;
       void contextRef.current?.release().catch(() => undefined);
       contextRef.current = null;
-      void downloadRef.current?.pauseAsync().catch(() => undefined);
+      void downloadRef.current?.cancelAsync().catch(() => undefined);
     };
   }, []);
 
