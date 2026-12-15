@@ -155,7 +155,6 @@ export default function AiHeadquartersPage() {
     quotaAttempts: "Tasks that exhausted their attempts remain saved and are not reset automatically.",
     footer: "Permission boundary: the system does not publish products, contact suppliers or execute payments automatically. These actions remain subject to review and approval.",
     liveTitle: "Team activity now", liveSubtitle: "Live status from tasks actually recorded in WASLA, refreshed automatically every 30 seconds.", liveRunning: "Working now", liveQueued: "Queued", liveReview: "Awaiting your review", liveFailed: "Needs attention", liveDone: "Latest saved result", liveEmpty: "No active task is recorded for this specialist right now.", liveUpdated: "Auto-refresh every 30 seconds",
-    liveTitle: "Team activity now", liveSubtitle: "Live status from tasks actually recorded in WASLA, refreshed automatically every 30 seconds.", liveRunning: "Working now", liveQueued: "Queued", liveReview: "Awaiting your review", liveFailed: "Needs attention", liveDone: "Latest saved result", liveEmpty: "No active task is recorded for this specialist right now.", liveUpdated: "Auto-refresh every 30 seconds",
   };
 
   return (
