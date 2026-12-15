@@ -23,7 +23,6 @@ export default function LocalAIChat({ rtl }: Props) {
   const [modelReady, setModelReady] = useState(false);
   const [modelBusy, setModelBusy] = useState(false);
   const [progress, setProgress] = useState(0);
-  const [paused, setPaused] = useState(false);
   const [status, setStatus] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState("");
@@ -54,6 +53,7 @@ export default function LocalAIChat({ rtl }: Props) {
     setProgress(0);
     setStatus(rtl ? "جارٍ تجهيز مساحة النموذج..." : "Preparing model storage...");
     try {
+      if (!FileSystem.documentDirectory) throw new Error("APP_STORAGE_UNAVAILABLE");
       await FileSystem.makeDirectoryAsync(MODEL_DIR, { intermediates: true });
       const existing = await FileSystem.getInfoAsync(MODEL_PATH);
       if (existing.exists && (existing.size ?? 0) > 700_000_000) {
@@ -61,8 +61,7 @@ export default function LocalAIChat({ rtl }: Props) {
         setStatus(rtl ? "النموذج جاهز على الجهاز." : "Model is ready on this device.");
         return;
       }
-      const existingTask = downloadRef.current;
-      const resumable = existingTask ?? FileSystem.createDownloadResumable(
+      const resumable = FileSystem.createDownloadResumable(
         MODEL_URL,
         MODEL_PATH,
         { headers: { "User-Agent": "WASLA-Mobile/1.0" } },
@@ -71,8 +70,7 @@ export default function LocalAIChat({ rtl }: Props) {
           : 0),
       );
       downloadRef.current = resumable;
-      setPaused(false);
-      const result = existingTask ? await resumable.resumeAsync() : await resumable.downloadAsync();
+      const result = await resumable.downloadAsync();
       downloadRef.current = null;
       if (!result?.uri) throw new Error("MODEL_DOWNLOAD_INCOMPLETE");
       const info = await FileSystem.getInfoAsync(MODEL_PATH);
@@ -80,26 +78,12 @@ export default function LocalAIChat({ rtl }: Props) {
       setModelReady(true);
       setStatus(rtl ? "اكتمل تنزيل نموذج WASLA المحلي." : "WASLA local model downloaded.");
     } catch (error) {
+      await FileSystem.deleteAsync(MODEL_PATH, { idempotent: true }).catch(() => undefined);
       setStatus(error instanceof Error && error.message.includes("MODEL_FILE")
         ? (rtl ? "ملف النموذج غير مكتمل. أعد التنزيل." : "Model file is incomplete. Download again.")
         : (rtl ? "تعذر التنزيل. تحقق من الاتصال والمساحة وحاول مجدداً." : "Download failed. Check connection and storage, then retry."));
     } finally {
       downloadRef.current = null;
-      setPaused(false);
-      setModelBusy(false);
-    }
-  }
-
-  async function stopDownload() {
-    const task = downloadRef.current;
-    if (!task) return;
-    try {
-      await task.pauseAsync();
-      setPaused(true);
-      setStatus(rtl ? "أُوقف التنزيل مؤقتاً. يمكنك استكماله لاحقاً." : "Download paused. You can resume it later.");
-    } catch {
-      setStatus(rtl ? "تعذر إيقاف التنزيل." : "Could not pause download.");
-    } finally {
       setModelBusy(false);
     }
   }
@@ -187,13 +171,12 @@ export default function LocalAIChat({ rtl }: Props) {
           </Text>
           <Text style={[styles.meta, rtl && styles.right]}>Llama 3.2 1B · Q4_K_M · ~808 MB</Text>
           <Pressable onPress={() => void downloadModel()} disabled={modelBusy} style={[styles.button, modelBusy && styles.disabled]}>
-            {modelBusy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.buttonText}>{paused ? (rtl ? "استكمال التنزيل" : "Resume download") : (rtl ? "تنزيل نموذج WASLA" : "Download WASLA model")}</Text>}
+            {modelBusy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.buttonText}>{rtl ? "تنزيل نموذج WASLA" : "Download WASLA model"}</Text>}
           </Pressable>
           {modelBusy ? (
             <View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${progress}%` }]} /></View>
           ) : null}
-              {modelBusy ? <Pressable onPress={() => void stopDownload()}><Text style={styles.pause}>{rtl ? "إيقاف مؤقت" : "Pause download"}</Text></Pressable> : null}
-        </View>
+            </View>
       ) : !contextRef.current ? (
         <View style={styles.setup}>
           <Text style={[styles.body, rtl && styles.right]}>{rtl ? "النموذج محفوظ داخل التطبيق. حمّله إلى الذاكرة لبدء المحادثة." : "The model is stored inside the app. Load it into memory to start chatting."}</Text>
@@ -252,7 +235,6 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.55 },
   progressTrack: { height: 7, backgroundColor: "#33475A", borderRadius: 8, overflow: "hidden" },
   progressFill: { height: 7, backgroundColor: "#D9B66F", borderRadius: 8 },
-  pause: { color: "#E4D4B3", fontSize: 12, textAlign: "center", padding: 6 },
   chatArea: { maxHeight: 360, gap: 10 },
   empty: { color: "#D8E0E8", fontSize: 14, lineHeight: 22, paddingVertical: 18 },
   message: { maxWidth: "92%", padding: 12, borderRadius: 14 },
