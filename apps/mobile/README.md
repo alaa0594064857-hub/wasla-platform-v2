@@ -81,7 +81,8 @@ No EAS build has been started by this work. Render deployments have previously b
 - The signed-in mobile app includes a bilingual WASLA AI workspace powered by llama.rn / llama.cpp. Prompt inference runs on the device; chat prompts are not sent to an AI API.
 - The first supported model is the 1B Llama 3.2 Instruct GGUF Q4_K_M build from bartowski (about 808 MB). The app downloads it only after the user taps the download button and stores it in the app's private document directory.
 - Model download uses Hugging Face's public file endpoint. Internet is needed for the initial model download; after the model is stored, text generation runs offline.
-- The native runtime uses a conservative 2,048-token context, four CPU threads and no GPU offload for broad Android compatibility. The model is loaded only when the user taps Start and is released when the AI screen unmounts.
+- The native runtime uses a conservative 2,048-token context, four CPU threads and CPU-only inference for broad Android compatibility. The model is loaded only when the user taps Start and is released when the AI screen unmounts.
+- Up to 60 recent chat messages are saved as JSON in the app-private document directory. This local conversation memory is not synced to WASLA servers.
 - The model weights remain subject to Meta's Llama 3.2 Community License and acceptable-use terms. The app must retain model attribution and comply with those terms for commercial distribution.
 - This is the first local inference engine and assistant interface, not a claim that the base model was trained by WASLA. WASLA-owned prompts, workflows, tools, memory and future fine-tuning/adaptation are the product layer built around it.
 - A native Android build is required for the llama.rn module; Expo Go cannot load this native inference runtime. Do not trigger paid EAS builds or paid build-minute purchases without the platform owner's approval.
