@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, Text, TextInput, View } from "react-native";
 import { API_BASE_URL, WaslaApiError } from "./api";
 import { authClient } from "./auth-client";
@@ -20,6 +20,8 @@ export default function AIWorkspace({ rtl }: { rtl: boolean }) {
   const [draft, setDraft] = useState("");
   const [goal, setGoal] = useState("");
   const [busy, setBusy] = useState(false);
+  const [refreshBusy, setRefreshBusy] = useState(false);
+  const refreshLock = useRef(false);
   const [taskBusy, setTaskBusy] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -58,7 +60,11 @@ export default function AIWorkspace({ rtl }: { rtl: boolean }) {
   }, []);
 
   const refresh = useCallback(async () => {
+    if (refreshLock.current) return;
+    refreshLock.current = true;
+    setRefreshBusy(true);
     setError("");
+    setNotice("");
     try {
       const [health, taskData] = await Promise.all([
         request("/api/platform/ai/assistant"),
@@ -68,6 +74,9 @@ export default function AIWorkspace({ rtl }: { rtl: boolean }) {
       setTasks(Array.isArray(taskData.tasks) ? taskData.tasks : []);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : label("تعذر الاتصال بخدمات الذكاء الاصطناعي", "Could not connect to WASLA AI services"));
+    } finally {
+      refreshLock.current = false;
+      setRefreshBusy(false);
     }
   }, [request, rtl]);
 
@@ -129,8 +138,8 @@ export default function AIWorkspace({ rtl }: { rtl: boolean }) {
           : label(`المزود مهيأ: ${status.configured ? "نعم" : "لا"} · المدير يعمل: ${status.managerEnabled ? "نعم" : "لا"}`, `Provider configured: ${status.configured ? "Yes" : "No"} · Manager enabled: ${status.managerEnabled ? "Yes" : "No"}`))
           : label("جارٍ فحص اتصال الخادم وصلاحيات المالك...", "Checking server connection and owner permissions...")}
       </Text>
-      <Pressable onPress={() => void refresh()} style={[styles.button, { marginTop: 8 }]}>
-        <Text style={styles.buttonText}>{label("تحديث الحالة والمهام", "Refresh status & tasks")}</Text>
+      <Pressable accessibilityRole="button" onPress={() => void refresh()} disabled={refreshBusy} style={[styles.button, { marginTop: 8, opacity: refreshBusy ? 0.6 : 1 }]}>
+        {refreshBusy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.buttonText}>{label("تحديث الحالة والمهام", "Refresh status & tasks")}</Text>}
       </Pressable>
 
       <Text style={[styles.title, { fontSize: 16, marginTop: 18, textAlign: rtl ? "right" : "left" }]}>{label("المساعد الذكي", "AI Assistant")}</Text>
