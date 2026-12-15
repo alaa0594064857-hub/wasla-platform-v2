@@ -7,6 +7,7 @@ on:
       - feat/wasla-ai-local-mobile-engine
   push:
     branches:
+      - feat/wasla-ai-local-mobile-engine
       - fix/wasla-android-release-js-bundle
     paths:
       - "apps/mobile/**"
