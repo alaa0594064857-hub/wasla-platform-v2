@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, Text, TextInput, View } from "react-native";
 import { API_BASE_URL, WaslaApiError } from "./api";
 import { authClient } from "./auth-client";
@@ -21,6 +21,7 @@ export default function AIWorkspace({ rtl }: { rtl: boolean }) {
   const [goal, setGoal] = useState("");
   const [busy, setBusy] = useState(false);
   const [refreshBusy, setRefreshBusy] = useState(false);
+  const refreshLock = useRef(false);
   const [taskBusy, setTaskBusy] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -59,7 +60,8 @@ export default function AIWorkspace({ rtl }: { rtl: boolean }) {
   }, []);
 
   const refresh = useCallback(async () => {
-    if (refreshBusy) return;
+    if (refreshLock.current) return;
+    refreshLock.current = true;
     setRefreshBusy(true);
     setError("");
     setNotice("");
@@ -73,9 +75,10 @@ export default function AIWorkspace({ rtl }: { rtl: boolean }) {
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : label("تعذر الاتصال بخدمات الذكاء الاصطناعي", "Could not connect to WASLA AI services"));
     } finally {
+      refreshLock.current = false;
       setRefreshBusy(false);
     }
-  }, [request, rtl, refreshBusy]);
+  }, [request, rtl]);
 
   useEffect(() => { void refresh(); }, [refresh]);
 
