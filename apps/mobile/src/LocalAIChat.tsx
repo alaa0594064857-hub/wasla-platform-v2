@@ -23,6 +23,7 @@ export default function LocalAIChat({ rtl }: Props) {
   const [modelReady, setModelReady] = useState(false);
   const [modelBusy, setModelBusy] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [paused, setPaused] = useState(false);
   const [status, setStatus] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState("");
@@ -60,7 +61,8 @@ export default function LocalAIChat({ rtl }: Props) {
         setStatus(rtl ? "النموذج جاهز على الجهاز." : "Model is ready on this device.");
         return;
       }
-      const resumable = FileSystem.createDownloadResumable(
+      const existingTask = downloadRef.current;
+      const resumable = existingTask ?? FileSystem.createDownloadResumable(
         MODEL_URL,
         MODEL_PATH,
         { headers: { "User-Agent": "WASLA-Mobile/1.0" } },
@@ -69,7 +71,8 @@ export default function LocalAIChat({ rtl }: Props) {
           : 0),
       );
       downloadRef.current = resumable;
-      const result = await resumable.downloadAsync();
+      setPaused(false);
+      const result = existingTask ? await resumable.resumeAsync() : await resumable.downloadAsync();
       downloadRef.current = null;
       if (!result?.uri) throw new Error("MODEL_DOWNLOAD_INCOMPLETE");
       const info = await FileSystem.getInfoAsync(MODEL_PATH);
@@ -82,6 +85,7 @@ export default function LocalAIChat({ rtl }: Props) {
         : (rtl ? "تعذر التنزيل. تحقق من الاتصال والمساحة وحاول مجدداً." : "Download failed. Check connection and storage, then retry."));
     } finally {
       downloadRef.current = null;
+      setPaused(false);
       setModelBusy(false);
     }
   }
@@ -91,11 +95,11 @@ export default function LocalAIChat({ rtl }: Props) {
     if (!task) return;
     try {
       await task.pauseAsync();
-      setStatus(rtl ? "أُوقف التنزيل مؤقتاً." : "Download paused.");
+      setPaused(true);
+      setStatus(rtl ? "أُوقف التنزيل مؤقتاً. يمكنك استكماله لاحقاً." : "Download paused. You can resume it later.");
     } catch {
       setStatus(rtl ? "تعذر إيقاف التنزيل." : "Could not pause download.");
     } finally {
-      downloadRef.current = null;
       setModelBusy(false);
     }
   }
@@ -106,7 +110,7 @@ export default function LocalAIChat({ rtl }: Props) {
     setStatus(rtl ? "جارٍ تحميل النموذج في الذاكرة..." : "Loading model into memory...");
     try {
       contextRef.current = await initLlama({
-        model: `file://${MODEL_PATH}`,
+        model: MODEL_PATH,
         n_ctx: 2048,
         n_batch: 128,
         n_threads: 4,
@@ -183,12 +187,12 @@ export default function LocalAIChat({ rtl }: Props) {
           </Text>
           <Text style={[styles.meta, rtl && styles.right]}>Llama 3.2 1B · Q4_K_M · ~808 MB</Text>
           <Pressable onPress={() => void downloadModel()} disabled={modelBusy} style={[styles.button, modelBusy && styles.disabled]}>
-            {modelBusy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.buttonText}>{rtl ? "تنزيل نموذج WASLA" : "Download WASLA model"}</Text>}
+            {modelBusy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.buttonText}>{paused ? (rtl ? "استكمال التنزيل" : "Resume download") : (rtl ? "تنزيل نموذج WASLA" : "Download WASLA model")}</Text>}
           </Pressable>
           {modelBusy ? (
             <View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${progress}%` }]} /></View>
           ) : null}
-          {modelBusy ? <Pressable onPress={() => void stopDownload()}><Text style={styles.pause}>{rtl ? "إيقاف مؤقت" : "Pause download"}</Text></Pressable> : null}
+              {modelBusy ? <Pressable onPress={() => void stopDownload()}><Text style={styles.pause}>{rtl ? "إيقاف مؤقت" : "Pause download"}</Text></Pressable> : null}
         </View>
       ) : !contextRef.current ? (
         <View style={styles.setup}>
