@@ -7,7 +7,7 @@ on:
       - "apps/mobile/**"
       - ".github/workflows/mobile-android-build.yml"
   push:
-    branches: [feat/wasla-ai-local-engine]
+    branches: [feat/wasla-ai-local-mobile-engine]
     paths:
       - "apps/mobile/**"
       - ".github/workflows/mobile-android-build.yml"
@@ -65,7 +65,7 @@ jobs:
           retention-days: 14
 
       - name: Publish public APK download
-        if: github.event_name == 'push' && github.ref == 'refs/heads/feat/wasla-ai-local-engine'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/feat/wasla-ai-local-mobile-engine'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: wasla-ai-android-${{ github.run_id }}
