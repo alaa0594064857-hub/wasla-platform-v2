@@ -421,7 +421,9 @@ export default function App() {
           </Pressable>
         </View>
 
-        {!session?.user ? (\n          <>\n        <View style={[styles.hero, rtl && styles.alignEnd]}>
+        {!session?.user ? (
+          <>
+        <View style={[styles.hero, rtl && styles.alignEnd]}>
           <Text style={[styles.eyebrow, rtl && styles.textRight]}>{t.eyebrow}</Text>
           <Text style={[styles.title, rtl && styles.textRight]}>{t.title}</Text>
           <Text style={[styles.subtitle, rtl && styles.textRight]}>{t.subtitle}</Text>
@@ -444,11 +446,16 @@ export default function App() {
           ))}
         </View>
 
-          </>\n        ) : null}\n\n        <View style={styles.authCard}>
+          </>
+        ) : null}
+
+        <View style={styles.authCard}>
           {session?.user ? (
             <>
               <Text style={[styles.catalogueTitle, rtl && styles.textRight]}>{t.signedIn}: {session.user.name}</Text>
-              {activeTab === "home" ? (\n                <>\n              <Text style={[styles.catalogueTitle, rtl && styles.textRight]}>{t.profile}</Text>
+              {activeTab === "home" ? (
+                <>
+              <Text style={[styles.catalogueTitle, rtl && styles.textRight]}>{t.profile}</Text>
               {profileBusy && !profile ? <ActivityIndicator color="#14283F" /> : null}
               {profile ? (
                 <>
@@ -478,7 +485,19 @@ export default function App() {
                 {pushBusy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryButtonText}>{pushToken ? t.notificationsEnabled : t.enableNotifications}</Text>}
               </Pressable>
               {!!pushMessage && <Text style={pushToken ? styles.successText : styles.errorText}>{pushMessage}</Text>}
-                </>\n              ) : null}\n              {activeTab === "shops" ? (\n                <>\n                  <MemberStorefront rtl={rtl} />\n                </>\n              ) : null}\n              {activeTab === "business" ? <BusinessHub rtl={rtl} /> : null}\n              {activeTab === "trade" ? <TradeCenter rtl={rtl} /> : null}\n              {activeTab === "messages" ? <MessagesCenter rtl={rtl} /> : null}\n              {activeTab === "ai" ? <AIWorkspace rtl={rtl} /> : null}\n              {activeTab === "home" ? <NotificationsCenter rtl={rtl} /> : null}\n              <Pressable accessibilityRole="button" onPress={() => void handleSignOut()} disabled={pushBusy} style={styles.catalogueButton}>
+                </>
+              ) : null}
+              {activeTab === "shops" ? (
+                <>
+                  <MemberStorefront rtl={rtl} />
+                </>
+              ) : null}
+              {activeTab === "business" ? <BusinessHub rtl={rtl} /> : null}
+              {activeTab === "trade" ? <TradeCenter rtl={rtl} /> : null}
+              {activeTab === "messages" ? <MessagesCenter rtl={rtl} /> : null}
+              {activeTab === "ai" ? <AIWorkspace rtl={rtl} /> : null}
+              {activeTab === "home" ? <NotificationsCenter rtl={rtl} /> : null}
+              <Pressable accessibilityRole="button" onPress={() => void handleSignOut()} disabled={pushBusy} style={styles.catalogueButton}>
                 <Text style={styles.primaryButtonText}>{t.signOut}</Text>
               </Pressable>
             </>
@@ -513,7 +532,8 @@ export default function App() {
           )}
         </View>
 
-        {(!session?.user || activeTab === "shops") ? (\n        <View style={styles.catalogue}>
+        {(!session?.user || activeTab === "shops") ? (
+        <View style={styles.catalogue}>
           <Text style={[styles.catalogueTitle, rtl && styles.textRight]}>{t.shops}</Text>
           <TextInput value={country} onChangeText={setCountry} autoCapitalize="characters" maxLength={2} placeholder={t.country} style={[styles.countryInput, rtl && styles.textRight]} />
           <Pressable accessibilityRole="button" onPress={() => void loadCatalogue()} disabled={catalogueLoading} style={styles.catalogueButton}>
@@ -530,11 +550,14 @@ export default function App() {
           {!catalogueLoading && !catalogueError && products.length === 0 && <Text style={[styles.noteText, rtl && styles.textRight]}>{t.empty}</Text>}
         </View>
 
-        ) : null}\n\n        <View style={styles.note}>
+        ) : null}
+
+        <View style={styles.note}>
           <Text style={[styles.noteText, rtl && styles.textRight]}>{t.setup}</Text>
         </View>
         <Text style={styles.footer}>{t.footer}</Text>
       </ScrollView>
+      {session?.user ? <NativeTabBar activeTab={activeTab} onSelect={setActiveTab} rtl={rtl} /> : null}
     </SafeAreaView>
   );
 }
