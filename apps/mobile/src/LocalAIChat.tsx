@@ -29,6 +29,7 @@ export default function LocalAIChat({ rtl }: Props) {
   const [historyLoaded, setHistoryLoaded] = useState(false);
   const [draft, setDraft] = useState("");
   const [thinking, setThinking] = useState(false);
+  const thinkingRef = useRef(false);
   const contextRef = useRef<Awaited<ReturnType<typeof initLlama>> | null>(null);
   const downloadRef = useRef<FileSystem.DownloadResumable | null>(null);
 
@@ -120,7 +121,8 @@ export default function LocalAIChat({ rtl }: Props) {
   async function sendMessage() {
     const prompt = draft.trim();
     const context = contextRef.current;
-    if (!prompt || !context || thinking) return;
+    if (!prompt || !context || thinking || thinkingRef.current) return;
+    thinkingRef.current = true;
     const nextMessages: ChatMessage[] = [...messages, { role: "user", content: prompt }];
     setMessages([...nextMessages, { role: "assistant", content: "" }]);
     setDraft("");
@@ -132,7 +134,7 @@ export default function LocalAIChat({ rtl }: Props) {
             role: "system",
             content: "You are WASLA AI, the private on-device assistant of WASLA. Be helpful, accurate, concise, and protect user privacy. You are running locally and must not claim access to live internet, WASLA databases, or external tools unless explicitly provided. Respond in the user's language. For business, legal, or financial actions, explain risks and require human approval.",
           },
-          ...nextMessages.slice(-8),
+          ...nextMessages.slice(-6),
         ],
         n_predict: 160,
         temperature: 0.65,
@@ -162,6 +164,7 @@ export default function LocalAIChat({ rtl }: Props) {
         encoding: FileSystem.EncodingType.UTF8,
       }).catch(() => undefined);
     } finally {
+      thinkingRef.current = false;
       setThinking(false);
     }
   }
@@ -219,6 +222,7 @@ export default function LocalAIChat({ rtl }: Props) {
               onChangeText={setDraft}
               editable={!thinking}
               multiline
+              maxLength={2000}
               placeholder={rtl ? "اكتب رسالتك..." : "Message WASLA AI..."}
               placeholderTextColor="#8A929B"
               style={[styles.input, rtl && styles.right]}
