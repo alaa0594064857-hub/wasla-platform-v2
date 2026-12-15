@@ -375,12 +375,12 @@ const AUTONOMOUS_IMPROVEMENT_ROTATION = [
 
 async function seedAutonomousImprovementTask(): Promise<number> {
   const db = getDatabasePool();
-  const owners = await db.query(\`SELECT DISTINCT u.id
+  const owners = await db.query(`SELECT DISTINCT u.id
     FROM users u
     JOIN platform_role_assignments pra ON pra.user_id=u.id
       AND pra.status='active' AND pra.role_scope='platform'
     JOIN roles r ON r.id=pra.role_id AND r.scope_type='platform' AND r.name='platform_owner'
-    WHERE u.status='active' AND u.email_verified=TRUE\`);
+    WHERE u.status='active' AND u.email_verified=TRUE`);
   if (!owners.rows.length) return 0;
 
   const day = new Date().toISOString().slice(0, 10);
@@ -389,16 +389,16 @@ async function seedAutonomousImprovementTask(): Promise<number> {
   let created = 0;
 
   for (const owner of owners.rows) {
-    const active = await db.query(\`SELECT 1 FROM platform_ai_team_tasks
-      WHERE owner_user_id=$1 AND status IN ('queued','running') LIMIT 1\`, [owner.id]);
+    const active = await db.query(`SELECT 1 FROM platform_ai_team_tasks
+      WHERE owner_user_id=$1 AND status IN ('queued','running') LIMIT 1`, [owner.id]);
     if (active.rows.length) continue;
 
-    const idempotencyKey = \`autonomous-improvement-\${day}-\${task.specialistKey}\`;
-    const inserted = await db.query(\`INSERT INTO platform_ai_team_tasks
+    const idempotencyKey = `autonomous-improvement-${day}-${task.specialistKey}`;
+    const inserted = await db.query(`INSERT INTO platform_ai_team_tasks
       (owner_user_id,specialist_key,title,input_text,input_context,priority,idempotency_key,input_characters)
       VALUES($1,$2,$3,$4,$5::jsonb,3,$6,$7)
       ON CONFLICT(owner_user_id,idempotency_key) DO NOTHING
-      RETURNING id,owner_user_id,specialist_key,title\`,
+      RETURNING id,owner_user_id,specialist_key,title`,
       [owner.id,task.specialistKey,task.title,task.inputText,
         JSON.stringify({
           scope:"autonomous_platform_improvement",
