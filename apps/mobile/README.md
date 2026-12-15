@@ -75,3 +75,6 @@ EAS may ask to create/link an Expo project and configure signing credentials. Re
 ## Cost and deployment boundary
 
 No EAS build has been started by this work. Render deployments have previously been blocked by exhausted build-pipeline minutes. Do not repeatedly trigger hosted builds or enable paid automatic minute purchases without the platform owner's explicit approval. Do not create paid worker/build resources or send production push messages without explicit approval. Payment collection, supplier purchasing and autonomous transactions remain disabled pending separate legal, provider and operational approval.
+
+
+Android release builds install the Expo SDK-compatible `expo-linking` package before generating the standalone JavaScript bundle, as required by the Better Auth Expo client.
