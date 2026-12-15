@@ -56,6 +56,9 @@ jobs:
       - name: Install dependencies
         run: pnpm install --no-frozen-lockfile
 
+      - name: Install SDK-compatible Expo Linking dependency
+        run: pnpm --filter @wasla/mobile exec expo install expo-linking
+
       - name: Generate Android project
         run: pnpm --filter @wasla/mobile exec expo prebuild --platform android --no-install
 
