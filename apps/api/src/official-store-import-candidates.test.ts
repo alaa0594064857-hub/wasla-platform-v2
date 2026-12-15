@@ -57,24 +57,26 @@ const validPayload = {
 describe("official-store supplier candidate import safeguards", () => {
   it("imports feed records as unverified review candidates and never publishes or confirms dropshipping", async () => {
     mocks.clientQuery.mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [{ id: "source-1" }] })
       .mockResolvedValueOnce({ rows: [{ id: "candidate-1", proposed_title: "Sample product" }] })
       .mockResolvedValueOnce({ rows: [] });
     const baseUrl = await startServer();
     const response = await fetch(baseUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(validPayload),
+      body: JSON.stringify({ ...validPayload, dataSourceId: "11111111-1111-4111-8111-111111111111" }),
     });
     const data = await response.json();
 
     expect(response.status).toBe(201);
     expect(data).toMatchObject({ success: true, importedCount: 1, candidates: [{ id: "candidate-1" }] });
-    const insert = String(mocks.clientQuery.mock.calls[1][0]);
+    expect(String(mocks.clientQuery.mock.calls[1][0])).toContain("permission_status='approved'");
+    const insert = String(mocks.clientQuery.mock.calls[2][0]);
     expect(insert).toContain("'unverified'");
     expect(insert).toContain("'needs_owner_review'");
     expect(insert).toContain("FALSE");
     expect(mocks.clientQuery.mock.calls[0][0]).toBe("BEGIN");
-    expect(mocks.clientQuery.mock.calls[2][0]).toBe("COMMIT");
+    expect(mocks.clientQuery.mock.calls[3][0]).toBe("COMMIT");
     expect(mocks.release).toHaveBeenCalledOnce();
     expect(data.note).toMatch(/No images were copied or published/);
   });
@@ -88,6 +90,19 @@ describe("official-store supplier candidate import safeguards", () => {
     });
 
     expect(response.status).toBe(403);
+    expect(mocks.connect).not.toHaveBeenCalled();
+  });
+
+  it("rejects imports without a registry ID even when provider and source platform match", async () => {
+    const baseUrl = await startServer();
+    const response = await fetch(baseUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...validPayload, sourcePlatform: "merchant_feed" }),
+    });
+
+    expect(response.status).toBe(403);
+    expect(await response.json()).toMatchObject({ success: false });
     expect(mocks.connect).not.toHaveBeenCalled();
   });
 
