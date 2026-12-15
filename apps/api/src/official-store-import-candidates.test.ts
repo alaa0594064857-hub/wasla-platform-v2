@@ -56,7 +56,8 @@ const validPayload = {
 
 describe("official-store supplier candidate import safeguards", () => {
   it("imports feed records as unverified review candidates and never publishes or confirms dropshipping", async () => {
-    mocks.clientQuery.mockResolvedValueOnce({ rows: [{ id: "source-1" }] })
+    mocks.clientQuery.mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [{ id: "source-1" }] })
       .mockResolvedValueOnce({ rows: [{ id: "candidate-1", proposed_title: "Sample product" }] })
       .mockResolvedValueOnce({ rows: [] });
     const baseUrl = await startServer();
