@@ -23,7 +23,12 @@
         }
       ],
       "expo-notifications",
-      "llama.rn"
+      [
+        "llama.rn",
+        {
+          "enableOpenCL": false
+        }
+      ]
     ]
   }
 }
