@@ -75,3 +75,19 @@ EAS may ask to create/link an Expo project and configure signing credentials. Re
 ## Cost and deployment boundary
 
 No EAS build has been started by this work. Render deployments have previously been blocked by exhausted build-pipeline minutes. Do not repeatedly trigger hosted builds or enable paid automatic minute purchases without the platform owner's explicit approval. Do not create paid worker/build resources or send production push messages without explicit approval. Payment collection, supplier purchasing and autonomous transactions remain disabled pending separate legal, provider and operational approval.
+
+## WASLA AI — private on-device inference
+
+- The signed-in mobile app includes a bilingual WASLA AI workspace powered by llama.rn / llama.cpp. Prompt inference runs on the device; chat prompts are not sent to an AI API.
+- The first supported model is the 1B Llama 3.2 Instruct GGUF Q4_K_M build from bartowski (about 808 MB). The app downloads it only after the user taps the download button and stores it in the app's private document directory.
+- Model download uses Hugging Face's public file endpoint. Internet is needed for the initial model download; after the model is stored, text generation runs offline.
+- The native runtime uses a conservative 2,048-token context, four CPU threads and CPU-only inference for broad Android compatibility. The model is loaded only when the user taps Start and is released when the AI screen unmounts.
+- Up to 60 recent chat messages are saved as JSON in the app-private document directory. This local conversation memory is not synced to WASLA servers.
+- The model weights remain subject to Meta's Llama 3.2 Community License and acceptable-use terms. The app must retain model attribution and comply with those terms for commercial distribution.
+- This is the first local inference engine and assistant interface, not a claim that the base model was trained by WASLA. WASLA-owned prompts, workflows, tools, memory and future fine-tuning/adaptation are the product layer built around it.
+- A native Android build is required for the llama.rn module; Expo Go cannot load this native inference runtime. Do not trigger paid EAS builds or paid build-minute purchases without the platform owner's approval.
+
+
+## Standalone Android test APK build
+
+The standalone Android APK workflow uses the Gradle `assembleRelease` variant so React Native embeds `assets/index.android.bundle`. The workflow fails before publishing if that bundle is missing from the APK. This is a test build, not a Google Play production release.

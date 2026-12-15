@@ -1,0 +1,75 @@
+name: WASLA Android Local AI Build
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "apps/mobile/**"
+      - ".github/workflows/mobile-android-build.yml"
+  push:
+    branches: [feat/wasla-ai-local-mobile-engine]
+    paths:
+      - "apps/mobile/**"
+      - ".github/workflows/mobile-android-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  android-debug-apk:
+    name: Build WASLA Android debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install dependencies
+        run: pnpm install --no-frozen-lockfile
+
+      - name: Generate native Android project
+        run: pnpm --filter @wasla/mobile exec expo prebuild --platform android --no-install
+
+      - name: Build debug APK
+        working-directory: apps/mobile/android
+        run: ./gradlew assembleDebug --no-daemon --console=plain --stacktrace --info --max-workers=2
+
+      - name: Upload installable APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: wasla-android-local-ai-debug
+          path: apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Publish public APK download
+        if: github.event_name == 'push' && github.ref == 'refs/heads/feat/wasla-ai-local-mobile-engine'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: wasla-ai-android-${{ github.run_id }}
+          name: WASLA AI Android Test Build
+          body: Public test APK generated from the WASLA local AI mobile feature branch. This is a debug build for testing, not a Google Play release.
+          prerelease: true
+          files: apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
