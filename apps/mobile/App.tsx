@@ -9,6 +9,7 @@ import BusinessHub from "./src/BusinessHub";
 import MemberStorefront from "./src/MemberStorefront";
 import MessagesCenter from "./src/MessagesCenter";
 import NotificationsCenter from "./src/NotificationsCenter";
+import AIWorkspace from "./src/AIWorkspace";
 import TradeCenter from "./src/TradeCenter";
 import {
   Pressable,
@@ -480,6 +481,7 @@ export default function App() {
               <TradeCenter rtl={rtl} />
               <MessagesCenter rtl={rtl} />
               <NotificationsCenter rtl={rtl} />
+              <AIWorkspace rtl={rtl} />
               <Pressable accessibilityRole="button" onPress={() => void handleSignOut()} disabled={pushBusy} style={styles.catalogueButton}>
                 <Text style={styles.primaryButtonText}>{t.signOut}</Text>
               </Pressable>
