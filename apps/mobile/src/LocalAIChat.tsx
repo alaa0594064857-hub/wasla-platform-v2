@@ -190,8 +190,10 @@ export default function LocalAIChat({ rtl }: Props) {
             {modelBusy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.buttonText}>{rtl ? "تنزيل نموذج WASLA" : "Download WASLA model"}</Text>}
           </Pressable>
           {modelBusy ? (
-            <View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${progress}%` }]} /></View>
-            <Text style={styles.meta}>{progress}%</Text>
+            <>
+              <View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${progress}%` }]} /></View>
+              <Text style={styles.meta}>{progress}%</Text>
+            </>
           ) : null}
           </View>
       ) : !contextRef.current ? (
