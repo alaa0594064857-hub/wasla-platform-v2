@@ -432,6 +432,33 @@ function buildTaskSearchQuery(task:any): string {
   const combined=[String(task.title||""),markets,instructions,"official sources"].filter(Boolean).join(" ");
   return combined.replaceAll("\n"," ").replaceAll("\t"," ").split(" ").filter(Boolean).join(" ").slice(0,400);
 }
+async function requeueTransientProviderFailures(): Promise<number> {
+  const db=getDatabasePool();
+  const retried=await db.query(`UPDATE platform_ai_team_tasks t
+    SET status='queued',error_code='PROVIDER_UNAVAILABLE',
+      next_attempt_at=NOW()+INTERVAL '15 minutes',finished_at=NULL,updated_at=NOW()
+    WHERE t.status='failed' AND t.error_code='PROVIDER_REQUEST_FAILED' AND t.attempt_count<3
+      AND EXISTS (
+        SELECT 1 FROM platform_ai_team_task_events e
+        WHERE e.task_id=t.id AND e.event_type='task_failed'
+          AND CASE WHEN e.metadata->>'httpStatus' ~ '^[0-9]{3}$'
+            THEN (e.metadata->>'httpStatus')::int ELSE 0 END BETWEEN 500 AND 599
+          AND e.created_at=(
+            SELECT MAX(e2.created_at) FROM platform_ai_team_task_events e2
+            WHERE e2.task_id=t.id AND e2.event_type='task_failed'
+          )
+      )
+    RETURNING t.id,t.owner_user_id,t.specialist_key,t.title,t.attempt_count`);
+  for(const task of retried.rows) {
+    await addEvent(task,"task_retry_scheduled",{
+      code:"PROVIDER_UNAVAILABLE",
+      provider:"gemini",
+      retryAfterSeconds:900,
+      attempt:task.attempt_count
+    });
+  }
+  return retried.rows.length;
+}
 async function processOne():Promise<boolean> {
   const db=getDatabasePool();
   const tavilyKey=process.env.TAVILY_API_KEY?.trim()||"";
@@ -680,14 +707,15 @@ export async function runScheduledAiTasks() {
   const autonomousSeeded=await seedAutonomousImprovementTask();
   const seeded=weekOneSeeded+weekTwoSeeded+productDraftSeeded+autonomousSeeded;
   const recovered=await recoverLegacyRateLimitedTasks();
+  const transientProviderRetries=await requeueTransientProviderFailures();
   const waitingForSearchProvider=!process.env.TAVILY_API_KEY?.trim()
     && process.env.GEMINI_ALLOW_PAID_SEARCH_GROUNDING!=="true";
   let processed=0;
   // One provider request per scheduler run prevents bursts against free-tier quotas.
   if(await processOne()) processed=1;
   // Owner preference: no daily reports or notifications. Weekly summaries are reviewed manually.
-  console.info("WASLA scheduler finished",{seeded,autonomousSeeded,processed,waitingForSearchProvider});
-  return { paused:false, seeded, autonomousSeeded, recovered, processed, waitingForSearchProvider };
+  console.info("WASLA scheduler finished",{seeded,autonomousSeeded,processed,transientProviderRetries,waitingForSearchProvider});
+  return { paused:false, seeded, autonomousSeeded, recovered, transientProviderRetries, processed, waitingForSearchProvider };
 }
 
 async function main() {
