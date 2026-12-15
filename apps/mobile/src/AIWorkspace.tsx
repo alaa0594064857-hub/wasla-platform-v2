@@ -83,7 +83,7 @@ export default function AIWorkspace({ rtl }: { rtl: boolean }) {
     setError("");
     try {
       const result = await request("/api/platform/ai/assistant", "POST", { messages: next });
-      setMessages([...next, { role: "assistant", content: String(result.reply || result.message || "") }]);
+      setMessages([...next, { role: "assistant", content: String(result.answer || "") }]);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "AI_REQUEST_FAILED");
     } finally { setBusy(false); }
