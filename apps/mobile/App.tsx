@@ -25,6 +25,7 @@ import {
 } from "react-native";
 
 type Language = "ar" | "en";
+type AppTab = "home" | "shops" | "business" | "trade" | "messages" | "ai" | "notifications";
 
 const copy = {
   ar: {
@@ -164,6 +165,7 @@ const modules = [
 
 export default function App() {
   const [language, setLanguage] = useState<Language>("ar");
+  const [activeTab, setActiveTab] = useState<AppTab>("home");
   const t = useMemo(() => copy[language], [language]);
   const rtl = t.direction === "rtl";
   const [country, setCountry] = useState("TR");
@@ -407,18 +409,22 @@ export default function App() {
         <View style={[styles.header, rtl && styles.rowRtl]}>
           <View style={[styles.brand, rtl && styles.rowRtl]}>
             <View style={styles.logo}><Text style={styles.logoText}>W</Text></View>
-            <Text style={styles.brandName}>WASLA</Text>
+            <View>
+              <Text style={styles.brandName}>WASLA</Text>
+              <Text style={styles.headerCaption}>GLOBAL COMMERCE</Text>
+            </View>
           </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t.language}
-            onPress={() => setLanguage(language === "ar" ? "en" : "ar")}
-            style={styles.languageButton}
-          >
-            <Text style={styles.languageText}>{t.language}</Text>
-          </Pressable>
+          <View style={[styles.headerActions, rtl && styles.rowRtl]}>
+            {session?.user ? <Pressable accessibilityRole="button" accessibilityLabel={rtl ? "الإشعارات" : "Notifications"} onPress={() => setActiveTab("notifications")} style={styles.headerIconButton}>
+              <Text style={styles.headerIcon}>♧</Text>
+            </Pressable> : null}
+            <Pressable accessibilityRole="button" accessibilityLabel={t.language} onPress={() => setLanguage(language === "ar" ? "en" : "ar")} style={styles.languageButton}>
+              <Text style={styles.languageText}>{t.language}</Text>
+            </Pressable>
+          </View>
         </View>
 
+        {activeTab === "home" && <>
         <View style={[styles.hero, rtl && styles.alignEnd]}>
           <Text style={[styles.eyebrow, rtl && styles.textRight]}>{t.eyebrow}</Text>
           <Text style={[styles.title, rtl && styles.textRight]}>{t.title}</Text>
@@ -435,10 +441,10 @@ export default function App() {
 
         <View style={styles.grid}>
           {modules.map((item) => (
-            <View key={item.key} style={styles.moduleCard}>
+            <Pressable key={item.key} accessibilityRole="button" onPress={() => setActiveTab(item.key === "shops" ? "shops" : item.key === "business" ? "business" : item.key === "trade" ? "trade" : "messages")} style={styles.moduleCard}>
               <Text style={styles.moduleIcon}>{item.icon}</Text>
               <Text style={[styles.moduleTitle, rtl && styles.textRight]}>{t[item.key]}</Text>
-            </View>
+            </Pressable>
           ))}
         </View>
 
@@ -476,12 +482,6 @@ export default function App() {
                 {pushBusy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryButtonText}>{pushToken ? t.notificationsEnabled : t.enableNotifications}</Text>}
               </Pressable>
               {!!pushMessage && <Text style={pushToken ? styles.successText : styles.errorText}>{pushMessage}</Text>}
-              <MemberStorefront rtl={rtl} />
-              <BusinessHub rtl={rtl} />
-              <TradeCenter rtl={rtl} />
-              <MessagesCenter rtl={rtl} />
-              <NotificationsCenter rtl={rtl} />
-              <AIWorkspace rtl={rtl} />
               <Pressable accessibilityRole="button" onPress={() => void handleSignOut()} disabled={pushBusy} style={styles.catalogueButton}>
                 <Text style={styles.primaryButtonText}>{t.signOut}</Text>
               </Pressable>
@@ -517,7 +517,13 @@ export default function App() {
           )}
         </View>
 
-        <View style={styles.catalogue}>
+        </>}
+
+        {session?.user && activeTab === "shops" && <View style={styles.screenPanel}>
+          <Text style={[styles.screenTitle, rtl && styles.textRight]}>{rtl ? "المتاجر والتسوق" : "Stores & shopping"}</Text>
+          <Text style={[styles.screenSubtitle, rtl && styles.textRight]}>{rtl ? "اكتشف متاجر الأعضاء وتسوّق من المتجر الرسمي." : "Discover member stores and shop the official catalogue."}</Text>
+          <MemberStorefront rtl={rtl} />
+<View style={styles.catalogue}>
           <Text style={[styles.catalogueTitle, rtl && styles.textRight]}>{t.shops}</Text>
           <TextInput value={country} onChangeText={setCountry} autoCapitalize="characters" maxLength={2} placeholder={t.country} style={[styles.countryInput, rtl && styles.textRight]} />
           <Pressable accessibilityRole="button" onPress={() => void loadCatalogue()} disabled={catalogueLoading} style={styles.catalogueButton}>
@@ -533,7 +539,40 @@ export default function App() {
           ))}
           {!catalogueLoading && !catalogueError && products.length === 0 && <Text style={[styles.noteText, rtl && styles.textRight]}>{t.empty}</Text>}
         </View>
-
+        </View>}
+        {session?.user && activeTab === "business" && <View style={styles.screenPanel}>
+          <Text style={[styles.screenTitle, rtl && styles.textRight]}>{rtl ? "الأعمال والموردون" : "Business & suppliers"}</Text>
+          <BusinessHub rtl={rtl} />
+        </View>}
+        {session?.user && activeTab === "trade" && <View style={styles.screenPanel}>
+          <Text style={[styles.screenTitle, rtl && styles.textRight]}>{rtl ? "التجارة والفرص" : "Trade opportunities"}</Text>
+          <TradeCenter rtl={rtl} />
+        </View>}
+        {session?.user && activeTab === "messages" && <View style={styles.screenPanel}>
+          <Text style={[styles.screenTitle, rtl && styles.textRight]}>{rtl ? "مركز الرسائل" : "Messages"}</Text>
+          <MessagesCenter rtl={rtl} />
+        </View>}
+        {session?.user && activeTab === "notifications" && <View style={styles.screenPanel}>
+          <Text style={[styles.screenTitle, rtl && styles.textRight]}>{rtl ? "الإشعارات" : "Notifications"}</Text>
+          <NotificationsCenter rtl={rtl} />
+        </View>}
+        {session?.user && activeTab === "ai" && <View style={styles.screenPanel}>
+          <Text style={[styles.screenTitle, rtl && styles.textRight]}>{rtl ? "مركز WASLA AI" : "WASLA AI workspace"}</Text>
+          <AIWorkspace rtl={rtl} />
+        </View>}
+        {session?.user && <View style={styles.bottomNav}>
+          {([
+            { key: "home", ar: "الرئيسية", en: "Home", icon: "⌂" },
+            { key: "shops", ar: "المتاجر", en: "Shops", icon: "▦" },
+            { key: "business", ar: "الأعمال", en: "Business", icon: "◈" },
+            { key: "trade", ar: "التجارة", en: "Trade", icon: "⇄" },
+            { key: "messages", ar: "الرسائل", en: "Messages", icon: "✉" },
+            { key: "ai", ar: "الذكاء", en: "AI", icon: "✧" },
+          ] as const).map(item => <Pressable key={item.key} accessibilityRole="button" accessibilityState={{ selected: activeTab === item.key }} onPress={() => setActiveTab(item.key)} style={[styles.navItem, activeTab === item.key && styles.navItemActive]}>
+            <Text style={[styles.navIcon, activeTab === item.key && styles.navTextActive]}>{item.icon}</Text>
+            <Text numberOfLines={1} style={[styles.navLabel, activeTab === item.key && styles.navTextActive]}>{rtl ? item.ar : item.en}</Text>
+          </Pressable>)}
+        </View>}
         <View style={styles.note}>
           <Text style={[styles.noteText, rtl && styles.textRight]}>{t.setup}</Text>
         </View>
@@ -545,8 +584,21 @@ export default function App() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: "#F7F4EC" },
-  page: { flexGrow: 1, paddingHorizontal: 22, paddingTop: 16, paddingBottom: 32 },
-  header: { minHeight: 54, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  page: { flexGrow: 1, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 28 },
+  header: { minHeight: 62, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: "#E9E3D8" },
+  headerCaption: { color: "#9A7A45", fontSize: 8, fontWeight: "800", letterSpacing: 1.8, marginTop: 2 },
+  headerActions: { flexDirection: "row", alignItems: "center", gap: 8 },
+  headerIconButton: { width: 38, height: 38, borderRadius: 13, backgroundColor: "#EEE9DD", alignItems: "center", justifyContent: "center" },
+  headerIcon: { color: "#14283F", fontSize: 20, fontWeight: "800" },
+  screenPanel: { flex: 1, gap: 10, paddingTop: 20, paddingBottom: 24 },
+  screenTitle: { color: "#14283F", fontSize: 24, fontWeight: "900" },
+  screenSubtitle: { color: "#66717C", fontSize: 13, lineHeight: 20, marginBottom: 8 },
+  bottomNav: { flexDirection: "row", backgroundColor: "#FFFFFF", borderTopWidth: 1, borderTopColor: "#E9E3D8", paddingTop: 8, paddingBottom: 6, paddingHorizontal: 3, justifyContent: "space-around" },
+  navItem: { flex: 1, minWidth: 0, alignItems: "center", justifyContent: "center", paddingVertical: 6, gap: 3, borderRadius: 12 },
+  navItemActive: { backgroundColor: "#F1EBDD" },
+  navIcon: { color: "#6E7780", fontSize: 18, fontWeight: "800" },
+  navLabel: { color: "#6E7780", fontSize: 9, fontWeight: "700" },
+  navTextActive: { color: "#14283F" },
   rowRtl: { flexDirection: "row-reverse" },
   brand: { flexDirection: "row", alignItems: "center", gap: 10 },
   logo: { width: 38, height: 38, borderRadius: 12, backgroundColor: "#14283F", alignItems: "center", justifyContent: "center" },
