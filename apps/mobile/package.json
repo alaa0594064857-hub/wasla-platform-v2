@@ -20,7 +20,7 @@
     "expo-notifications": "~58.1.8",
     "expo-constants": "~58.0.15",
     "llama.rn": "0.13.0",
-    "expo-file-system": "~58.0.0"
+    "expo-file-system": "~58.0.18"
   },
   "devDependencies": {
     "@types/react": "19.3.0",
