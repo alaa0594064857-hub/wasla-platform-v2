@@ -14,6 +14,7 @@ const MODEL_URL = "https://huggingface.co/bartowski/Llama-3.2-1B-Instruct-GGUF/r
 const MODEL_NAME = "Llama-3.2-1B-Instruct-Q4_K_M.gguf";
 const MODEL_DIR = `${FileSystem.documentDirectory}wasla-ai/`;
 const MODEL_PATH = `${MODEL_DIR}${MODEL_NAME}`;
+const CHAT_PATH = `${MODEL_DIR}conversation.json`;
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
 type Props = { rtl: boolean };
@@ -24,6 +25,7 @@ export default function LocalAIChat({ rtl }: Props) {
   const [progress, setProgress] = useState(0);
   const [status, setStatus] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [historyLoaded, setHistoryLoaded] = useState(false);
   const [draft, setDraft] = useState("");
   const [thinking, setThinking] = useState(false);
   const contextRef = useRef<Awaited<ReturnType<typeof initLlama>> | null>(null);
@@ -31,6 +33,12 @@ export default function LocalAIChat({ rtl }: Props) {
 
   useEffect(() => {
     let active = true;
+    void FileSystem.readAsStringAsync(CHAT_PATH).then(raw => {
+      const saved = JSON.parse(raw) as ChatMessage[];
+      if (active && Array.isArray(saved)) setMessages(saved.filter(item =>
+        item && (item.role === "user" || item.role === "assistant") && typeof item.content === "string"
+      ).slice(-60));
+    }).catch(() => undefined).finally(() => { if (active) setHistoryLoaded(true); });
     void FileSystem.getInfoAsync(MODEL_PATH).then(info => {
       if (active && info.exists && (info.size ?? 0) > 700_000_000) {
         setModelReady(true);
@@ -137,15 +145,21 @@ export default function LocalAIChat({ rtl }: Props) {
           return copy;
         });
       });
-      setMessages(current => {
-        if (!current.length) return current;
-        const copy = [...current];
-        copy[copy.length - 1] = { role: "assistant", content: result.text || copy[copy.length - 1].content };
-        return copy;
+      const finalMessages = [...nextMessages, {
+        role: "assistant" as const,
+        content: result.text || "",
+      }];
+      setMessages(finalMessages);
+      await FileSystem.writeAsStringAsync(CHAT_PATH, JSON.stringify(finalMessages.slice(-60)), {
+        encoding: FileSystem.EncodingType.UTF8,
       });
     } catch {
       setStatus(rtl ? "حدث خطأ أثناء الإجابة. جرّب رسالة أقصر." : "Generation failed. Try a shorter message.");
-      setMessages(current => current.filter((item, index) => !(index === current.length - 1 && item.role === "assistant" && !item.content)));
+      const retained = nextMessages;
+      setMessages(retained);
+      await FileSystem.writeAsStringAsync(CHAT_PATH, JSON.stringify(retained.slice(-60)), {
+        encoding: FileSystem.EncodingType.UTF8,
+      }).catch(() => undefined);
     } finally {
       setThinking(false);
     }
@@ -162,7 +176,9 @@ export default function LocalAIChat({ rtl }: Props) {
         <View style={styles.localBadge}><Text style={styles.localBadgeText}>{rtl ? "محلي" : "LOCAL"}</Text></View>
       </View>
 
-      {!modelReady ? (
+      {!historyLoaded ? (
+        <View style={styles.setup}><ActivityIndicator color="#D4B06A" /><Text style={styles.body}>{rtl ? "جارٍ فتح الذاكرة المحلية..." : "Loading private local memory..."}</Text></View>
+      ) : !modelReady ? (
         <View style={styles.setup}>
           <Text style={[styles.body, rtl && styles.right]}>
             {rtl ? "حمّل نموذج Llama 3.2 1B إلى مساحة WASLA الخاصة. بعد التنزيل يعمل الذكاء دون اتصال بالإنترنت." : "Download the Llama 3.2 1B model into WASLA's private storage. After download, inference works offline."}
@@ -210,7 +226,7 @@ export default function LocalAIChat({ rtl }: Props) {
         </>
       )}
       {!!status ? <Text style={[styles.status, rtl && styles.right]}>{status}</Text> : null}
-      <Text style={styles.privacy}>{rtl ? "المحادثة والمعالجة على الجهاز. لا تُرسل الرسائل إلى مزود ذكاء اصطناعي خارجي." : "Chat and inference stay on-device. Prompts are not sent to an external AI provider."}</Text>
+      <Text style={styles.privacy}>{rtl ? "المحادثات محفوظة داخل مساحة التطبيق الخاصة، والمعالجة على الجهاز. لا تُرسل الرسائل إلى مزود خارجي." : "Chat history is stored in app-private storage and inference runs on-device. Prompts are not sent to an external AI provider."}</Text>
     </View>
   );
 }
