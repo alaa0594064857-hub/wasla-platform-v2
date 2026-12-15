@@ -405,7 +405,7 @@ export default function App() {
   return (
     <SafeAreaView style={styles.safe}>
       <StatusBar barStyle="dark-content" />
-      <ScrollView contentContainerStyle={styles.page}>
+      <View style={styles.page}>
         <View style={[styles.header, rtl && styles.rowRtl]}>
           <View style={[styles.brand, rtl && styles.rowRtl]}>
             <View style={styles.logo}><Text style={styles.logoText}>W</Text></View>
@@ -416,20 +416,21 @@ export default function App() {
           </View>
           <View style={[styles.headerActions, rtl && styles.rowRtl]}>
             {session?.user ? <Pressable accessibilityRole="button" accessibilityLabel={rtl ? "الإشعارات" : "Notifications"} onPress={() => setActiveTab("notifications")} style={styles.headerIconButton}>
-              <Text style={styles.headerIcon}>♧</Text>
+              <Text style={styles.headerIcon}>◉</Text>
             </Pressable> : null}
             <Pressable accessibilityRole="button" accessibilityLabel={t.language} onPress={() => setLanguage(language === "ar" ? "en" : "ar")} style={styles.languageButton}>
               <Text style={styles.languageText}>{t.language}</Text>
             </Pressable>
           </View>
         </View>
+        <ScrollView style={styles.contentScroll} contentContainerStyle={styles.contentPage} showsVerticalScrollIndicator={false}>
 
         {activeTab === "home" && <>
         <View style={[styles.hero, rtl && styles.alignEnd]}>
           <Text style={[styles.eyebrow, rtl && styles.textRight]}>{t.eyebrow}</Text>
           <Text style={[styles.title, rtl && styles.textRight]}>{t.title}</Text>
           <Text style={[styles.subtitle, rtl && styles.textRight]}>{t.subtitle}</Text>
-          <Pressable accessibilityRole="button" style={styles.primaryButton} onPress={() => void loadCatalogue()}>
+          <Pressable accessibilityRole="button" style={styles.primaryButton} onPress={() => { setActiveTab("shops"); void loadCatalogue(); }}>
             <Text style={styles.primaryButtonText}>{t.explore}</Text>
           </Pressable>
         </View>
@@ -573,18 +574,16 @@ export default function App() {
             <Text numberOfLines={1} style={[styles.navLabel, activeTab === item.key && styles.navTextActive]}>{rtl ? item.ar : item.en}</Text>
           </Pressable>)}
         </View>}
-        <View style={styles.note}>
-          <Text style={[styles.noteText, rtl && styles.textRight]}>{t.setup}</Text>
-        </View>
-        <Text style={styles.footer}>{t.footer}</Text>
-      </ScrollView>
+      </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: "#F7F4EC" },
-  page: { flexGrow: 1, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 28 },
+  page: { flex: 1, paddingHorizontal: 20, paddingTop: 12 },
+  contentScroll: { flex: 1 },
+  contentPage: { flexGrow: 1, paddingBottom: 24 },
   header: { minHeight: 62, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: "#E9E3D8" },
   headerCaption: { color: "#9A7A45", fontSize: 8, fontWeight: "800", letterSpacing: 1.8, marginTop: 2 },
   headerActions: { flexDirection: "row", alignItems: "center", gap: 8 },
