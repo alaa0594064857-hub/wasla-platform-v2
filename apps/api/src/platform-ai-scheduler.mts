@@ -318,6 +318,113 @@ async function seedAffiliateProductDraftTask(): Promise<number> {
 }
 
 
+
+/**
+ * Creates one bounded, proactive improvement task per UTC day.
+ * The nine specialists rotate so the free-tier provider is not flooded.
+ * Existing queued/running work blocks additional seeding for that owner.
+ * Results remain private and require owner review.
+ */
+const AUTONOMOUS_IMPROVEMENT_ROTATION = [
+  {
+    specialistKey: "market_researcher",
+    title: "Proactive improvement — market opportunity and competitor signals",
+    inputText: "Proactively review WASLA's current commerce direction and identify the single highest-value market opportunity or market change the platform should respond to. Use current public sources and cite exact URLs. Separate verified facts, analysis, estimates and unknowns. Give practical, low-cost recommendations suitable for a small global platform. Do not claim access to private analytics or invent demand, revenue or competitor data."
+  },
+  {
+    specialistKey: "product_analyst",
+    title: "Proactive improvement — product discovery and catalogue quality",
+    inputText: "Proactively identify improvements to WASLA's product discovery and catalogue quality. Research current official manufacturer or platform documentation where relevant. Recommend concrete improvements to product identity, specifications, bilingual descriptions and data freshness. Never invent products, prices, stock, ratings, sales, images or affiliate links."
+  },
+  {
+    specialistKey: "supplier_researcher",
+    title: "Proactive improvement — supplier and affiliate partner opportunities",
+    inputText: "Proactively research legitimate supplier and affiliate partner opportunities relevant to WASLA's US and Türkiye markets. Use official program documentation only for eligibility, approval, fees, commissions and data rights. Clearly mark unknowns and do not imply acceptance or contact any provider."
+  },
+  {
+    specialistKey: "catalogue_manager",
+    title: "Proactive improvement — storefront catalogue experience",
+    inputText: "Proactively audit the ideal public-facing WASLA catalogue experience. Research relevant accessibility, ecommerce content and official platform policy guidance. Recommend a concise checklist for clearer product cards, bilingual content, trust signals and accurate disclosures. Do not publish or alter catalogue content."
+  },
+  {
+    specialistKey: "sales_support",
+    title: "Proactive improvement — customer journey and support readiness",
+    inputText: "Proactively identify friction in a global buyer journey for WASLA and prepare improvements to customer guidance, FAQs and support drafts. Use credible current sources for ecommerce trust and consumer expectations. Never contact customers, promise merchant terms or claim access to private customer data."
+  },
+  {
+    specialistKey: "logistics_analyst",
+    title: "Proactive improvement — fulfilment transparency and delivery information",
+    inputText: "Proactively identify how WASLA can communicate fulfilment, shipping, returns and delivery responsibilities more clearly for US and Türkiye visitors. Use official merchant, marketplace, carrier or regulator sources. Separate what WASLA can state from what only a merchant can confirm. Never book or promise shipment."
+  },
+  {
+    specialistKey: "translator",
+    title: "Proactive improvement — Arabic and English platform language quality",
+    inputText: "Proactively identify improvements to Arabic-English commerce terminology and interface language quality for WASLA. Use authoritative language or official commerce-policy sources where relevant. Provide a practical bilingual terminology and consistency checklist, preserving legal meaning and avoiding misleading promises. Do not claim to have inspected private UI strings."
+  },
+  {
+    specialistKey: "financial_analyst",
+    title: "Proactive improvement — low-cost operating efficiency",
+    inputText: "Proactively identify ways WASLA can improve operating efficiency while avoiding unnecessary subscriptions and costs. Use only traceable published prices or official service documentation for any cost claim. Show formulas, distinguish estimates from facts, and leave unknown costs unknown. Do not authorize spending, make payments or assume revenue."
+  },
+  {
+    specialistKey: "quality_risk_reviewer",
+    title: "Proactive improvement — platform quality, trust and compliance risks",
+    inputText: "Proactively review the main quality, privacy, accessibility, consumer-trust and affiliate-compliance risks a global commerce platform like WASLA should monitor. Prioritize official primary sources and cite exact URLs. Produce a risk register with severity, evidence, unknowns and safe corrective recommendations. Do not claim to have performed a code or security scan."
+  }
+] as const;
+
+async function seedAutonomousImprovementTask(): Promise<number> {
+  const db = getDatabasePool();
+  const owners = await db.query(`SELECT DISTINCT u.id
+    FROM users u
+    JOIN platform_role_assignments pra ON pra.user_id=u.id
+      AND pra.status='active' AND pra.role_scope='platform'
+    JOIN roles r ON r.id=pra.role_id AND r.scope_type='platform' AND r.name='platform_owner'
+    WHERE u.status='active' AND u.email_verified=TRUE`);
+  if (!owners.rows.length) return 0;
+
+  const day = new Date().toISOString().slice(0, 10);
+  const dayNumber = Math.floor(Date.now() / 86400000);
+  const task = AUTONOMOUS_IMPROVEMENT_ROTATION[dayNumber % AUTONOMOUS_IMPROVEMENT_ROTATION.length];
+  let created = 0;
+
+  for (const owner of owners.rows) {
+    const active = await db.query(`SELECT 1 FROM platform_ai_team_tasks
+      WHERE owner_user_id=$1 AND status IN ('queued','running','needs_owner_review') LIMIT 1`, [owner.id]);
+    if (active.rows.length) continue;
+
+    const idempotencyKey = `autonomous-improvement-${day}-${task.specialistKey}`;
+    const inserted = await db.query(`INSERT INTO platform_ai_team_tasks
+      (owner_user_id,specialist_key,title,input_text,input_context,priority,idempotency_key,input_characters)
+      VALUES($1,$2,$3,$4,$5::jsonb,3,$6,$7)
+      ON CONFLICT(owner_user_id,idempotency_key) DO NOTHING
+      RETURNING id,owner_user_id,specialist_key,title`,
+      [owner.id,task.specialistKey,task.title,task.inputText,
+        JSON.stringify({
+          scope:"autonomous_platform_improvement",
+          cycleDate:day,
+          requiresCitations:true,
+          requiresOwnerReview:true,
+          noExternalActions:true,
+          noSpending:true,
+          noCodeChanges:true,
+          noPublishing:true
+        }),
+        idempotencyKey,task.inputText.length]);
+    const row = inserted.rows[0];
+    if (row) {
+      created++;
+      await addEvent(row,"autonomous_improvement_seeded",{
+        scope:"autonomous_platform_improvement",
+        cycleDate:day,
+        specialistKey:task.specialistKey,
+        requiresOwnerReview:true
+      });
+    }
+  }
+  return created;
+}
+
 function buildTaskSearchQuery(task:any): string {
   const context=task.input_context && typeof task.input_context==="object" ? task.input_context : {};
   const markets=Array.isArray(context.marketplaces) ? context.marketplaces.filter((value:any)=>typeof value==="string").slice(0,2).join(" ") : "";
@@ -570,7 +677,8 @@ export async function runScheduledAiTasks() {
   const weekOneSeeded=await seedWeekOneTasks();
   const weekTwoSeeded=await seedWeekTwoTasks();
   const productDraftSeeded=await seedAffiliateProductDraftTask();
-  const seeded=weekOneSeeded+weekTwoSeeded+productDraftSeeded;
+  const autonomousSeeded=await seedAutonomousImprovementTask();
+  const seeded=weekOneSeeded+weekTwoSeeded+productDraftSeeded+autonomousSeeded;
   const recovered=await recoverLegacyRateLimitedTasks();
   const waitingForSearchProvider=!process.env.TAVILY_API_KEY?.trim()
     && process.env.GEMINI_ALLOW_PAID_SEARCH_GROUNDING!=="true";
@@ -578,8 +686,8 @@ export async function runScheduledAiTasks() {
   // One provider request per scheduler run prevents bursts against free-tier quotas.
   if(await processOne()) processed=1;
   // Owner preference: no daily reports or notifications. Weekly summaries are reviewed manually.
-  console.info("WASLA scheduler finished",{seeded,processed,waitingForSearchProvider});
-  return { paused:false, seeded, recovered, processed, waitingForSearchProvider };
+  console.info("WASLA scheduler finished",{seeded,autonomousSeeded,processed,waitingForSearchProvider});
+  return { paused:false, seeded, autonomousSeeded, recovered, processed, waitingForSearchProvider };
 }
 
 async function main() {
