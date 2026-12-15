@@ -390,7 +390,7 @@ async function seedAutonomousImprovementTask(): Promise<number> {
 
   for (const owner of owners.rows) {
     const active = await db.query(`SELECT 1 FROM platform_ai_team_tasks
-      WHERE owner_user_id=$1 AND status IN ('queued','running') LIMIT 1`, [owner.id]);
+      WHERE owner_user_id=$1 AND status IN ('queued','running','needs_owner_review') LIMIT 1`, [owner.id]);
     if (active.rows.length) continue;
 
     const idempotencyKey = `autonomous-improvement-${day}-${task.specialistKey}`;
