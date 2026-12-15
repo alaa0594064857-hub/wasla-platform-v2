@@ -183,7 +183,8 @@ export default function LocalAIChat({ rtl }: Props) {
           <Text style={[styles.body, rtl && styles.right]}>
             {rtl ? "حمّل نموذج Llama 3.2 1B إلى مساحة WASLA الخاصة. بعد التنزيل يعمل الذكاء دون اتصال بالإنترنت." : "Download the Llama 3.2 1B model into WASLA's private storage. After download, inference works offline."}
           </Text>
-          <Text style={[styles.meta, rtl && styles.right]}>Llama 3.2 1B · Q4_K_M · ~808 MB</Text>
+          <Text style={[styles.meta, rtl && styles.right]}>Llama 3.2 1B · Q4_K_M · 808 MB</Text>
+          <Text style={[styles.license, rtl && styles.right]}>{rtl ? "الأوزان من Meta بصيغة GGUF بواسطة bartowski؛ تسري عليها رخصة Llama 3.2." : "Meta Llama 3.2 weights, GGUF quantized by bartowski; Llama 3.2 license applies."}</Text>
           <Pressable onPress={() => void downloadModel()} disabled={modelBusy} style={[styles.button, modelBusy && styles.disabled]}>
             {modelBusy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.buttonText}>{rtl ? "تنزيل نموذج WASLA" : "Download WASLA model"}</Text>}
           </Pressable>
@@ -245,6 +246,7 @@ const styles = StyleSheet.create({
   setup: { gap: 12 },
   body: { color: "#F3F0E8", fontSize: 14, lineHeight: 23 },
   meta: { color: "#D7C49E", fontSize: 12, fontWeight: "700" },
+  license: { color: "#9DAFBE", fontSize: 10, lineHeight: 15 },
   button: { backgroundColor: "#C7A25D", borderRadius: 12, paddingVertical: 14, alignItems: "center" },
   buttonText: { color: "#10243A", fontSize: 14, fontWeight: "900" },
   disabled: { opacity: 0.55 },
