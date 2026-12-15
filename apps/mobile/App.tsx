@@ -561,6 +561,7 @@ export default function App() {
           <Text style={[styles.screenTitle, rtl && styles.textRight]}>{rtl ? "مركز WASLA AI" : "WASLA AI workspace"}</Text>
           <AIWorkspace rtl={rtl} />
         </View>}
+      </ScrollView>
         {session?.user && <View style={styles.bottomNav}>
           {([
             { key: "home", ar: "الرئيسية", en: "Home", icon: "⌂" },
