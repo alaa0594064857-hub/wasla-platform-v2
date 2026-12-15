@@ -383,6 +383,7 @@ export default function App() {
       // Sign-out must remain possible even if device-token cleanup is unavailable.
     } finally {
       setPushToken("");
+      setActiveTab("home");
       await authClient.signOut();
       setPushBusy(false);
     }
