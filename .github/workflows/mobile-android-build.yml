@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   android-debug-apk:
@@ -51,7 +51,7 @@ jobs:
         working-directory: apps/mobile/android
         run: ./gradlew assembleDebug --no-daemon --console=plain --stacktrace --info --max-workers=2
 
-      - name: Upload installable APK
+      - name: Upload installable APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: wasla-android-local-ai-debug
@@ -59,3 +59,12 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      - name: Publish public APK download
+        if: github.event_name == 'workflow_dispatch'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: wasla-ai-android-${{ github.run_id }}
+          name: WASLA AI Android Test Build
+          body: Public test APK generated from the WASLA local AI mobile feature branch. This is a debug build for testing, not a Google Play release.
+          prerelease: true
+          files: apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
