@@ -1,0 +1,176 @@
+import React, { useCallback, useEffect, useState } from "react";
+import { ActivityIndicator, Pressable, Text, TextInput, View } from "react-native";
+import { API_BASE_URL, WaslaApiError } from "./api";
+import { authClient } from "./auth-client";
+
+type ChatMessage = { role: "user" | "assistant"; content: string };
+type AiStatus = { configured: boolean; managerEnabled: boolean; provider?: string; model?: string | null; limitations?: string[] };
+type AiTask = { id: string; specialistKey: string; title: string; status: string; resultText?: string | null; errorCode?: string | null; createdAt?: string };
+
+const specialists = [
+  "market_researcher", "product_analyst", "supplier_researcher",
+  "catalogue_manager", "sales_support", "logistics_analyst",
+  "translator", "financial_analyst", "quality_risk_reviewer",
+] as const;
+
+export default function AIWorkspace({ rtl }: { rtl: boolean }) {
+  const [status, setStatus] = useState<AiStatus | null>(null);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [tasks, setTasks] = useState<AiTask[]>([]);
+  const [draft, setDraft] = useState("");
+  const [goal, setGoal] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [taskBusy, setTaskBusy] = useState("");
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  const label = (ar: string, en: string) => rtl ? ar : en;
+  const styles = {
+    panel: { marginTop: 16, padding: 14, borderRadius: 14, backgroundColor: "#F8F6F0", borderWidth: 1, borderColor: "#E7DFD0" } as const,
+    title: { color: "#14283F", fontSize: 19, fontWeight: "900" as const },
+    muted: { color: "#626A72", fontSize: 12, lineHeight: 19 } as const,
+    input: { borderWidth: 1, borderColor: "#D8D1C2", borderRadius: 10, padding: 11, color: "#14283F", backgroundColor: "#FFFFFF", textAlign: rtl ? "right" as const : "left" as const },
+    button: { backgroundColor: "#14283F", borderRadius: 10, padding: 12, alignItems: "center" as const },
+    buttonText: { color: "#FFFFFF", fontWeight: "800" as const, fontSize: 13 },
+    card: { backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#ECE6D9", borderRadius: 10, padding: 11, gap: 6 } as const,
+    text: { color: "#14283F", fontSize: 13, lineHeight: 20, textAlign: rtl ? "right" as const : "left" as const },
+  };
+
+  const request = useCallback(async (path: string, method = "GET", body?: unknown) => {
+    const cookie = await authClient.getCookie();
+    if (!cookie) throw new WaslaApiError("AUTHENTICATION_REQUIRED", 401);
+    let response: Response;
+    try {
+      response = await fetch(`${API_BASE_URL}${path}`, {
+        method,
+        headers: { Accept: "application/json", Cookie: cookie, ...(body ? { "Content-Type": "application/json" } : {}) },
+        ...(body ? { body: JSON.stringify(body) } : {}),
+      });
+    } catch {
+      throw new WaslaApiError("NETWORK_ERROR");
+    }
+    let payload: any;
+    try { payload = await response.json(); } catch { throw new WaslaApiError("INVALID_SERVER_RESPONSE", response.status); }
+    if (!response.ok || payload?.success === false) {
+      throw new WaslaApiError(payload?.error || "REQUEST_FAILED", response.status);
+    }
+    return payload;
+  }, []);
+
+  const refresh = useCallback(async () => {
+    setError("");
+    try {
+      const [health, taskData] = await Promise.all([
+        request("/api/platform/ai/assistant"),
+        request("/api/platform/ai/tasks?limit=12"),
+      ]);
+      setStatus(health);
+      setTasks(Array.isArray(taskData.tasks) ? taskData.tasks : []);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : label("تعذر الاتصال بخدمات الذكاء الاصطناعي", "Could not connect to WASLA AI services"));
+    }
+  }, [request, rtl]);
+
+  useEffect(() => { void refresh(); }, [refresh]);
+
+  async function sendMessage() {
+    const content = draft.trim();
+    if (!content || busy) return;
+    const next = [...messages, { role: "user" as const, content }].slice(-12);
+    setMessages(next);
+    setDraft("");
+    setBusy(true);
+    setError("");
+    try {
+      const result = await request("/api/platform/ai/assistant", "POST", { messages: next });
+      setMessages([...next, { role: "assistant", content: String(result.reply || result.message || "") }]);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "AI_REQUEST_FAILED");
+    } finally { setBusy(false); }
+  }
+
+  async function dispatchGoal() {
+    const value = goal.trim();
+    if (!value || taskBusy) return;
+    setTaskBusy("dispatch");
+    setError("");
+    setNotice("");
+    try {
+      const result = await request("/api/platform/ai/tasks/dispatch", "POST", { goal: value });
+      setNotice(result.summary || label("تم إنشاء خطة مهام للمراجعة.", "A task plan was created for review."));
+      setGoal("");
+      await refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "TASK_DISPATCH_FAILED");
+    } finally { setTaskBusy(""); }
+  }
+
+  async function runTask(task: AiTask) {
+    if (taskBusy) return;
+    setTaskBusy(task.id);
+    setError("");
+    setNotice("");
+    try {
+      await request(`/api/platform/ai/tasks/${task.id}/execute`, "POST");
+      setNotice(label("اكتمل التنفيذ أو تم تسجيل حالة المهمة. حدّث القائمة لرؤية النتيجة.", "Execution completed or task state was recorded. Refresh to view the result."));
+      await refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "TASK_EXECUTION_FAILED");
+      await refresh();
+    } finally { setTaskBusy(""); }
+  }
+
+  return (
+    <View style={styles.panel}>
+      <Text style={[styles.title, { textAlign: rtl ? "right" : "left" }]}>{label("WASLA AI — مركز الذكاء", "WASLA AI — Intelligence Center")}</Text>
+      <Text style={[styles.muted, { textAlign: rtl ? "right" : "left" }]}>
+        {status ? (status.configured && status.managerEnabled
+          ? label("الخادم متصل ومهيأ. الردود استشارية وتستند إلى البيانات المسموح بها فقط.", "Server connected and configured. Responses are advisory and limited to permitted data.")
+          : label(`المزود مهيأ: ${status.configured ? "نعم" : "لا"} · المدير يعمل: ${status.managerEnabled ? "نعم" : "لا"}`, `Provider configured: ${status.configured ? "Yes" : "No"} · Manager enabled: ${status.managerEnabled ? "Yes" : "No"}`))
+          : label("جارٍ فحص اتصال الخادم وصلاحيات المالك...", "Checking server connection and owner permissions...")}
+      </Text>
+      <Pressable onPress={() => void refresh()} style={[styles.button, { marginTop: 8 }]}>
+        <Text style={styles.buttonText}>{label("تحديث الحالة والمهام", "Refresh status & tasks")}</Text>
+      </Pressable>
+
+      <Text style={[styles.title, { fontSize: 16, marginTop: 18, textAlign: rtl ? "right" : "left" }]}>{label("المساعد الذكي", "AI Assistant")}</Text>
+      {messages.map((message, index) => (
+        <View key={index} style={[styles.card, { marginTop: 7, backgroundColor: message.role === "user" ? "#F0E8D8" : "#FFFFFF" }]}>
+          <Text style={styles.muted}>{message.role === "user" ? label("أنت", "You") : "WASLA AI"}</Text>
+          <Text style={styles.text}>{message.content}</Text>
+        </View>
+      ))}
+      <TextInput value={draft} onChangeText={setDraft} multiline maxLength={3000} placeholder={label("اكتب سؤالك لوصلة AI...", "Ask WASLA AI...")} placeholderTextColor="#899099" style={[styles.input, { minHeight: 76, marginTop: 8, textAlignVertical: "top" }]} />
+      <Pressable onPress={() => void sendMessage()} disabled={busy || !draft.trim()} style={[styles.button, { marginTop: 8, opacity: busy || !draft.trim() ? 0.55 : 1 }]}>
+        {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.buttonText}>{label("إرسال إلى الذكاء الاصطناعي", "Send to AI")}</Text>}
+      </Pressable>
+
+      <Text style={[styles.title, { fontSize: 16, marginTop: 20, textAlign: rtl ? "right" : "left" }]}>{label("مكاتب الذكاء التسعة", "Nine AI Specialist Offices")}</Text>
+      <Text style={[styles.muted, { textAlign: rtl ? "right" : "left" }]}>{specialists.join(" · ")}</Text>
+      <TextInput value={goal} onChangeText={setGoal} multiline maxLength={5000} placeholder={label("اكتب هدفاً ليقسمه المدير إلى مهام...", "Describe a goal for the manager to delegate...")} placeholderTextColor="#899099" style={[styles.input, { minHeight: 70, marginTop: 8, textAlignVertical: "top" }]} />
+      <Pressable onPress={() => void dispatchGoal()} disabled={taskBusy !== "" || !goal.trim()} style={[styles.button, { marginTop: 8, opacity: taskBusy || !goal.trim() ? 0.55 : 1 }]}>
+        {taskBusy === "dispatch" ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.buttonText}>{label("إنشاء خطة مهام", "Create task plan")}</Text>}
+      </Pressable>
+
+      {tasks.map(task => (
+        <View key={task.id} style={[styles.card, { marginTop: 8 }]}>
+          <Text style={[styles.text, { fontWeight: "800" }]}>{task.title}</Text>
+          <Text style={styles.muted}>{task.specialistKey} · {task.status}</Text>
+          {task.resultText ? <Text style={styles.text}>{task.resultText}</Text> : null}
+          {task.errorCode ? <Text style={styles.muted}>{label("رمز الخطأ", "Error")}: {task.errorCode}</Text> : null}
+          {task.status === "queued" ? (
+            <Pressable onPress={() => void runTask(task)} disabled={!!taskBusy} style={styles.button}>
+              {taskBusy === task.id ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.buttonText}>{label("تنفيذ المهمة الآن", "Execute task now")}</Text>}
+            </Pressable>
+          ) : null}
+        </View>
+      ))}
+      {!tasks.length ? <Text style={[styles.muted, { marginTop: 8, textAlign: rtl ? "right" : "left" }]}>{label("لا توجد مهام مسجلة حالياً.", "No recorded tasks yet.")}</Text> : null}
+      {!!notice ? <Text style={[styles.muted, { marginTop: 8, color: "#18794E", textAlign: rtl ? "right" : "left" }]}>{notice}</Text> : null}
+      {!!error ? <Text style={{ color: "#B42318", fontSize: 12, marginTop: 8, textAlign: rtl ? "right" : "left" }}>{error}</Text> : null}
+      <Text style={[styles.muted, { marginTop: 12, textAlign: rtl ? "right" : "left" }]}>
+        {label("كل النتائج للمراجعة فقط. لا يوجد نشر منتجات أو تواصل مع الموردين أو شراء أو دفع تلقائي.", "All results require owner review. No product publishing, supplier contact, purchasing or automatic payments are enabled.")}
+      </Text>
+    </View>
+  );
+}
