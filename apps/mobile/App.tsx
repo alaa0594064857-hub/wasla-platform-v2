@@ -355,6 +355,7 @@ export default function App() {
   }
 
   useEffect(() => {
+    if (session?.user) setActiveTab("home");
     if (session?.user && !profile && !profileBusy) void loadProfile();
     if (!session?.user) { setProfile(null); setProfileMessage(""); }
   }, [session?.user?.id]);
@@ -425,7 +426,7 @@ export default function App() {
           <Text style={[styles.eyebrow, rtl && styles.textRight]}>{t.eyebrow}</Text>
           <Text style={[styles.title, rtl && styles.textRight]}>{t.title}</Text>
           <Text style={[styles.subtitle, rtl && styles.textRight]}>{t.subtitle}</Text>
-          <Pressable accessibilityRole="button" style={styles.primaryButton} onPress={() => void loadCatalogue()}>
+          <Pressable accessibilityRole="button" style={styles.primaryButton} onPress={() => { setActiveTab("shops"); void loadCatalogue(); }}>
             <Text style={styles.primaryButtonText}>{t.explore}</Text>
           </Pressable>
         </View>
