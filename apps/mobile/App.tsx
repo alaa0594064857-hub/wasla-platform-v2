@@ -439,12 +439,20 @@ export default function App() {
         ) : null}
 
         {(!session?.user || activeTab === "home") ? (
-        <View style={styles.grid}>
-          {modules.map((item) => (
-            <Pressable key={item.key} accessibilityRole="button" onPress={() => setActiveTab(item.key)} style={styles.moduleCard}>
-              <Text style={styles.moduleIcon}>{item.icon}</Text>
-              <Text style={[styles.moduleTitle, rtl && styles.textRight]}>{t[item.key]}</Text>
-                     {activeTab === "account" ? (
+          <View style={styles.grid}>
+            {modules.map((item) => (
+              <Pressable key={item.key} accessibilityRole="button" onPress={() => setActiveTab(item.key)} style={styles.moduleCard}>
+                <Text style={styles.moduleIcon}>{item.icon}</Text>
+                <Text style={[styles.moduleTitle, rtl && styles.textRight]}>{t[item.key]}</Text>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
+
+        <View style={styles.authCard}>
+          {session?.user ? (
+            <>
+              {activeTab === "account" ? (
                 <>
               <Text style={[styles.catalogueTitle, rtl && styles.textRight]}>{t.signedIn}: {session.user.name}</Text>
               <Text style={[styles.catalogueTitle, rtl && styles.textRight]}>{t.profile}</Text>
@@ -498,7 +506,7 @@ export default function App() {
               <Text style={[styles.productTitle, rtl && styles.textRight]}>{rtl ? product.title_ar : product.title_en}</Text>
               <Text style={[styles.productPrice, rtl && styles.textRight]}>{t.price}: {product.price} {product.currency}</Text>
               <Text style={[styles.productStatus, rtl && styles.textRight]}>{product.availability_status === "available" ? t.available : t.limited}</Text>
-            </Pressable>
+            </View>
           ))}
           {!catalogueLoading && !catalogueError && products.length === 0 && <Text style={[styles.noteText, rtl && styles.textRight]}>{t.empty}</Text>}
         </View>
@@ -507,9 +515,7 @@ export default function App() {
               {activeTab === "business" ? <BusinessHub rtl={rtl} /> : null}
               {activeTab === "trade" ? <TradeCenter rtl={rtl} /> : null}
               {activeTab === "messages" ? <MessagesCenter rtl={rtl} /> : null}
-              {activeTab === "ai" ? <AIWorkspace rtl={rtl} /> : null}ueButton}>
-                <Text style={styles.primaryButtonText}>{t.signOut}</Text>
-              </Pressable>
+              {activeTab === "ai" ? <AIWorkspace rtl={rtl} /> : null}
             </>
           ) : (
             <>
@@ -525,29 +531,24 @@ export default function App() {
                   ))}
                 </View>
               </> : null}
-              <TextInput value={email} onChangeText={(value) => { setEmail(value); setVerificationRetry(false); }} autoCapitalize="none" keyboardType="email-address" autoComplete="email" placeholder={t.email} sty        {!session?.user ? (
-        <View style={styles.catalogue}>
-          <Text style={[styles.catalogueTitle, rtl && styles.textRight]}>{t.shops}</Text>
-          <TextInput value={country} onChangeText={setCountry} autoCapitalize="characters" maxLength={2} placeholder={t.country} style={[styles.countryInput, rtl && styles.textRight]} />
-          <Pressable accessibilityRole="button" onPress={() => void loadCatalogue()} disabled={catalogueLoading} style={styles.catalogueButton}>
-            {catalogueLoading ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryButtonText}>{t.load}</Text>}
-          </Pressable>
-          {!!catalogueError && <Text style={styles.errorText}>{catalogueError}</Text>}
-          {products.map(product => (
-            <View key={product.id} style={styles.productCard}>
-              <Text style={[styles.productTitle, rtl && styles.textRight]}>{rtl ? product.title_ar : product.title_en}</Text>
-              <Text style={[styles.productPrice, rtl && styles.textRight]}>{t.price}: {product.price} {product.currency}</Text>
-              <Text style={[styles.productStatus, rtl && styles.textRight]}>{product.availability_status === "available" ? t.available : t.limited}</Text>
-            </View>
-          ))}
-          {!catalogueLoading && !catalogueError && products.length === 0 && <Text style={[styles.noteText, rtl && styles.textRight]}>{t.empty}</Text>}
-        </View>
-        ) : null}ess || authError === t.resetEmailSent ? styles.successText : styles.errorText]}>{authError}</Text>}
+              <TextInput value={email} onChangeText={(value) => { setEmail(value); setVerificationRetry(false); }} autoCapitalize="none" keyboardType="email-address" autoComplete="email" placeholder={t.email} style={[styles.countryInput, rtl && styles.textRight]} />
+              <TextInput value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" placeholder={t.password} style={[styles.countryInput, rtl && styles.textRight]} />
+              <Pressable accessibilityRole="button" onPress={() => void (authMode === "signin" ? handleSignIn() : handleSignUp())} disabled={authBusy || sessionLoading} style={styles.catalogueButton}>
+                {authBusy || sessionLoading ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryButtonText}>{authMode === "signin" ? t.signIn : t.createAccount}</Text>}
+              </Pressable>
+              {authMode === "signin" ? <Pressable accessibilityRole="button" onPress={() => void handlePasswordReset()} disabled={resetBusy || !email.trim()}>
+                <Text style={[styles.noteText, rtl && styles.textRight]}>{resetBusy ? (rtl ? "جارٍ إرسال الرابط..." : "Sending reset link...") : t.forgotPassword}</Text>
+              </Pressable> : null}
+              <Pressable accessibilityRole="button" onPress={() => { setAuthMode(authMode === "signin" ? "signup" : "signin"); setAuthError(""); }}>
+                <Text style={[styles.noteText, rtl && styles.textRight]}>{authMode === "signin" ? t.createAccount : t.haveAccount}</Text>
+              </Pressable>
+              {!!authError && <Text style={[authError === t.signUpSuccess || authError === t.resetEmailSent ? styles.successText : styles.errorText]}>{authError}</Text>}
               {verificationRetry ? <Pressable accessibilityRole="button" onPress={() => void handleResendVerification()} disabled={authBusy || !email.trim()}><Text style={[styles.noteText, rtl && styles.textRight]}>{authBusy ? (rtl ? "جارٍ الإرسال..." : "Sending...") : t.resendVerification}</Text></Pressable> : null}
             </>
           )}
         </View>
 
+        {!session?.user ? (
         <View style={styles.catalogue}>
           <Text style={[styles.catalogueTitle, rtl && styles.textRight]}>{t.shops}</Text>
           <TextInput value={country} onChangeText={setCountry} autoCapitalize="characters" maxLength={2} placeholder={t.country} style={[styles.countryInput, rtl && styles.textRight]} />
@@ -564,6 +565,7 @@ export default function App() {
           ))}
           {!catalogueLoading && !catalogueError && products.length === 0 && <Text style={[styles.noteText, rtl && styles.textRight]}>{t.empty}</Text>}
         </View>
+        ) : null}
 
         <View style={styles.note}>
           <Text style={[styles.noteText, rtl && styles.textRight]}>{t.setup}</Text>
@@ -649,4 +651,3 @@ const styles = StyleSheet.create({
   noteText: { color: "#626A72", fontSize: 12, lineHeight: 19 },
   footer: { marginTop: 28, textAlign: "center", color: "#899099", fontSize: 12 }
 });
-        ) : null}
