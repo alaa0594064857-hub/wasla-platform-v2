@@ -21,6 +21,7 @@ export default function AIWorkspace({ rtl }: { rtl: boolean }) {
   const [goal, setGoal] = useState("");
   const [busy, setBusy] = useState(false);
   const [taskBusy, setTaskBusy] = useState("");
+  const [refreshBusy, setRefreshBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -58,7 +59,10 @@ export default function AIWorkspace({ rtl }: { rtl: boolean }) {
   }, []);
 
   const refresh = useCallback(async () => {
+    if (refreshBusy) return;
+    setRefreshBusy(true);
     setError("");
+    setNotice("");
     try {
       const [health, taskData] = await Promise.all([
         request("/api/platform/ai/assistant"),
@@ -68,8 +72,10 @@ export default function AIWorkspace({ rtl }: { rtl: boolean }) {
       setTasks(Array.isArray(taskData.tasks) ? taskData.tasks : []);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : label("تعذر الاتصال بخدمات الذكاء الاصطناعي", "Could not connect to WASLA AI services"));
+    } finally {
+      setRefreshBusy(false);
     }
-  }, [request, rtl]);
+  }, [request, rtl, refreshBusy]);
 
   useEffect(() => { void refresh(); }, [refresh]);
 
@@ -129,8 +135,8 @@ export default function AIWorkspace({ rtl }: { rtl: boolean }) {
           : label(`المزود مهيأ: ${status.configured ? "نعم" : "لا"} · المدير يعمل: ${status.managerEnabled ? "نعم" : "لا"}`, `Provider configured: ${status.configured ? "Yes" : "No"} · Manager enabled: ${status.managerEnabled ? "Yes" : "No"}`))
           : label("جارٍ فحص اتصال الخادم وصلاحيات المالك...", "Checking server connection and owner permissions...")}
       </Text>
-      <Pressable onPress={() => void refresh()} style={[styles.button, { marginTop: 8 }]}>
-        <Text style={styles.buttonText}>{label("تحديث الحالة والمهام", "Refresh status & tasks")}</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel={label("تحديث الحالة والمهام", "Refresh status and tasks")} onPress={() => void refresh()} disabled={refreshBusy} android_ripple={{ color: "#304761" }} style={[styles.button, { marginTop: 8, minHeight: 46, justifyContent: "center", opacity: refreshBusy ? 0.75 : 1 }]}>
+        {refreshBusy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.buttonText}>{label("تحديث الحالة والمهام", "Refresh status & tasks")}</Text>}
       </Pressable>
 
       <Text style={[styles.title, { fontSize: 16, marginTop: 18, textAlign: rtl ? "right" : "left" }]}>{label("المساعد الذكي", "AI Assistant")}</Text>
