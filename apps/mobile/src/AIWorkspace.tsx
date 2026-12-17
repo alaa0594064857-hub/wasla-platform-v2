@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, Text, TextInput, View } from "react-native";
+import * as Clipboard from "expo-clipboard";
 import { API_BASE_URL, WaslaApiError } from "./api";
 import { authClient } from "./auth-client";
 
@@ -24,6 +25,7 @@ export default function AIWorkspace({ rtl }: { rtl: boolean }) {
   const [refreshBusy, setRefreshBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [copiedId, setCopiedId] = useState("");
 
   const label = (ar: string, en: string) => rtl ? ar : en;
   const styles = {
@@ -35,6 +37,8 @@ export default function AIWorkspace({ rtl }: { rtl: boolean }) {
     buttonText: { color: "#FFFFFF", fontWeight: "800" as const, fontSize: 13 },
     card: { backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#ECE6D9", borderRadius: 10, padding: 11, gap: 6 } as const,
     text: { color: "#14283F", fontSize: 13, lineHeight: 20, textAlign: rtl ? "right" as const : "left" as const },
+    copyButton: { alignSelf: rtl ? "flex-end" as const : "flex-start" as const, borderWidth: 1, borderColor: "#C7A45B", borderRadius: 9, paddingVertical: 8, paddingHorizontal: 12, marginTop: 5 },
+    copyButtonText: { color: "#14283F", fontWeight: "800" as const, fontSize: 12 },
   };
 
   const request = useCallback(async (path: string, method = "GET", body?: unknown) => {
@@ -95,6 +99,16 @@ export default function AIWorkspace({ rtl }: { rtl: boolean }) {
     } finally { setBusy(false); }
   }
 
+  async function copyText(id: string, content: string) {
+    try {
+      await Clipboard.setStringAsync(content);
+      setCopiedId(id);
+      setError("");
+    } catch {
+      setError(label("تعذر نسخ النص. حاول مرة أخرى.", "Could not copy the text. Please try again."));
+    }
+  }
+
   async function dispatchGoal() {
     const value = goal.trim();
     if (!value || taskBusy) return;
@@ -144,6 +158,11 @@ export default function AIWorkspace({ rtl }: { rtl: boolean }) {
         <View key={index} style={[styles.card, { marginTop: 7, backgroundColor: message.role === "user" ? "#F0E8D8" : "#FFFFFF" }]}>
           <Text style={styles.muted}>{message.role === "user" ? label("أنت", "You") : "WASLA AI"}</Text>
           <Text style={styles.text}>{message.content}</Text>
+          {message.role === "assistant" ? (
+            <Pressable accessibilityRole="button" accessibilityLabel={label("نسخ الرد", "Copy response")} onPress={() => void copyText(`message-${index}`, message.content)} style={styles.copyButton}>
+              <Text style={styles.copyButtonText}>{copiedId === `message-${index}` ? label("تم النسخ ✓", "Copied ✓") : label("نسخ الرد", "Copy response")}</Text>
+            </Pressable>
+          ) : null}
         </View>
       ))}
       <TextInput value={draft} onChangeText={setDraft} multiline maxLength={3000} placeholder={label("اكتب سؤالك لوصلة AI...", "Ask WASLA AI...")} placeholderTextColor="#899099" style={[styles.input, { minHeight: 76, marginTop: 8, textAlignVertical: "top" }]} />
@@ -162,7 +181,14 @@ export default function AIWorkspace({ rtl }: { rtl: boolean }) {
         <View key={task.id} style={[styles.card, { marginTop: 8 }]}>
           <Text style={[styles.text, { fontWeight: "800" }]}>{task.title}</Text>
           <Text style={styles.muted}>{task.specialistKey} · {task.status}</Text>
-          {task.resultText ? <Text style={styles.text}>{task.resultText}</Text> : null}
+          {task.resultText ? (
+            <>
+              <Text style={styles.text}>{task.resultText}</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel={label("نسخ النتيجة كاملة", "Copy full result")} onPress={() => void copyText(`task-${task.id}`, `${task.title}\\n${task.specialistKey} · ${task.status}\\n\\n${task.resultText || ""}`)} style={styles.copyButton}>
+                <Text style={styles.copyButtonText}>{copiedId === `task-${task.id}` ? label("تم النسخ ✓", "Copied ✓") : label("نسخ النتيجة كاملة", "Copy full result")}</Text>
+              </Pressable>
+            </>
+          ) : null}
           {task.errorCode ? <Text style={styles.muted}>{label("رمز الخطأ", "Error")}: {task.errorCode}</Text> : null}
           {task.status === "queued" ? (
             <Pressable onPress={() => void runTask(task)} disabled={!!taskBusy} style={styles.button}>
