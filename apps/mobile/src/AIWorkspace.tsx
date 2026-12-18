@@ -92,7 +92,7 @@ export default function AIWorkspace({ rtl }: { rtl: boolean }) {
     try {
       const [health, taskData] = await Promise.all([
         request("/api/platform/ai/assistant"),
-        request("/api/platform/ai/tasks?limit=12"),
+        request(selectedSpecialist ? `/api/platform/ai/tasks?limit=50&specialistKey=${encodeURIComponent(selectedSpecialist)}` : "/api/platform/ai/tasks?limit=12"),
       ]);
       setStatus(health);
       setTasks(Array.isArray(taskData.tasks) ? taskData.tasks : []);
@@ -102,7 +102,7 @@ export default function AIWorkspace({ rtl }: { rtl: boolean }) {
       refreshLock.current = false;
       setRefreshBusy(false);
     }
-  }, [request]);
+  }, [request, selectedSpecialist]);
 
   useEffect(() => { void refresh(); }, [refresh]);
 
