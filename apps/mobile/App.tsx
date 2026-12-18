@@ -164,6 +164,7 @@ const modules = [
 
 export default function App() {
   const [language, setLanguage] = useState<Language>("ar");
+  const [activeTab, setActiveTab] = useState<"home" | "shops" | "business" | "trade" | "messages" | "ai" | "account">("home");
   const t = useMemo(() => copy[language], [language]);
   const rtl = t.direction === "rtl";
   const [country, setCountry] = useState("TR");
@@ -354,6 +355,7 @@ export default function App() {
   }
 
   useEffect(() => {
+    if (session?.user) setActiveTab("home");
     if (session?.user && !profile && !profileBusy) void loadProfile();
     if (!session?.user) { setProfile(null); setProfileMessage(""); }
   }, [session?.user?.id]);
@@ -419,32 +421,40 @@ export default function App() {
           </Pressable>
         </View>
 
+        {(!session?.user || activeTab === "home") ? (
         <View style={[styles.hero, rtl && styles.alignEnd]}>
           <Text style={[styles.eyebrow, rtl && styles.textRight]}>{t.eyebrow}</Text>
           <Text style={[styles.title, rtl && styles.textRight]}>{t.title}</Text>
           <Text style={[styles.subtitle, rtl && styles.textRight]}>{t.subtitle}</Text>
-          <Pressable accessibilityRole="button" style={styles.primaryButton} onPress={() => void loadCatalogue()}>
+          <Pressable accessibilityRole="button" style={styles.primaryButton} onPress={() => { setActiveTab("shops"); void loadCatalogue(); }}>
             <Text style={styles.primaryButtonText}>{t.explore}</Text>
           </Pressable>
         </View>
+        ) : null}
 
+        {(!session?.user || activeTab === "home") ? (
         <View style={[styles.sectionHeader, rtl && styles.rowRtl]}>
           <Text style={[styles.sectionTitle, rtl && styles.textRight]}>{t.account}</Text>
           <View style={styles.goldLine} />
         </View>
+        ) : null}
 
-        <View style={styles.grid}>
-          {modules.map((item) => (
-            <View key={item.key} style={styles.moduleCard}>
-              <Text style={styles.moduleIcon}>{item.icon}</Text>
-              <Text style={[styles.moduleTitle, rtl && styles.textRight]}>{t[item.key]}</Text>
-            </View>
-          ))}
-        </View>
+        {(!session?.user || activeTab === "home") ? (
+          <View style={styles.grid}>
+            {modules.map((item) => (
+              <Pressable key={item.key} accessibilityRole="button" onPress={() => setActiveTab(item.key)} style={styles.moduleCard}>
+                <Text style={styles.moduleIcon}>{item.icon}</Text>
+                <Text style={[styles.moduleTitle, rtl && styles.textRight]}>{t[item.key]}</Text>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
 
         <View style={styles.authCard}>
           {session?.user ? (
             <>
+              {activeTab === "account" ? (
+                <>
               <Text style={[styles.catalogueTitle, rtl && styles.textRight]}>{t.signedIn}: {session.user.name}</Text>
               <Text style={[styles.catalogueTitle, rtl && styles.textRight]}>{t.profile}</Text>
               {profileBusy && !profile ? <ActivityIndicator color="#14283F" /> : null}
@@ -476,15 +486,37 @@ export default function App() {
                 {pushBusy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryButtonText}>{pushToken ? t.notificationsEnabled : t.enableNotifications}</Text>}
               </Pressable>
               {!!pushMessage && <Text style={pushToken ? styles.successText : styles.errorText}>{pushMessage}</Text>}
-              <MemberStorefront rtl={rtl} />
-              <BusinessHub rtl={rtl} />
-              <TradeCenter rtl={rtl} />
-              <MessagesCenter rtl={rtl} />
-              <NotificationsCenter rtl={rtl} />
-              <AIWorkspace rtl={rtl} />
+                  <NotificationsCenter rtl={rtl} />
               <Pressable accessibilityRole="button" onPress={() => void handleSignOut()} disabled={pushBusy} style={styles.catalogueButton}>
                 <Text style={styles.primaryButtonText}>{t.signOut}</Text>
               </Pressable>
+                </>
+              ) : null}
+              {activeTab === "shops" ? (
+                <>
+                  <MemberStorefront rtl={rtl} />
+        <View style={styles.catalogue}>
+          <Text style={[styles.catalogueTitle, rtl && styles.textRight]}>{t.shops}</Text>
+          <TextInput value={country} onChangeText={setCountry} autoCapitalize="characters" maxLength={2} placeholder={t.country} style={[styles.countryInput, rtl && styles.textRight]} />
+          <Pressable accessibilityRole="button" onPress={() => void loadCatalogue()} disabled={catalogueLoading} style={styles.catalogueButton}>
+            {catalogueLoading ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryButtonText}>{t.load}</Text>}
+          </Pressable>
+          {!!catalogueError && <Text style={styles.errorText}>{catalogueError}</Text>}
+          {products.map(product => (
+            <View key={product.id} style={styles.productCard}>
+              <Text style={[styles.productTitle, rtl && styles.textRight]}>{rtl ? product.title_ar : product.title_en}</Text>
+              <Text style={[styles.productPrice, rtl && styles.textRight]}>{t.price}: {product.price} {product.currency}</Text>
+              <Text style={[styles.productStatus, rtl && styles.textRight]}>{product.availability_status === "available" ? t.available : t.limited}</Text>
+            </View>
+          ))}
+          {!catalogueLoading && !catalogueError && products.length === 0 && <Text style={[styles.noteText, rtl && styles.textRight]}>{t.empty}</Text>}
+        </View>
+                </>
+              ) : null}
+              {activeTab === "business" ? <BusinessHub rtl={rtl} /> : null}
+              {activeTab === "trade" ? <TradeCenter rtl={rtl} /> : null}
+              {activeTab === "messages" ? <MessagesCenter rtl={rtl} /> : null}
+              {activeTab === "ai" ? <AIWorkspace rtl={rtl} /> : null}
             </>
           ) : (
             <>
@@ -517,6 +549,7 @@ export default function App() {
           )}
         </View>
 
+        {!session?.user ? (
         <View style={styles.catalogue}>
           <Text style={[styles.catalogueTitle, rtl && styles.textRight]}>{t.shops}</Text>
           <TextInput value={country} onChangeText={setCountry} autoCapitalize="characters" maxLength={2} placeholder={t.country} style={[styles.countryInput, rtl && styles.textRight]} />
@@ -533,18 +566,46 @@ export default function App() {
           ))}
           {!catalogueLoading && !catalogueError && products.length === 0 && <Text style={[styles.noteText, rtl && styles.textRight]}>{t.empty}</Text>}
         </View>
+        ) : null}
 
         <View style={styles.note}>
           <Text style={[styles.noteText, rtl && styles.textRight]}>{t.setup}</Text>
         </View>
         <Text style={styles.footer}>{t.footer}</Text>
       </ScrollView>
+      {session?.user ? (
+        <View style={styles.bottomNav}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.bottomNavContent}>
+            {([
+              { key: "home", ar: "الرئيسية", en: "Home", icon: "⌂" },
+              { key: "shops", ar: "المتاجر", en: "Shops", icon: "▦" },
+              { key: "business", ar: "الأعمال", en: "Business", icon: "◈" },
+              { key: "trade", ar: "التجارة", en: "Trade", icon: "⇄" },
+              { key: "messages", ar: "الرسائل", en: "Messages", icon: "✉" },
+              { key: "ai", ar: "الذكاء", en: "AI", icon: "✦" },
+              { key: "account", ar: "حسابي", en: "Account", icon: "●" }
+            ] as const).map(item => (
+              <Pressable key={item.key} accessibilityRole="button" accessibilityState={{ selected: activeTab === item.key }} onPress={() => setActiveTab(item.key)} style={[styles.navItem, activeTab === item.key && styles.navItemActive]}>
+                <Text style={[styles.navIcon, activeTab === item.key && styles.navTextActive]}>{item.icon}</Text>
+                <Text style={[styles.navLabel, activeTab === item.key && styles.navTextActive]}>{rtl ? item.ar : item.en}</Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+        </View>
+      ) : null}
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: "#F7F4EC" },
+  bottomNav: { borderTopWidth: 1, borderTopColor: "#E8E1D4", backgroundColor: "#FFFFFF", paddingVertical: 7 },
+  bottomNavContent: { flexGrow: 1, justifyContent: "space-around", paddingHorizontal: 6, gap: 4 },
+  navItem: { minWidth: 66, alignItems: "center", justifyContent: "center", paddingHorizontal: 8, paddingVertical: 7, borderRadius: 12, gap: 3 },
+  navItemActive: { backgroundColor: "#14283F" },
+  navIcon: { color: "#A17B3D", fontSize: 19, fontWeight: "800" },
+  navLabel: { color: "#536171", fontSize: 10, fontWeight: "700" },
+  navTextActive: { color: "#FFFFFF" },
   page: { flexGrow: 1, paddingHorizontal: 22, paddingTop: 16, paddingBottom: 32 },
   header: { minHeight: 54, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   rowRtl: { flexDirection: "row-reverse" },
