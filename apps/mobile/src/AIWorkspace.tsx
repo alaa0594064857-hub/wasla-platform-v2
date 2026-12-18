@@ -199,7 +199,7 @@ export default function AIWorkspace({ rtl }: { rtl: boolean }) {
       {tasks.map(task => (
         <View key={task.id} style={[styles.card, { marginTop: 8 }]}>
           <Text style={[styles.text, { fontWeight: "800" }]}>{task.title}</Text>
-          <Text style={styles.muted}>{{specialistNames[task.specialistKey] || "مكتب الذكاء"} · {statusNames[task.status] || "الحالة غير محددة"}</Text>
+          <Text style={styles.muted}>{specialistNames[task.specialistKey] || "مكتب الذكاء"} · {statusNames[task.status] || "الحالة غير محددة"}</Text>
           {task.resultText ? (
             <>
               <Text style={styles.text}>{task.resultText}</Text>
