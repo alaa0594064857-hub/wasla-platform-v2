@@ -289,10 +289,12 @@ describe("WASLA owner digital team task API", () => {
       }
       return { rows: [], rowCount: 0 };
     });
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({ candidates: [{ content: { parts: [{ text: "النتيجة: تحليل مبني على المصدر." }] } }] }),
-    }));
+    const originalFetch = globalThis.fetch;
+    vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL, init?: RequestInit) =>
+      String(input).startsWith("https://generativelanguage.googleapis.com/")
+        ? Promise.resolve({ ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: "النتيجة: تحليل مبني على المصدر." }] } }] }) } as Response)
+        : originalFetch(input, init)
+    ));
     const base = await startServer();
     const response = await fetch(base + "/api/platform/ai/tasks/11111111-1111-4111-8111-111111111111/execute", { method: "POST" });
     const data = await response.json();
@@ -319,10 +321,12 @@ describe("WASLA owner digital team task API", () => {
       }
       return { rows: [], rowCount: 0 };
     });
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({ candidates: [{ content: { parts: [{ text: "تحليل أولي." }] } }] }),
-    }));
+    const originalFetch = globalThis.fetch;
+    vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL, init?: RequestInit) =>
+      String(input).startsWith("https://generativelanguage.googleapis.com/")
+        ? Promise.resolve({ ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: "تحليل أولي." }] } }] }) } as Response)
+        : originalFetch(input, init)
+    ));
     const base = await startServer();
     const response = await fetch(base + "/api/platform/ai/tasks/11111111-1111-4111-8111-111111111111/execute", { method: "POST" });
     expect(response.status).toBe(200);
