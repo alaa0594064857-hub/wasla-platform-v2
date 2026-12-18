@@ -11,6 +11,7 @@ import MessagesCenter from "./src/MessagesCenter";
 import NotificationsCenter from "./src/NotificationsCenter";
 import AIWorkspace from "./src/AIWorkspace";
 import TradeCenter from "./src/TradeCenter";
+import NativeTabBar, { type WaslaTab } from "./src/navigation/NativeTabBar";
 import {
   Pressable,
   SafeAreaView,
@@ -164,6 +165,7 @@ const modules = [
 
 export default function App() {
   const [language, setLanguage] = useState<Language>("ar");
+  const [activeTab, setActiveTab] = useState<WaslaTab>("home");
   const t = useMemo(() => copy[language], [language]);
   const rtl = t.direction === "rtl";
   const [country, setCountry] = useState("TR");
@@ -381,6 +383,7 @@ export default function App() {
       // Sign-out must remain possible even if device-token cleanup is unavailable.
     } finally {
       setPushToken("");
+      setActiveTab("home");
       await authClient.signOut();
       setPushBusy(false);
     }
@@ -419,6 +422,8 @@ export default function App() {
           </Pressable>
         </View>
 
+        {!session?.user ? (
+          <>
         <View style={[styles.hero, rtl && styles.alignEnd]}>
           <Text style={[styles.eyebrow, rtl && styles.textRight]}>{t.eyebrow}</Text>
           <Text style={[styles.title, rtl && styles.textRight]}>{t.title}</Text>
@@ -442,10 +447,15 @@ export default function App() {
           ))}
         </View>
 
+          </>
+        ) : null}
+
         <View style={styles.authCard}>
           {session?.user ? (
             <>
               <Text style={[styles.catalogueTitle, rtl && styles.textRight]}>{t.signedIn}: {session.user.name}</Text>
+              {activeTab === "home" ? (
+                <>
               <Text style={[styles.catalogueTitle, rtl && styles.textRight]}>{t.profile}</Text>
               {profileBusy && !profile ? <ActivityIndicator color="#14283F" /> : null}
               {profile ? (
@@ -476,12 +486,18 @@ export default function App() {
                 {pushBusy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryButtonText}>{pushToken ? t.notificationsEnabled : t.enableNotifications}</Text>}
               </Pressable>
               {!!pushMessage && <Text style={pushToken ? styles.successText : styles.errorText}>{pushMessage}</Text>}
-              <MemberStorefront rtl={rtl} />
-              <BusinessHub rtl={rtl} />
-              <TradeCenter rtl={rtl} />
-              <MessagesCenter rtl={rtl} />
-              <NotificationsCenter rtl={rtl} />
-              <AIWorkspace rtl={rtl} />
+                </>
+              ) : null}
+              {activeTab === "shops" ? (
+                <>
+                  <MemberStorefront rtl={rtl} />
+                </>
+              ) : null}
+              {activeTab === "business" ? <BusinessHub rtl={rtl} /> : null}
+              {activeTab === "trade" ? <TradeCenter rtl={rtl} /> : null}
+              {activeTab === "messages" ? <MessagesCenter rtl={rtl} /> : null}
+              {activeTab === "ai" ? <AIWorkspace rtl={rtl} /> : null}
+              {activeTab === "home" ? <NotificationsCenter rtl={rtl} /> : null}
               <Pressable accessibilityRole="button" onPress={() => void handleSignOut()} disabled={pushBusy} style={styles.catalogueButton}>
                 <Text style={styles.primaryButtonText}>{t.signOut}</Text>
               </Pressable>
@@ -517,6 +533,7 @@ export default function App() {
           )}
         </View>
 
+        {(!session?.user || activeTab === "shops") ? (
         <View style={styles.catalogue}>
           <Text style={[styles.catalogueTitle, rtl && styles.textRight]}>{t.shops}</Text>
           <TextInput value={country} onChangeText={setCountry} autoCapitalize="characters" maxLength={2} placeholder={t.country} style={[styles.countryInput, rtl && styles.textRight]} />
@@ -534,11 +551,14 @@ export default function App() {
           {!catalogueLoading && !catalogueError && products.length === 0 && <Text style={[styles.noteText, rtl && styles.textRight]}>{t.empty}</Text>}
         </View>
 
+        ) : null}
+
         <View style={styles.note}>
           <Text style={[styles.noteText, rtl && styles.textRight]}>{t.setup}</Text>
         </View>
         <Text style={styles.footer}>{t.footer}</Text>
       </ScrollView>
+      {session?.user ? <NativeTabBar activeTab={activeTab} onSelect={setActiveTab} rtl={rtl} /> : null}
     </SafeAreaView>
   );
 }
