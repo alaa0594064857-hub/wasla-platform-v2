@@ -4,6 +4,8 @@ import { createServer, type Server } from "node:http";
 const mocks = vi.hoisted(() => ({ authorize: vi.fn(), query: vi.fn() }));
 vi.mock("./platform-security.mjs", () => ({ authorizePlatformPermission: mocks.authorize }));
 vi.mock("./database.js", () => ({ getDatabasePool: () => ({ query: mocks.query, connect: async () => ({ query: mocks.query, release: vi.fn() }) }) }));
+vi.mock("./tavily-search.mjs", () => ({ searchTavily: vi.fn() }));
+import { searchTavily } from "./tavily-search.mjs";
 
 let handler: (request: import("node:http").IncomingMessage, response: import("node:http").ServerResponse) => Promise<void>;
 let server: Server | undefined;
@@ -40,6 +42,8 @@ afterEach(async () => {
   if (server?.listening) await new Promise<void>((resolve, reject) => server!.close(error => error ? reject(error) : resolve()));
   server = undefined;
   vi.resetAllMocks();
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
 });
 
 describe("WASLA owner digital team task API", () => {
@@ -262,6 +266,72 @@ describe("WASLA owner digital team task API", () => {
     const update = mocks.query.mock.calls.find(call => String(call[0]).includes("SET status = $3"));
     expect(update?.[1]).toEqual(["11111111-1111-4111-8111-111111111111", "owner-1", "rejected"]);
     expect(mocks.query.mock.calls.some(call => String(call[0]).includes("INSERT INTO platform_ai_team_task_events") && call[1]?.[2] === "task_result_rejected")).toBe(true);
+  });
+
+  it("executes a manually triggered research task with real Tavily sources and saves the evidence", async () => {
+    vi.stubEnv("GEMINI_API_KEY", "test-gemini-key");
+    vi.stubEnv("TAVILY_API_KEY", "test-tavily-key");
+    vi.stubEnv("GEMINI_MODEL", "test-model");
+    vi.mocked(searchTavily).mockResolvedValueOnce([
+      { title: "Official market source", uri: "https://example.com/market", content: "Source-backed market evidence." },
+    ]);
+    mocks.query.mockImplementation(async (sql: string) => {
+      const statement = String(sql);
+      if (statement.includes("FROM platform_ai_manager_control WHERE")) {
+        return { rows: [{ enabled: true, pausedReason: null }] };
+      }
+      if (statement.includes("FROM platform_ai_provider_state")) return { rows: [] };
+      if (statement.includes("SET status = 'running'")) {
+        return { rows: [{ id: "11111111-1111-4111-8111-111111111111", specialistKey: "market_researcher", title: "Market research", inputText: "Research demand", inputContext: {}, attemptCount: 1 }] };
+      }
+      if (statement.includes("SET status = 'needs_owner_review'")) {
+        return { rows: [{ id: "11111111-1111-4111-8111-111111111111", specialistKey: "market_researcher", title: "Market research", status: "needs_owner_review", resultText: String(mocks.query.mock.calls.find(call => statement.includes("SET status = 'needs_owner_review'"))?.[1]?.[2] || "") }] };
+      }
+      return { rows: [], rowCount: 0 };
+    });
+    const originalFetch = globalThis.fetch;
+    vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL, init?: RequestInit) =>
+      String(input).startsWith("https://generativelanguage.googleapis.com/")
+        ? Promise.resolve({ ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: "النتيجة: تحليل مبني على المصدر." }] } }] }) } as Response)
+        : originalFetch(input, init)
+    ));
+    const base = await startServer();
+    const response = await fetch(base + "/api/platform/ai/tasks/11111111-1111-4111-8111-111111111111/execute", { method: "POST" });
+    const data = await response.json();
+    expect(response.status).toBe(200);
+    expect(data.success).toBe(true);
+    expect(data.task.status).toBe("needs_owner_review");
+    expect(searchTavily).toHaveBeenCalledWith("Market research. Research demand", "test-tavily-key");
+    expect(String(mocks.query.mock.calls.find(call => String(call[0]).includes("SET status = 'needs_owner_review'"))?.[1]?.[2])).toContain("https://example.com/market");
+    expect(mocks.query.mock.calls.some(call => String(call[0]).includes("INSERT INTO platform_ai_team_task_events") && call[1]?.[4] === "task_result_ready")).toBe(true);
+  });
+
+  it("labels research as unverified when no external search provider is configured", async () => {
+    vi.stubEnv("GEMINI_API_KEY", "test-gemini-key");
+    vi.stubEnv("TAVILY_API_KEY", "");
+    mocks.query.mockImplementation(async (sql: string) => {
+      const statement = String(sql);
+      if (statement.includes("FROM platform_ai_manager_control WHERE")) return { rows: [{ enabled: true, pausedReason: null }] };
+      if (statement.includes("FROM platform_ai_provider_state")) return { rows: [] };
+      if (statement.includes("SET status = 'running'")) {
+        return { rows: [{ id: "11111111-1111-4111-8111-111111111111", specialistKey: "market_researcher", title: "Market research", inputText: "Research demand", inputContext: {}, attemptCount: 1 }] };
+      }
+      if (statement.includes("SET status = 'needs_owner_review'")) {
+        return { rows: [{ id: "11111111-1111-4111-8111-111111111111", specialistKey: "market_researcher", title: "Market research", status: "needs_owner_review", resultText: String(mocks.query.mock.calls.find(call => String(call[0]).includes("SET status = 'needs_owner_review'"))?.[1]?.[2] || "") }] };
+      }
+      return { rows: [], rowCount: 0 };
+    });
+    const originalFetch = globalThis.fetch;
+    vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL, init?: RequestInit) =>
+      String(input).startsWith("https://generativelanguage.googleapis.com/")
+        ? Promise.resolve({ ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: "تحليل أولي." }] } }] }) } as Response)
+        : originalFetch(input, init)
+    ));
+    const base = await startServer();
+    const response = await fetch(base + "/api/platform/ai/tasks/11111111-1111-4111-8111-111111111111/execute", { method: "POST" });
+    expect(response.status).toBe(200);
+    expect(searchTavily).not.toHaveBeenCalled();
+    expect(String(mocks.query.mock.calls.find(call => String(call[0]).includes("SET status = 'needs_owner_review'"))?.[1]?.[2])).toContain("لم يُنفذ بحث خارجي موثق");
   });
 
   it("creates a queued task without executing it and marks owner review as required", async () => {
