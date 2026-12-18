@@ -27,7 +27,26 @@ export default function AIWorkspace({ rtl }: { rtl: boolean }) {
   const [notice, setNotice] = useState("");
   const [copiedId, setCopiedId] = useState("");
 
-  const label = (ar: string, en: string) => rtl ? ar : en;
+  const label = (ar: string, _en: string) => ar;
+  const specialistNames: Record<string, string> = {
+    market_researcher: "باحث الأسواق", product_analyst: "محلل المنتجات", supplier_researcher: "باحث الموردين",
+    catalogue_manager: "مدير الكتالوج", sales_support: "دعم المبيعات", logistics_analyst: "محلل الخدمات اللوجستية",
+    translator: "المترجم", financial_analyst: "المحلل المالي", quality_risk_reviewer: "مراجع الجودة والمخاطر",
+  };
+  const statusNames: Record<string, string> = {
+    queued: "بانتظار التنفيذ", pending: "قيد الانتظار", running: "قيد التنفيذ", in_progress: "قيد التنفيذ",
+    completed: "مكتملة", succeeded: "ناجحة", failed: "فشلت", cancelled: "ملغاة", needs_review: "تحتاج إلى مراجعة",
+  };
+  const displayError = (value: unknown) => {
+    const code = value instanceof Error ? value.message : String(value || "");
+    const errors: Record<string, string> = {
+      AUTHENTICATION_REQUIRED: "يرجى تسجيل الدخول أولاً.", NETWORK_ERROR: "تعذر الاتصال بالشبكة. حاول مرة أخرى.",
+      INVALID_SERVER_RESPONSE: "وصل رد غير مفهوم من الخادم.", REQUEST_FAILED: "تعذر إكمال الطلب.",
+      AI_REQUEST_FAILED: "تعذر إرسال السؤال إلى المساعد الذكي.", TASK_DISPATCH_FAILED: "تعذر إنشاء خطة المهام.",
+      TASK_EXECUTION_FAILED: "تعذر تنفيذ المهمة.",
+    };
+    return errors[code] || "حدث خطأ. حاول مرة أخرى.";
+  };
   const styles = {
     panel: { marginTop: 16, padding: 14, borderRadius: 14, backgroundColor: "#F8F6F0", borderWidth: 1, borderColor: "#E7DFD0" } as const,
     title: { color: "#14283F", fontSize: 19, fontWeight: "900" as const },
@@ -75,7 +94,7 @@ export default function AIWorkspace({ rtl }: { rtl: boolean }) {
       setStatus(health);
       setTasks(Array.isArray(taskData.tasks) ? taskData.tasks : []);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : label("تعذر الاتصال بخدمات الذكاء الاصطناعي", "Could not connect to WASLA AI services"));
+      setError("تعذر الاتصال بخدمات الذكاء الاصطناعي. تحقق من الاتصال وحاول مرة أخرى.");
     } finally {
       setRefreshBusy(false);
     }
@@ -95,7 +114,7 @@ export default function AIWorkspace({ rtl }: { rtl: boolean }) {
       const result = await request("/api/platform/ai/assistant", "POST", { messages: next });
       setMessages([...next, { role: "assistant", content: String(result.answer || "") }]);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "AI_REQUEST_FAILED");
+      setError(displayError(cause));
     } finally { setBusy(false); }
   }
 
@@ -105,7 +124,7 @@ export default function AIWorkspace({ rtl }: { rtl: boolean }) {
       setCopiedId(id);
       setError("");
     } catch {
-      setError(label("تعذر نسخ النص. حاول مرة أخرى.", "Could not copy the text. Please try again."));
+      setError("تعذر نسخ النص. حاول مرة أخرى.");
     }
   }
 
@@ -121,7 +140,7 @@ export default function AIWorkspace({ rtl }: { rtl: boolean }) {
       setGoal("");
       await refresh();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "TASK_DISPATCH_FAILED");
+      setError(displayError(cause));
     } finally { setTaskBusy(""); }
   }
 
@@ -135,7 +154,7 @@ export default function AIWorkspace({ rtl }: { rtl: boolean }) {
       setNotice(label("اكتمل التنفيذ أو تم تسجيل حالة المهمة. حدّث القائمة لرؤية النتيجة.", "Execution completed or task state was recorded. Refresh to view the result."));
       await refresh();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "TASK_EXECUTION_FAILED");
+      setError(displayError(cause));
       await refresh();
     } finally { setTaskBusy(""); }
   }
@@ -171,7 +190,7 @@ export default function AIWorkspace({ rtl }: { rtl: boolean }) {
       </Pressable>
 
       <Text style={[styles.title, { fontSize: 16, marginTop: 20, textAlign: rtl ? "right" : "left" }]}>{label("مكاتب الذكاء التسعة", "Nine AI Specialist Offices")}</Text>
-      <Text style={[styles.muted, { textAlign: rtl ? "right" : "left" }]}>{specialists.join(" · ")}</Text>
+      <Text style={[styles.muted, { textAlign: rtl ? "right" : "left" }]}>{["باحث الأسواق", "محلل المنتجات", "باحث الموردين", "مدير الكتالوج", "دعم المبيعات", "محلل الخدمات اللوجستية", "المترجم", "المحلل المالي", "مراجع الجودة والمخاطر"].join(" · ")}</Text>
       <TextInput value={goal} onChangeText={setGoal} multiline maxLength={5000} placeholder={label("اكتب هدفاً ليقسمه المدير إلى مهام...", "Describe a goal for the manager to delegate...")} placeholderTextColor="#899099" style={[styles.input, { minHeight: 70, marginTop: 8, textAlignVertical: "top" }]} />
       <Pressable onPress={() => void dispatchGoal()} disabled={taskBusy !== "" || !goal.trim()} style={[styles.button, { marginTop: 8, opacity: taskBusy || !goal.trim() ? 0.55 : 1 }]}>
         {taskBusy === "dispatch" ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.buttonText}>{label("إنشاء خطة مهام", "Create task plan")}</Text>}
@@ -180,11 +199,11 @@ export default function AIWorkspace({ rtl }: { rtl: boolean }) {
       {tasks.map(task => (
         <View key={task.id} style={[styles.card, { marginTop: 8 }]}>
           <Text style={[styles.text, { fontWeight: "800" }]}>{task.title}</Text>
-          <Text style={styles.muted}>{task.specialistKey} · {task.status}</Text>
+          <Text style={styles.muted}>{{specialistNames[task.specialistKey] || "مكتب الذكاء"} · {statusNames[task.status] || "الحالة غير محددة"}</Text>
           {task.resultText ? (
             <>
               <Text style={styles.text}>{task.resultText}</Text>
-              <Pressable accessibilityRole="button" accessibilityLabel={label("نسخ النتيجة كاملة", "Copy full result")} onPress={() => void copyText(`task-${task.id}`, `${task.title}\\n${task.specialistKey} · ${task.status}\\n\\n${task.resultText || ""}`)} style={styles.copyButton}>
+              <Pressable accessibilityRole="button" accessibilityLabel={label("نسخ النتيجة كاملة", "Copy full result")} onPress={() => void copyText(`task-${task.id}`, `${task.title}\\n${specialistNames[task.specialistKey] || "مكتب الذكاء"} · ${statusNames[task.status] || "الحالة غير محددة"}\\n\\n${task.resultText || ""}`)} style={styles.copyButton}>
                 <Text style={styles.copyButtonText}>{copiedId === `task-${task.id}` ? label("تم النسخ ✓", "Copied ✓") : label("نسخ النتيجة كاملة", "Copy full result")}</Text>
               </Pressable>
             </>
