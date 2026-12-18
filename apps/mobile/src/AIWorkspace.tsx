@@ -27,6 +27,7 @@ export default function AIWorkspace({ rtl }: { rtl: boolean }) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [copiedId, setCopiedId] = useState("");
+  const [selectedSpecialist, setSelectedSpecialist] = useState<string | null>(null);
 
   const label = (ar: string, _en: string) => ar;
   const specialistNames: Record<string, string> = {
@@ -36,7 +37,7 @@ export default function AIWorkspace({ rtl }: { rtl: boolean }) {
   };
   const statusNames: Record<string, string> = {
     queued: "بانتظار التنفيذ", pending: "قيد الانتظار", running: "قيد التنفيذ", in_progress: "قيد التنفيذ",
-    completed: "مكتملة", succeeded: "ناجحة", failed: "فشلت", cancelled: "ملغاة", needs_review: "تحتاج إلى مراجعة",
+    completed: "مكتملة", succeeded: "ناجحة", failed: "فشلت", cancelled: "ملغاة", needs_review: "تحتاج إلى مراجعة", needs_owner_review: "بانتظار مراجعة المالك",
   };
   const displayError = (value: unknown) => {
     const code = value instanceof Error ? value.message : String(value || "");
@@ -198,7 +199,48 @@ export default function AIWorkspace({ rtl }: { rtl: boolean }) {
       </Pressable>
 
       <Text style={[styles.title, { fontSize: 16, marginTop: 20, textAlign: rtl ? "right" : "left" }]}>{label("مكاتب الذكاء التسعة", "Nine AI Specialist Offices")}</Text>
-      <Text style={[styles.muted, { textAlign: rtl ? "right" : "left" }]}>{["باحث الأسواق", "محلل المنتجات", "باحث الموردين", "مدير الكتالوج", "دعم المبيعات", "محلل الخدمات اللوجستية", "المترجم", "المحلل المالي", "مراجع الجودة والمخاطر"].join(" · ")}</Text>
+      <Text style={[styles.muted, { textAlign: rtl ? "right" : "left" }]}>{label("اضغط على أي موظف لفتح غرفته ومهامه ونتائجه.", "Select a specialist to open their dedicated workspace.")}</Text>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 10 }}>
+        {specialists.map((specialist, index) => (
+          <Pressable key={specialist} accessibilityRole="button" accessibilityLabel={`فتح غرفة ${specialistNames[specialist]}`} onPress={async () => {
+            setSelectedSpecialist(specialist);
+            setError("");
+            try {
+              const data = await request(`/api/platform/ai/tasks?limit=50&specialistKey=${encodeURIComponent(specialist)}`);
+              setTasks(Array.isArray(data.tasks) ? data.tasks : []);
+            } catch (cause) {
+              setError(displayError(cause));
+            }
+          }} style={[styles.card, { width: "48%", minHeight: 78, justifyContent: "center", borderColor: selectedSpecialist === specialist ? "#C7A45B" : "#ECE6D9", borderWidth: selectedSpecialist === specialist ? 2 : 1 }]}>
+            <Text style={{ color: "#C7A45B", fontSize: 11, fontWeight: "900" }}>{`0${index + 1}`}</Text>
+            <Text style={[styles.text, { fontWeight: "900" }]}>{specialistNames[specialist]}</Text>
+            <Text style={styles.muted}>{label("فتح الغرفة ←", "Open office →")}</Text>
+          </Pressable>
+        ))}
+      </View>
+      {selectedSpecialist ? (
+        <View style={[styles.card, { marginTop: 12, padding: 14, borderColor: "#C7A45B" }]}>
+          <Pressable accessibilityRole="button" onPress={() => setSelectedSpecialist(null)} style={[styles.copyButton, { marginTop: 0, marginBottom: 6 }]}>
+            <Text style={styles.copyButtonText}>{label("رجوع إلى المكاتب", "Back to offices")}</Text>
+          </Pressable>
+          <Text style={[styles.title, { fontSize: 17, textAlign: rtl ? "right" : "left" }]}>{specialistNames[selectedSpecialist] || "غرفة الموظف"}</Text>
+          <Text style={[styles.muted, { textAlign: rtl ? "right" : "left" }]}>{label("غرفة العمل الخاصة بالموظف · المهام والنتائج وسجل التنفيذ", "Dedicated office · tasks, results and execution history")}</Text>
+          {tasks.filter(task => task.specialistKey === selectedSpecialist).map(task => (
+            <View key={task.id} style={[styles.card, { marginTop: 8, backgroundColor: "#F8F6F0" }]}>
+              <Text style={[styles.text, { fontWeight: "900" }]}>{task.title}</Text>
+              <Text style={styles.muted}>{statusNames[task.status] || task.status}</Text>
+              {!!task.resultText ? <Text style={styles.text}>{task.resultText}</Text> : null}
+              {!!task.errorCode ? <Text style={{ color: "#B42318", fontSize: 12 }}>{task.errorCode}</Text> : null}
+              {task.status === "queued" ? (
+                <Pressable accessibilityRole="button" onPress={() => void runTask(task)} disabled={!!taskBusy} style={[styles.button, { marginTop: 6 }]}>
+                  {taskBusy === task.id ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.buttonText}>{label("تنفيذ المهمة الآن", "Execute task now")}</Text>}
+                </Pressable>
+              ) : null}
+            </View>
+          ))}
+          {!tasks.some(task => task.specialistKey === selectedSpecialist) ? <Text style={[styles.muted, { marginTop: 10, textAlign: rtl ? "right" : "left" }]}>{label("لا توجد مهام مسجلة لهذا الموظف حالياً. يمكنك إنشاء خطة مهام من المدير.", "No tasks are recorded for this specialist yet. You can create a task plan from the manager.")}</Text> : null}
+        </View>
+      ) : null}
       <TextInput value={goal} onChangeText={setGoal} multiline maxLength={5000} placeholder={label("اكتب هدفاً ليقسمه المدير إلى مهام...", "Describe a goal for the manager to delegate...")} placeholderTextColor="#899099" style={[styles.input, { minHeight: 70, marginTop: 8, textAlignVertical: "top" }]} />
       <Pressable onPress={() => void dispatchGoal()} disabled={taskBusy !== "" || !goal.trim()} style={[styles.button, { marginTop: 8, opacity: taskBusy || !goal.trim() ? 0.55 : 1 }]}>
         {taskBusy === "dispatch" ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.buttonText}>{label("إنشاء خطة مهام", "Create task plan")}</Text>}
