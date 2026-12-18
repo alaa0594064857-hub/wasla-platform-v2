@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, Text, TextInput, View } from "react-native";
 import * as Clipboard from "expo-clipboard";
 import { API_BASE_URL, WaslaApiError } from "./api";
@@ -23,6 +23,7 @@ export default function AIWorkspace({ rtl }: { rtl: boolean }) {
   const [busy, setBusy] = useState(false);
   const [taskBusy, setTaskBusy] = useState("");
   const [refreshBusy, setRefreshBusy] = useState(false);
+  const refreshLock = useRef(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [copiedId, setCopiedId] = useState("");
@@ -82,7 +83,8 @@ export default function AIWorkspace({ rtl }: { rtl: boolean }) {
   }, []);
 
   const refresh = useCallback(async () => {
-    if (refreshBusy) return;
+    if (refreshLock.current) return;
+    refreshLock.current = true;
     setRefreshBusy(true);
     setError("");
     setNotice("");
@@ -96,11 +98,17 @@ export default function AIWorkspace({ rtl }: { rtl: boolean }) {
     } catch (cause) {
       setError("تعذر الاتصال بخدمات الذكاء الاصطناعي. تحقق من الاتصال وحاول مرة أخرى.");
     } finally {
+      refreshLock.current = false;
       setRefreshBusy(false);
     }
-  }, [request, rtl, refreshBusy]);
+  }, [request]);
 
   useEffect(() => { void refresh(); }, [refresh]);
+
+  // Hide legacy task cards containing English text from the Arabic mobile workspace.
+  const arabicTasks = tasks.filter(task =>
+    /[\u0600-\u06FF]/.test(task.title) && (!task.resultText || !/[A-Za-z]/.test(task.resultText))
+  );
 
   async function sendMessage() {
     const content = draft.trim();
@@ -196,7 +204,7 @@ export default function AIWorkspace({ rtl }: { rtl: boolean }) {
         {taskBusy === "dispatch" ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.buttonText}>{label("إنشاء خطة مهام", "Create task plan")}</Text>}
       </Pressable>
 
-      {tasks.map(task => (
+      {arabicTasks.map(task => (
         <View key={task.id} style={[styles.card, { marginTop: 8 }]}>
           <Text style={[styles.text, { fontWeight: "800" }]}>{task.title}</Text>
           <Text style={styles.muted}>{specialistNames[task.specialistKey] || "مكتب الذكاء"} · {statusNames[task.status] || "الحالة غير محددة"}</Text>
@@ -216,7 +224,7 @@ export default function AIWorkspace({ rtl }: { rtl: boolean }) {
           ) : null}
         </View>
       ))}
-      {!tasks.length ? <Text style={[styles.muted, { marginTop: 8, textAlign: rtl ? "right" : "left" }]}>{label("لا توجد مهام مسجلة حالياً.", "No recorded tasks yet.")}</Text> : null}
+      {!arabicTasks.length ? <Text style={[styles.muted, { marginTop: 8, textAlign: rtl ? "right" : "left" }]}>{label("لا توجد مهام عربية لعرضها حالياً.", "No Arabic tasks to display yet.")}</Text> : null}
       {!!notice ? <Text style={[styles.muted, { marginTop: 8, color: "#18794E", textAlign: rtl ? "right" : "left" }]}>{notice}</Text> : null}
       {!!error ? <Text style={{ color: "#B42318", fontSize: 12, marginTop: 8, textAlign: rtl ? "right" : "left" }}>{error}</Text> : null}
       <Text style={[styles.muted, { marginTop: 12, textAlign: rtl ? "right" : "left" }]}>
