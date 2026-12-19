@@ -172,7 +172,7 @@ export default function AIWorkspace({ rtl }: { rtl: boolean }) {
   async function reviewTask(task: AiTask, decision: "approve" | "reject") {
     if (taskBusy) return;
     const review = reviewInputs[task.id] || { sources: "", checks: {} };
-    const sourceUrls = review.sources.split(/\\s+/).map(value => value.trim()).filter(value => /^https:\\/\\//i.test(value));
+    const sourceUrls = review.sources.split(/\s+/).map(value => value.trim()).filter(value => /^https:\/\//i.test(value));
     if (decision === "approve") {
       const required = ["sourcesChecked", "claimsSupported", "datesChecked", "scopeChecked", "unknownsMarked"];
       if (required.some(key => review.checks[key] !== true) || sourceUrls.length === 0) {
