@@ -28,6 +28,7 @@ export default function AIWorkspace({ rtl }: { rtl: boolean }) {
   const [notice, setNotice] = useState("");
   const [copiedId, setCopiedId] = useState("");
   const [selectedSpecialist, setSelectedSpecialist] = useState<string | null>(null);
+  const [reviewInputs, setReviewInputs] = useState<Record<string, { sources: string; checks: Record<string, boolean> }>>({});
 
   const label = (ar: string, _en: string) => ar;
   const specialistNames: Record<string, string> = {
@@ -168,6 +169,34 @@ export default function AIWorkspace({ rtl }: { rtl: boolean }) {
     } finally { setTaskBusy(""); }
   }
 
+  async function reviewTask(task: AiTask, decision: "approve" | "reject") {
+    if (taskBusy) return;
+    const review = reviewInputs[task.id] || { sources: "", checks: {} };
+    const sourceUrls = review.sources.split(/\\s+/).map(value => value.trim()).filter(value => /^https:\\/\\//i.test(value));
+    if (decision === "approve") {
+      const required = ["sourcesChecked", "claimsSupported", "datesChecked", "scopeChecked", "unknownsMarked"];
+      if (required.some(key => review.checks[key] !== true) || sourceUrls.length === 0) {
+        setError("للاعتماد: أكمل نقاط التدقيق الخمس وأدخل رابط مصدر موثوق يبدأ بـ https://");
+        return;
+      }
+    }
+    setTaskBusy(task.id);
+    setError("");
+    setNotice("");
+    try {
+      await request(`/api/platform/ai/tasks/${task.id}/${decision}`, "POST", decision === "approve" ? {
+        auditChecklist: review.checks,
+        sourceUrls,
+      } : {});
+      setNotice(decision === "approve" ? "تم اعتماد النتيجة وتسجيل المراجعة." : "تم رفض النتيجة وتسجيل القرار.");
+      await refresh();
+    } catch (cause) {
+      setError(displayError(cause));
+    } finally {
+      setTaskBusy("");
+    }
+  }
+
   return (
     <View style={styles.panel}>
       <Text style={[styles.title, { textAlign: rtl ? "right" : "left" }]}>{label("WASLA AI — مركز الذكاء", "WASLA AI — Intelligence Center")}</Text>
@@ -231,6 +260,48 @@ export default function AIWorkspace({ rtl }: { rtl: boolean }) {
               <Text style={styles.muted}>{statusNames[task.status] || task.status}</Text>
               {!!task.resultText ? <Text style={styles.text}>{task.resultText}</Text> : null}
               {!!task.errorCode ? <Text style={{ color: "#B42318", fontSize: 12 }}>{task.errorCode}</Text> : null}
+              {task.status === "needs_owner_review" && !!task.resultText && !task.errorCode ? (
+                <View style={{ marginTop: 8, gap: 7 }}>
+                  <Text style={[styles.text, { fontWeight: "900" }]}>مراجعة المالك قبل الاعتماد</Text>
+                  <Text style={styles.muted}>راجع النتيجة وأدخل رابط مصدر HTTPS واحداً على الأقل، ثم أكمل نقاط التدقيق.</Text>
+                  <TextInput
+                    value={reviewInputs[task.id]?.sources || ""}
+                    onChangeText={value => setReviewInputs(previous => ({ ...previous, [task.id]: { sources: value, checks: previous[task.id]?.checks || {} } }))}
+                    placeholder="https://example.com/source"
+                    placeholderTextColor="#899099"
+                    autoCapitalize="none"
+                    keyboardType="url"
+                    style={styles.input}
+                  />
+                  {([
+                    ["sourcesChecked", "تحققت من المصادر الأصلية"],
+                    ["claimsSupported", "كل الادعاءات مدعومة بالأدلة"],
+                    ["datesChecked", "راجعت التواريخ وحداثة المعلومات"],
+                    ["scopeChecked", "تأكدت من نطاق المهمة"],
+                    ["unknownsMarked", "تم توضيح المعلومات المجهولة والمخاطر"],
+                  ] as const).map(([key, title]) => {
+                    const checked = reviewInputs[task.id]?.checks[key] === true;
+                    return (
+                      <Pressable key={key} onPress={() => setReviewInputs(previous => ({
+                        ...previous,
+                        [task.id]: {
+                          sources: previous[task.id]?.sources || "",
+                          checks: { ...(previous[task.id]?.checks || {}), [key]: !checked },
+                        },
+                      }))} style={{ flexDirection: "row", alignItems: "center", gap: 9, paddingVertical: 5 }}>
+                        <Text style={{ color: checked ? "#18794E" : "#626A72", fontSize: 18, fontWeight: "900" }}>{checked ? "☑" : "□"}</Text>
+                        <Text style={styles.text}>{title}</Text>
+                      </Pressable>
+                    );
+                  })}
+                  <Pressable accessibilityRole="button" onPress={() => void reviewTask(task, "approve")} disabled={!!taskBusy} style={[styles.button, { marginTop: 4, opacity: taskBusy ? 0.6 : 1 }]}>
+                    {taskBusy === task.id ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.buttonText}>اعتماد النتيجة</Text>}
+                  </Pressable>
+                  <Pressable accessibilityRole="button" onPress={() => void reviewTask(task, "reject")} disabled={!!taskBusy} style={{ borderWidth: 1, borderColor: "#B42318", borderRadius: 10, padding: 11, alignItems: "center" }}>
+                    <Text style={{ color: "#B42318", fontWeight: "800", fontSize: 13 }}>رفض النتيجة</Text>
+                  </Pressable>
+                </View>
+              ) : null}
               {task.status === "queued" ? (
                 <Pressable accessibilityRole="button" onPress={() => void runTask(task)} disabled={!!taskBusy} style={[styles.button, { marginTop: 6 }]}>
                   {taskBusy === task.id ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.buttonText}>{label("تنفيذ المهمة الآن", "Execute task now")}</Text>}
