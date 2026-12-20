@@ -10,7 +10,7 @@ function respond(response: ServerResponse, status: number, data: Record<string, 
   response.end(JSON.stringify(data));
 }
 
-/** Public, read-only catalog endpoints. Only active, verified stores and published products are exposed. */
+/** Public, read-only catalog endpoints. Only active stores are exposed; individual stores require an active owner with verified email, while business stores require business verification. */
 export async function handlePublicCatalogRequest(
   request: IncomingMessage,
   response: ServerResponse,
@@ -35,9 +35,23 @@ export async function handlePublicCatalogRequest(
                 s.id AS "storeId", s.name AS "storeName", s.slug AS "storeSlug"
          FROM store_products p
          INNER JOIN stores s ON s.id = p.store_id AND s.status = 'active'
-         INNER JOIN accounts a ON a.id = s.account_id AND a.status = 'active'
-         INNER JOIN business_profiles bp ON bp.account_id = a.id AND bp.verification_status = 'verified'
+         INNER JOIN accounts a ON a.id = s.account_id
+         LEFT JOIN business_profiles bp ON bp.account_id = a.id
          WHERE p.id = $1 AND p.status = 'active' AND p.stock_quantity > 0
+           AND (
+             (a.account_type = 'individual'
+               AND a.status IN ('pending_verification', 'active')
+               AND EXISTS (
+                 SELECT 1 FROM account_members am
+                 INNER JOIN roles owner_role ON owner_role.id = am.role_id AND owner_role.scope_type = am.role_scope
+                 INNER JOIN users owner_user ON owner_user.id = am.user_id
+                 WHERE am.account_id = a.id AND am.status = 'active'
+                   AND owner_role.name = 'account_owner' AND owner_role.scope_type = 'account'
+                   AND owner_user.status = 'active' AND owner_user.email_verified = TRUE
+               ))
+             OR (a.account_type <> 'individual' AND a.status = 'active'
+               AND bp.verification_status = 'verified')
+           )
          LIMIT 1`,
         [productId],
       );
@@ -57,9 +71,23 @@ export async function handlePublicCatalogRequest(
       `SELECT s.id, s.name, s.slug, a.display_name AS "businessName",
               bp.description AS "businessDescription", bp.website, bp.logo_reference AS "logoReference"
        FROM stores s
-       INNER JOIN accounts a ON a.id = s.account_id AND a.status = 'active'
-       INNER JOIN business_profiles bp ON bp.account_id = a.id AND bp.verification_status = 'verified'
+       INNER JOIN accounts a ON a.id = s.account_id
+       LEFT JOIN business_profiles bp ON bp.account_id = a.id
        WHERE s.slug = $1 AND s.status = 'active'
+         AND (
+           (a.account_type = 'individual'
+             AND a.status IN ('pending_verification', 'active')
+             AND EXISTS (
+               SELECT 1 FROM account_members am
+               INNER JOIN roles owner_role ON owner_role.id = am.role_id AND owner_role.scope_type = am.role_scope
+               INNER JOIN users owner_user ON owner_user.id = am.user_id
+               WHERE am.account_id = a.id AND am.status = 'active'
+                 AND owner_role.name = 'account_owner' AND owner_role.scope_type = 'account'
+                 AND owner_user.status = 'active' AND owner_user.email_verified = TRUE
+             ))
+           OR (a.account_type <> 'individual' AND a.status = 'active'
+             AND bp.verification_status = 'verified')
+         )
        LIMIT 1`,
       [storeSlug],
     );
@@ -106,10 +134,24 @@ export async function handlePublicStoresDirectoryRequest(
               bp.logo_reference AS "logoReference",
               COUNT(p.id)::int AS "activeProductCount"
        FROM stores s
-       INNER JOIN accounts a ON a.id = s.account_id AND a.status = 'active'
-       INNER JOIN business_profiles bp ON bp.account_id = a.id AND bp.verification_status = 'verified'
+       INNER JOIN accounts a ON a.id = s.account_id
+       LEFT JOIN business_profiles bp ON bp.account_id = a.id
        LEFT JOIN store_products p ON p.store_id = s.id AND p.status = 'active' AND p.stock_quantity > 0
        WHERE s.status = 'active'
+         AND (
+           (a.account_type = 'individual'
+             AND a.status IN ('pending_verification', 'active')
+             AND EXISTS (
+               SELECT 1 FROM account_members am
+               INNER JOIN roles owner_role ON owner_role.id = am.role_id AND owner_role.scope_type = am.role_scope
+               INNER JOIN users owner_user ON owner_user.id = am.user_id
+               WHERE am.account_id = a.id AND am.status = 'active'
+                 AND owner_role.name = 'account_owner' AND owner_role.scope_type = 'account'
+                 AND owner_user.status = 'active' AND owner_user.email_verified = TRUE
+             ))
+           OR (a.account_type <> 'individual' AND a.status = 'active'
+             AND bp.verification_status = 'verified')
+         )
          AND ($1 = '' OR s.name ILIKE '%' || $1 || '%' OR a.display_name ILIKE '%' || $1 || '%')
          AND ($2 = '' OR a.country_code = $2)
        GROUP BY s.id, a.id, bp.description, bp.website, bp.logo_reference
