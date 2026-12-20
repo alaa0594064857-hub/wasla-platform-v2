@@ -64,7 +64,9 @@ describe("store product operation permissions", () => {
     const accessSql = String(mocks.query.mock.calls[0][0]);
     expect(accessSql).toContain("'account.product.read'");
     expect(accessSql).toContain("'store.product.read'");
-    expect(accessSql).toContain("a.status = 'active'");
+    expect(accessSql).toContain("a.account_type = 'individual'");
+    expect(accessSql).toContain("owner_user.email_verified = TRUE");
+    expect(accessSql).toContain("a.status IN ('pending_verification', 'active')");
     expect(accessSql).not.toContain("'store.product.create'");
   });
 
