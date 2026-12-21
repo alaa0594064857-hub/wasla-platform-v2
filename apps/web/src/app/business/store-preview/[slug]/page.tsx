@@ -89,15 +89,15 @@ export default function PrivateStorePreviewPage() {
         throw new Error(ar ? "تعذر حفظ المنتج. تحقق من البيانات وصلاحيات الإضافة." : "Could not save product. Check the fields and your create permission.");
       }
       const published = data.product?.status === "active";
-      const publiclyVisible = published && store?.status === "active" && store.account_status === "active" && store.verification_status === "verified";
+      const publiclyVisible = published && store?.status === "active";
       setDraft(emptyDraft);
       await loadPreview();
       setSaveMessage(ar
         ? (published
-          ? (publiclyVisible ? "تم نشر المنتج وأصبح متاحاً للزوار." : "تم نشر المنتج دون مراجعة مسبقة. سيظهر للزوار بعد تفعيل المتجر وتوثيق حساب النشاط.")
+          ? (publiclyVisible ? "تم نشر المنتج وأصبح متاحاً للزوار." : "تم نشر المنتج دون مراجعة مسبقة. سيظهر للزوار عند استيفاء شروط الظهور العامة الخاصة بنوع الحساب وتفعيل المتجر.")
           : "تم حفظ المنتج كمسودة خاصة، ويمكنك نشره لاحقاً.")
         : (published
-          ? (publiclyVisible ? "Product published and visible to shoppers." : "Product published without owner pre-approval. It will appear publicly once the store is active and the business is verified.")
+          ? (publiclyVisible ? "Product published and visible to shoppers." : "Product published without owner pre-approval. It will appear publicly once the store is active and the account meets its public-visibility requirements.")
           : "Product saved as a private draft. You can publish it later."));
     } catch (error) {
       setSaveMessage(error instanceof Error ? error.message : (ar ? "حدث خطأ غير متوقع." : "An unexpected error occurred."));
@@ -149,7 +149,7 @@ export default function PrivateStorePreviewPage() {
               <div className="mb-5">
                 <span className="business-section-label">PRODUCT PUBLISHING</span>
                 <h2 className="mt-1 text-xl font-bold text-[#17263d]">{ar ? "إضافة منتج جديد" : "Add a new product"}</h2>
-                <p className="mt-2 text-sm leading-6 text-slate-500">{ar ? "اختر نشر المنتج مباشرة أو حفظه كمسودة. لا توجد مراجعة مسبقة من المالك؛ الظهور العام مشروط بتوثيق النشاط وتفعيل المتجر." : "Publish the product immediately or save it as a draft. No owner pre-approval is required; public visibility depends on business verification and an active store."}</p>
+                <p className="mt-2 text-sm leading-6 text-slate-500">{ar ? "اختر نشر المنتج مباشرة أو حفظه كمسودة. لا توجد مراجعة مسبقة من المالك؛ أهلية الظهور العام تختلف حسب نوع الحساب، مع اشتراط تفعيل المتجر." : "Publish the product immediately or save it as a draft. No owner pre-approval is required; public visibility follows the eligibility rules for the account type and an active store."}</p>
               </div>
               <form onSubmit={createDraftProduct} className="grid gap-4 md:grid-cols-2">
                 <label className="grid gap-2 text-sm font-semibold text-[#34445a] md:col-span-2">
