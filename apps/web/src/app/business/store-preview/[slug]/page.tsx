@@ -89,15 +89,14 @@ export default function PrivateStorePreviewPage() {
         throw new Error(ar ? "تعذر حفظ المنتج. تحقق من البيانات وصلاحيات الإضافة." : "Could not save product. Check the fields and your create permission.");
       }
       const published = data.product?.status === "active";
-      const publiclyVisible = published && store?.status === "active" && store.account_status === "active" && store.verification_status === "verified";
       setDraft(emptyDraft);
       await loadPreview();
       setSaveMessage(ar
         ? (published
-          ? (publiclyVisible ? "تم نشر المنتج وأصبح متاحاً للزوار." : "تم نشر المنتج دون مراجعة مسبقة. سيظهر للزوار بعد تفعيل المتجر وتوثيق حساب النشاط.")
+          ? "تم نشر المنتج دون مراجعة مسبقة. يعتمد ظهوره للزوار على أهلية الحساب وتفعيل المتجر."
           : "تم حفظ المنتج كمسودة خاصة، ويمكنك نشره لاحقاً.")
         : (published
-          ? (publiclyVisible ? "Product published and visible to shoppers." : "Product published without owner pre-approval. It will appear publicly once the store is active and the business is verified.")
+          ? "Product published without owner pre-approval. Public visibility depends on account eligibility and an active store."
           : "Product saved as a private draft. You can publish it later."));
     } catch (error) {
       setSaveMessage(error instanceof Error ? error.message : (ar ? "حدث خطأ غير متوقع." : "An unexpected error occurred."));
@@ -127,7 +126,7 @@ export default function PrivateStorePreviewPage() {
         </div>
         <div className="business-alert" role="note" style={{ marginBottom: 20 }}>
           <strong>{ar ? "معاينة خاصة فقط" : "PRIVATE PREVIEW ONLY"}</strong>
-          <p>{ar ? "يمكنك نشر منتجاتك مباشرة دون موافقة مسبقة من مالك المنصة. ظهور المتجر والمنتجات للعامة يتطلب تفعيل المتجر وتوثيق حساب النشاط." : "You can publish products directly without prior platform-owner approval. Public visibility still requires an active store and a verified business account."}</p>
+          <p>{ar ? "يمكنك نشر منتجاتك مباشرة دون موافقة مسبقة من مالك المنصة. الحساب الفردي المؤكد البريد الإلكتروني مؤهل للظهور وفق شروطه، أما حسابات الأعمال فتتطلب التوثيق، مع اشتراط تفعيل المتجر في الحالتين." : "You can publish products directly without prior platform-owner approval. Email-verified individual accounts follow the individual visibility rules; business accounts require verification. The store must be active in either case."}</p>
         </div>
         {loading ? <div className="business-loading">{ar ? "جارٍ تحميل المعاينة..." : "Loading preview..."}</div> : error ? (
           <div className="business-alert business-alert-error" role="alert">{error}</div>
@@ -149,7 +148,7 @@ export default function PrivateStorePreviewPage() {
               <div className="mb-5">
                 <span className="business-section-label">PRODUCT PUBLISHING</span>
                 <h2 className="mt-1 text-xl font-bold text-[#17263d]">{ar ? "إضافة منتج جديد" : "Add a new product"}</h2>
-                <p className="mt-2 text-sm leading-6 text-slate-500">{ar ? "اختر نشر المنتج مباشرة أو حفظه كمسودة. لا توجد مراجعة مسبقة من المالك؛ الظهور العام مشروط بتوثيق النشاط وتفعيل المتجر." : "Publish the product immediately or save it as a draft. No owner pre-approval is required; public visibility depends on business verification and an active store."}</p>
+                <p className="mt-2 text-sm leading-6 text-slate-500">{ar ? "اختر نشر المنتج مباشرة أو حفظه كمسودة. لا توجد مراجعة مسبقة من المالك؛ الحساب الفردي المؤكد البريد الإلكتروني لا يحتاج توثيق نشاط، بينما حسابات الأعمال تحتاج التوثيق. يجب أن يكون المتجر مفعّلاً." : "Publish the product immediately or save it as a draft. No owner pre-approval is required; email-verified individual accounts do not need business verification, while business accounts do. The store must be active."}</p>
               </div>
               <form onSubmit={createDraftProduct} className="grid gap-4 md:grid-cols-2">
                 <label className="grid gap-2 text-sm font-semibold text-[#34445a] md:col-span-2">
