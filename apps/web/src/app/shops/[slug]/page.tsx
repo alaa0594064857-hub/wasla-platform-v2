@@ -110,7 +110,7 @@ export default function ShopManagementPage(){
      <button type="submit" disabled={savingDelivery}>{savingDelivery?t.saving:t.saveDelivery}<span>↗</span></button>
     </form>
    </section>}
-   {store&&<section className="shops-products-area">
+   {store&&<section id="products" className="shops-products-area">
     <div className="shops-products-heading"><div><span className="shops-eyebrow">03 / CATALOG MANAGEMENT</span><h2>{t.products}</h2></div><div className="flex items-center gap-3"><Link href={`/store/${store.slug}`} target="_blank" rel="noreferrer" className="rounded-xl border border-[#b89545] px-4 py-2 text-sm font-semibold text-[#14233b] hover:bg-[#f7f4ec]">{t.viewPublic} ↗</Link><b>{products.length}</b></div></div>
     <div className="shops-products-layout">
      <form className="shops-create-card shops-product-form" onSubmit={addProduct}>
