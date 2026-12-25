@@ -41,7 +41,7 @@ export default function SpecialistOfficePage(){
  const submitApproval=(id:string)=>{
   const required=["sourcesChecked","claimsSupported","datesChecked","scopeChecked","unknownsMarked"];
   if(required.some(key=>auditChecks[key]!==true)){setError(ar?"أكمل نقاط التدقيق الخمس قبل الاعتماد.":"Complete all five audit checks before approval.");return;}
-  const urls=sourceUrls.split(/[\\s,]+/).map(value=>value.trim()).filter(Boolean);
+  const urls=sourceUrls.split(/[\s,]+/).map(value=>value.trim()).filter(Boolean);
   if(!urls.length||urls.some(value=>!value.toLowerCase().startsWith("https://"))){setError(ar?"أدخل رابط مصدر واحداً على الأقل يبدأ بـ HTTPS.":"Enter at least one source URL beginning with HTTPS.");return;}
   void reviewTask(id,"approve",{auditChecklist:{sourcesChecked:true,claimsSupported:true,datesChecked:true,scopeChecked:true,unknownsMarked:true},sourceUrls:urls});
  };
