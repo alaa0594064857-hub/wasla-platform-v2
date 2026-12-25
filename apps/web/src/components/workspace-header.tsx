@@ -17,6 +17,7 @@ export default function WorkspaceHeader({ section = "account" }: { section?: "ac
   const [menuOpen, setMenuOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [isPlatformOwner, setIsPlatformOwner] = useState(false);
+  const [ownedStoreSlug, setOwnedStoreSlug] = useState<string | null>(null);
   const [unreadNotifications, setUnreadNotifications] = useState(0);
   const [unreadMessages, setUnreadMessages] = useState(0);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -67,6 +68,20 @@ export default function WorkspaceHeader({ section = "account" }: { section?: "ac
   }, [session?.user?.id, pathname]);
 
   useEffect(() => {
+    if (!session?.user) { setOwnedStoreSlug(null); return; }
+    let active = true;
+    fetch("/api/stores", { credentials: "include", cache: "no-store" })
+      .then(async response => response.ok ? response.json() : null)
+      .then(data => {
+        if (!active) return;
+        const owned = Array.isArray(data?.stores) ? data.stores.find((store: { store_role?: string; slug?: string }) => store.store_role === "store_owner" && typeof store.slug === "string") : null;
+        setOwnedStoreSlug(owned?.slug ?? null);
+      })
+      .catch(() => { if (active) setOwnedStoreSlug(null); });
+    return () => { active = false; };
+  }, [session?.user?.id]);
+
+  useEffect(() => {
     if (!session?.user) { setProfile(null); setIsPlatformOwner(false); return; }
     let active = true;
     fetch("/api/platform/security", { credentials: "include", cache: "no-store" })
@@ -92,7 +107,6 @@ export default function WorkspaceHeader({ section = "account" }: { section?: "ac
     { href: "/", label: ar ? "الرئيسية واكتشاف العوالم" : "Home & discover worlds", icon: "⌂" },
     { href: "/account", label: ar ? "حسابي وهويتي" : "My account & identity", icon: "◉" },
     { href: "/profile", label: ar ? "ملفي الشخصي" : "My profile", icon: "◎" },
-    { href: "/shops", label: ar ? "متاجري" : "My shops", icon: "✳" },
     { href: "/business", label: ar ? "شركتي وحسابات الأعمال" : "My company & business", icon: "▦" },
     { href: "/trade", label: ar ? "التجارة والصفقات" : "Trade deals", icon: "⇄" },
     { href: "/network", label: ar ? "شبكتي وأصدقائي" : "My network & friends", icon: "♧" },
@@ -167,6 +181,13 @@ export default function WorkspaceHeader({ section = "account" }: { section?: "ac
       <div className="wasla-drawer-label">{ar ? "مساحتك في وصلة" : "YOUR WASLA SPACE"}</div>
       <nav className="wasla-drawer-links">
         {items.map(item => <Link href={item.href} key={item.href} aria-current={pathname === item.href ? "page" : undefined}><span>{item.icon}</span>{item.label}{item.href === "/notifications" && unreadNotifications > 0 && <small style={{ marginInlineStart: "auto", borderRadius: 99, padding: "2px 7px", background: "#c6a15b", color: "#14243a", fontWeight: 800 }}>{unreadNotifications > 99 ? "99+" : unreadNotifications}</small>}{item.href === "/messages" && unreadMessages > 0 && <small style={{ marginInlineStart: "auto", borderRadius: 99, padding: "2px 7px", background: "#c6a15b", color: "#14243a", fontWeight: 800 }}>{unreadMessages > 99 ? "99+" : unreadMessages}</small>}<b>↗</b></Link>)}
+        <div className="wasla-drawer-shop-group">
+          <Link href="/shops" aria-current={pathname === "/shops" || pathname.startsWith("/shops/") || pathname.startsWith("/store/") ? "page" : undefined}><span>✳</span>{ar ? "متجري" : "My shop"}<b>↗</b></Link>
+          {ownedStoreSlug ? <>
+            <Link className="wasla-drawer-sub-link" href={`/store/${encodeURIComponent(ownedStoreSlug)}`} target="_blank"><span>◉</span>{ar ? "عرض المتجر" : "Store display"}<b>↗</b></Link>
+            <Link className="wasla-drawer-sub-link" href={`/shops/${encodeURIComponent(ownedStoreSlug)}#products`}><span>＋</span>{ar ? "إضافة المنتجات" : "Add products"}<b>↗</b></Link>
+          </> : <Link className="wasla-drawer-sub-link" href="/shops"><span>＋</span>{ar ? "إنشاء / اختيار المتجر" : "Create / choose a shop"}<b>↗</b></Link>}
+        </div>
         {isPlatformOwner && <Link href="/owner" aria-current={pathname === "/owner" ? "page" : undefined}><span>◆</span>{ar ? "لوحة مالك المنصة" : "Platform owner console"}<b>↗</b></Link>}
       </nav>
       <div className="wasla-drawer-bottom">
