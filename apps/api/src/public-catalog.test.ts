@@ -174,6 +174,8 @@ describe("public member store directory", () => {
     expect(JSON.stringify(data)).not.toMatch(/supplier|source_offer|supplier_price|supplier_name|supplier_order_url/i);
     const sql = String(mocks.query.mock.calls[0][0]);
     expect(sql).toContain("s.status = 'active'");
+    expect(sql).toContain("a.account_type = 'individual'");
+    expect(sql).toContain("owner_user.email_verified = TRUE");
     expect(sql).toContain("a.status = 'active'");
     expect(sql).toContain("bp.verification_status = 'verified'");
     expect(sql).toContain("p.status = 'active'");
