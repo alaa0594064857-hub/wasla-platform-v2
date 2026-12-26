@@ -174,10 +174,11 @@ export async function handlePublicStoresDirectoryRequest(
               bp.logo_reference AS "logoReference",
               COUNT(p.id)::int AS "activeProductCount"
        FROM stores s
-       INNER JOIN accounts a ON a.id = s.account_id AND a.status = 'active'
-       INNER JOIN business_profiles bp ON bp.account_id = a.id AND bp.verification_status = 'verified'
+       INNER JOIN accounts a ON a.id = s.account_id
+       LEFT JOIN business_profiles bp ON bp.account_id = a.id
        LEFT JOIN store_products p ON p.store_id = s.id AND p.status = 'active' AND p.stock_quantity > 0
        WHERE s.status = 'active'
+         AND ${publicAccountVisibilitySql}
          AND ($1 = '' OR s.name ILIKE '%' || $1 || '%' OR a.display_name ILIKE '%' || $1 || '%')
          AND ($2 = '' OR a.country_code = $2)
        GROUP BY s.id, a.id, bp.description, bp.website, bp.logo_reference
