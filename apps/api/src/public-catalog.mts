@@ -4,6 +4,25 @@ import { getDatabasePool } from "./database.js";
 export const PUBLIC_PRODUCT_CATEGORIES = [{"slug":"electronics","ar":"الإلكترونيات","en":"Electronics","icon":"⚡"},{"slug":"phones","ar":"الجوالات والهواتف","en":"Phones & mobiles","icon":"▣"},{"slug":"computers","ar":"الحواسيب والملحقات","en":"Computers & accessories","icon":"⌘"},{"slug":"home","ar":"المنزل والمطبخ","en":"Home & kitchen","icon":"⌂"},{"slug":"fashion","ar":"الملابس والأزياء","en":"Fashion & clothing","icon":"✦"},{"slug":"beauty","ar":"الجمال والعناية","en":"Beauty & care","icon":"✿"},{"slug":"sports","ar":"الرياضة والأنشطة","en":"Sports & outdoors","icon":"◎"},{"slug":"toys","ar":"الألعاب والأطفال","en":"Toys & kids","icon":"✧"},{"slug":"books","ar":"الكتب والتعليم","en":"Books & learning","icon":"▤"},{"slug":"software-tools","ar":"البرامج وأدوات الأعمال","en":"Software & business tools","icon":"◇"},{"slug":"other","ar":"أقسام أخرى","en":"Other categories","icon":"▦"}] as const;
 const publicCategorySlugs = new Set(PUBLIC_PRODUCT_CATEGORIES.map(category => category.slug));
 
+/**
+ * Personal stores are public after their owner verifies their email.
+ * Business stores remain gated on an active account and verified business profile.
+ */
+const publicAccountVisibilitySql = `(
+  (a.account_type = 'individual'
+    AND a.status IN ('pending_verification', 'active')
+    AND EXISTS (
+      SELECT 1 FROM account_members am
+      INNER JOIN roles owner_role ON owner_role.id = am.role_id AND owner_role.scope_type = am.role_scope
+      INNER JOIN users owner_user ON owner_user.id = am.user_id
+      WHERE am.account_id = a.id AND am.status = 'active'
+        AND owner_role.name = 'account_owner' AND owner_role.scope_type = 'account'
+        AND owner_user.status = 'active' AND owner_user.email_verified = TRUE
+    ))
+  OR (a.account_type <> 'individual' AND a.status = 'active'
+    AND bp.verification_status = 'verified')
+)`;
+
 function respond(response: ServerResponse, status: number, data: Record<string, unknown>): void {
   response.writeHead(status, {
     "Content-Type": "application/json; charset=utf-8",
@@ -32,9 +51,10 @@ export async function handlePublicMarketplaceRequest(request: IncomingMessage, r
     const filters = `
       FROM store_products p
       INNER JOIN stores s ON s.id = p.store_id AND s.status = 'active'
-      INNER JOIN accounts a ON a.id = s.account_id AND a.status = 'active'
-      INNER JOIN business_profiles bp ON bp.account_id = a.id AND bp.verification_status = 'verified'
+      INNER JOIN accounts a ON a.id = s.account_id
+      LEFT JOIN business_profiles bp ON bp.account_id = a.id
       WHERE p.status = 'active' AND p.stock_quantity > 0
+        AND ${publicAccountVisibilitySql}
         AND ($1 = '' OR p.title ILIKE '%' || $1 || '%' OR COALESCE(p.description, '') ILIKE '%' || $1 || '%' OR s.name ILIKE '%' || $1 || '%' OR a.display_name ILIKE '%' || $1 || '%')
         AND ($2::text IS NULL OR p.category_slug = $2)
     `;
@@ -81,9 +101,10 @@ export async function handlePublicCatalogRequest(
                 p.category_slug AS "categorySlug"
          FROM store_products p
          INNER JOIN stores s ON s.id = p.store_id AND s.status = 'active'
-         INNER JOIN accounts a ON a.id = s.account_id AND a.status = 'active'
-         INNER JOIN business_profiles bp ON bp.account_id = a.id AND bp.verification_status = 'verified'
+         INNER JOIN accounts a ON a.id = s.account_id
+         LEFT JOIN business_profiles bp ON bp.account_id = a.id
          WHERE p.id = $1 AND p.status = 'active' AND p.stock_quantity > 0
+           AND ${publicAccountVisibilitySql}
          LIMIT 1`,
         [productId],
       );
@@ -103,9 +124,10 @@ export async function handlePublicCatalogRequest(
       `SELECT s.id, s.name, s.slug, a.display_name AS "businessName",
               bp.description AS "businessDescription", bp.website, bp.logo_reference AS "logoReference"
        FROM stores s
-       INNER JOIN accounts a ON a.id = s.account_id AND a.status = 'active'
-       INNER JOIN business_profiles bp ON bp.account_id = a.id AND bp.verification_status = 'verified'
+       INNER JOIN accounts a ON a.id = s.account_id
+       LEFT JOIN business_profiles bp ON bp.account_id = a.id
        WHERE s.slug = $1 AND s.status = 'active'
+         AND ${publicAccountVisibilitySql}
        LIMIT 1`,
       [storeSlug],
     );
