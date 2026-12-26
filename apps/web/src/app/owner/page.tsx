@@ -175,6 +175,14 @@ export default function PlatformOwnerPage() {
     return overview?.accountsByType.filter(row => row.account_type === type && row.status === status).reduce((total, row) => total + Number(row.total), 0) || 0;
   }
   const selectedRoomDef = roomDefs.find(room => room.id === selectedRoom);
+  const roomRoutes: Record<string, string> = {
+    stores: "/store-directory", "member-catalog": "/owner/member-products", messages: "/messages", trade: "/trade",
+    subscriptions: "/owner/subscriptions", company: "/owner/business-accounts?type=company",
+    manufacturer: "/owner/business-accounts?type=manufacturer", supplier: "/owner/business-accounts?type=supplier",
+    brand: "/owner/business-accounts?type=brand", trader: "/owner/business-accounts?type=trader",
+    ai: "/owner/ai", orders: "/owner/official-store/orders", ratings: "/admin/reviews",
+    inquiries: "/inquiries", complaints: "/admin/order-disputes"
+  };
   const usersPageCount = Math.max(1, Math.ceil((usersTotal ?? 0) / usersPageSize));
 
   return <main dir={ar ? "rtl" : "ltr"} lang={locale} style={styles.shell} className="owner-mobile-shell">
@@ -250,15 +258,15 @@ export default function PlatformOwnerPage() {
         </div>
 
         <div style={styles.metrics} className="owner-mobile-metrics">
-          <article style={styles.metric} className="owner-mobile-metric"><span style={styles.metricIcon}>♙</span><small>{copy.userCount}</small><strong>{overview ? overview.totals.users : (usersLoading ? "—" : (usersTotal ?? users.length))}</strong><span style={styles.metricFoot} className="owner-mobile-metric-foot">{ar ? "عدد الحسابات المسجلة فعلياً" : "Actual registered accounts"}</span></article>
-          <article style={styles.metric}><span style={styles.metricIcon}>▣</span><small>{copy.storeCount}</small><strong>{overview ? overview.totals.stores : "—"}</strong><span style={styles.metricFoot}>{ar ? "المتاجر المسجلة في المنصة" : "Stores registered on the platform"}</span></article>
-          <article style={styles.metric}><span style={styles.metricIcon}>▦</span><small>{copy.businessCount}</small><strong>{overview ? overview.totals.accounts : "—"}</strong><span style={styles.metricFoot}>{ar ? "حسابات الأعمال المسجلة" : "Registered business accounts"}</span></article>
+          <Link href="#users" aria-label={copy.userCount} style={{ ...styles.metric, color: "inherit", textDecoration: "none" }} className="owner-mobile-metric"><span style={styles.metricIcon}>♙</span><small>{copy.userCount}</small><strong>{overview ? overview.totals.users : (usersLoading ? "—" : (usersTotal ?? users.length))}</strong><span style={styles.metricFoot} className="owner-mobile-metric-foot">{ar ? "فتح دليل المستخدمين" : "Open users directory"}</span></Link>
+          <Link href="/store-directory" aria-label={copy.storeCount} style={{ ...styles.metric, color: "inherit", textDecoration: "none" }}><span style={styles.metricIcon}>▣</span><small>{copy.storeCount}</small><strong>{overview ? overview.totals.stores : "—"}</strong><span style={styles.metricFoot}>{ar ? "فتح دليل المتاجر" : "Open store directory"}</span></Link>
+          <Link href="/owner/business-accounts" aria-label={copy.businessCount} style={{ ...styles.metric, color: "inherit", textDecoration: "none" }}><span style={styles.metricIcon}>▦</span><small>{copy.businessCount}</small><strong>{overview ? overview.totals.accounts : "—"}</strong><span style={styles.metricFoot}>{ar ? "فتح حسابات الأعمال" : "Open business accounts"}</span></Link>
         </div>
 
         <section style={styles.roomSection}>
           <div style={styles.roomHeading} className="owner-mobile-room-heading"><div><span style={styles.panelEyebrow}>PLATFORM DEPARTMENTS</span><h2>{ar ? "غرف إدارة المنصة" : "Platform management rooms"}</h2><p>{ar ? "كل قسم له غرفة مستقلة لعرض أرقامه ومتابعة أعماله." : "Each department has its own room for metrics and operational oversight."}</p></div><span style={styles.readOnly}>{ar ? "مركز المالك" : "OWNER CONTROL"}</span></div>
           {overviewError ? <p style={styles.notice}>{ar ? "تعذر تحميل الإحصاءات المباشرة." : "Could not load live platform metrics."}</p> : null}
-          <div style={styles.roomGrid} className="owner-mobile-room-grid">{roomDefs.map(room => <button className="owner-mobile-room-card" key={room.id} type="button" onClick={() => room.id === "member-catalog" ? router.push("/owner/member-products") : room.id === "ai" ? router.push("/owner/ai") : room.id === "ratings" ? router.push("/admin/reviews") : room.id === "complaints" ? router.push("/admin/order-disputes") : room.id === "orders" ? router.push("/owner/official-store/orders") : room.id === "subscriptions" ? router.push("/owner/subscriptions") : room.id === "trade" ? router.push("/trade") : room.id === "messages" ? router.push("/messages") : setSelectedRoom(room.id)} style={{ ...styles.roomCard, ...(selectedRoom === room.id ? styles.roomCardSelected : {}) }}>
+          <div style={styles.roomGrid} className="owner-mobile-room-grid">{roomDefs.map(room => <button className="owner-mobile-room-card" key={room.id} type="button" onClick={() => router.push(roomRoutes[room.id])} style={{ ...styles.roomCard, ...(selectedRoom === room.id ? styles.roomCardSelected : {}) }}>
             <span style={styles.roomIcon}>{room.icon}</span><strong>{ar ? room.ar : room.en}</strong><span style={styles.roomCount}>{room.available ? (room.count ?? "—") : (ar ? "قريباً" : "PLANNED")}</span><small>{room.available ? (room.id === "ai" ? (ar ? "افتح مساعد المالك الذكي" : "Open owner AI copilot") : (ar ? "بيانات من قاعدة البيانات" : "Live database records")) : (ar ? "بانتظار بناء وربط الوحدة" : "Module integration pending")}</small>
           </button>)}</div>
         </section>

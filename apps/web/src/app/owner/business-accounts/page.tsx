@@ -27,6 +27,12 @@ export default function BusinessAccountReviewPage() {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [accountTypeFilter, setAccountTypeFilter] = useState("");
+
+  useEffect(() => {
+    const type = new URLSearchParams(window.location.search).get("type") || "";
+    if (["company", "manufacturer", "supplier", "brand", "trader"].includes(type)) setAccountTypeFilter(type);
+  }, []);
 
   const load = useCallback(async (signal?: AbortSignal) => {
     setError("");
@@ -89,9 +95,10 @@ export default function BusinessAccountReviewPage() {
     } finally { setBusy(null); }
   }
 
-  const pending = accounts.filter(a => a.status === "pending_verification");
-  const active = accounts.filter(a => a.status === "active");
-  const rejected = accounts.filter(a => a.verification_status === "rejected");
+  const visibleAccounts = accountTypeFilter ? accounts.filter(account => account.account_type === accountTypeFilter) : accounts;
+  const pending = visibleAccounts.filter(a => a.status === "pending_verification");
+  const active = visibleAccounts.filter(a => a.status === "active");
+  const rejected = visibleAccounts.filter(a => a.verification_status === "rejected");
   const label = (value: string) => ({
     individual: ar ? "فرد / متجر شخصي" : "Individual / personal shop",
     company: ar ? "شركة" : "Company", supplier: ar ? "مورد" : "Supplier",
@@ -109,8 +116,9 @@ export default function BusinessAccountReviewPage() {
     <div style={styles.wrap}>
       <Link href="/owner" style={styles.back}>← {ar ? "مكتب المالك" : "Owner office"}</Link>
       <div style={styles.kicker}>WASLA · OWNER REVIEW</div>
-      <h1 style={styles.heading}>{ar ? "مراجعة حسابات الأعمال" : "Business account verification"}</h1>
+      <h1 style={styles.heading}>{accountTypeFilter ? `${label(accountTypeFilter)} · ${ar ? "حسابات الأعمال" : "Business accounts"}` : (ar ? "مراجعة حسابات الأعمال" : "Business account verification")}</h1>
       <p style={styles.intro}>{ar ? "راجع مستندات وهوية النشاط التجاري خارج المنصة أولاً. لا تعتمد حساباً إلا بعد التحقق الفعلي من البيانات والأدلة. كل قرار يُسجّل في سجل التدقيق." : "Review the business identity and supporting evidence outside the platform first. Approve only after validating the evidence. Every decision is recorded in the audit log."}</p>
+      {accountTypeFilter && <p style={styles.intro}>{ar ? "هذه القائمة مفلترة حسب نوع الحساب." : "This list is filtered by account type."} <Link href="/owner/business-accounts" style={styles.back}>{ar ? "عرض جميع الحسابات" : "View all accounts"}</Link></p>}
       <div style={styles.stats}><div style={styles.stat}><strong>{pending.length}</strong><span>{ar ? "بانتظار المراجعة" : "Awaiting review"}</span></div><div style={styles.stat}><strong>{active.length}</strong><span>{ar ? "حسابات نشطة" : "Active accounts"}</span></div><div style={styles.stat}><strong>{accounts.length}</strong><span>{ar ? "إجمالي الحسابات" : "Total accounts"}</span></div></div>
       {error && <p role="alert" style={styles.error}>{error}</p>}
       {message && <p role="status" style={styles.success}>{message}</p>}
