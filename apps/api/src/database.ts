@@ -271,6 +271,281 @@ export async function ensureStoreProductsTable(): Promise<void> {
       )
     `);
     await client.query(`ALTER TABLE store_products ADD COLUMN IF NOT EXISTS seller_checkout_url text`);
+    await client.query(`ALTER TABLE store_products ADD COLUMN IF NOT EXISTS category_slug varchar(64) NOT NULL DEFAULT 'other'`);
+    await client.query(`DO $wasla$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='store_products_category_slug_check') THEN ALTER TABLE store_products ADD CONSTRAINT store_products_category_slug_check CHECK (category_slug IN ('electronics','phones','computers','home','fashion','beauty','sports','toys','books','software-tools','other')); END IF; END; $waslaimport { drizzle } from "drizzle-orm/node-postgres";
+import { Pool, type PoolConfig } from "pg";
+
+import * as schema from "./db/schema.js";
+
+function getDatabaseConfig(): PoolConfig {
+  const connectionString = process.env.DATABASE_URL;
+
+  if (!connectionString) {
+    throw new Error(
+      "DATABASE_URL environment variable is required",
+    );
+  }
+
+  return {
+    connectionString,
+    max: 10,
+    idleTimeoutMillis: 30000,
+    connectionTimeoutMillis: 5000,
+    application_name: "wasla-api",
+
+    ssl:
+      process.env.DATABASE_SSL === "true"
+        ? { rejectUnauthorized: true }
+        : undefined,
+  };
+}
+
+let pool: Pool | undefined;
+
+export function getDatabasePool(): Pool {
+  if (!pool) {
+    pool = new Pool(getDatabaseConfig());
+
+    pool.on("error", (error) => {
+      console.error("WASLA database pool error:", error);
+    });
+  }
+
+  return pool;
+}
+
+export function getDrizzleDatabase() {
+  return drizzle({
+    client: getDatabasePool(),
+    schema,
+  });
+}
+
+/** Add the internal individual account type used to back personal stores. */
+export async function ensureIndividualAccountType(): Promise<void> {
+  await getDatabasePool().query(
+    "ALTER TYPE account_type ADD VALUE IF NOT EXISTS 'individual'",
+  );
+}
+
+export async function ensureRegistrationTypeColumn(): Promise<void> {
+  const client = await getDatabasePool().connect();
+
+  try {
+    await client.query(
+      'ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "registration_type" varchar(32)',
+    );
+  } finally {
+    client.release();
+  }
+}
+
+/**
+ * Bootstrap the account-owner authorization records required
+ * for account listing, member listing, and team invitations.
+ * Every statement is idempotent and safe on every service start.
+ */
+
+/**
+ * Support tables are provisioned through the API's idempotent startup
+ * bootstraps. This keeps existing production databases in sync without
+ * replaying the historical Drizzle migration chain.
+ */
+export async function ensureSupportTables(): Promise<void> {
+  const db = getDatabasePool();
+
+  await db.query(`CREATE SEQUENCE IF NOT EXISTS support_ticket_number_seq`);
+  await db.query(`
+    CREATE TABLE IF NOT EXISTS support_tickets (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      ticket_number varchar(32) NOT NULL UNIQUE,
+      requester_user_id uuid NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+      category varchar(40) NOT NULL,
+      subject varchar(180) NOT NULL CHECK (length(trim(subject)) BETWEEN 4 AND 180),
+      description text NOT NULL CHECK (length(trim(description)) BETWEEN 10 AND 8000),
+      priority varchar(12) NOT NULL DEFAULT 'normal' CHECK (priority IN ('low','normal','high','urgent')),
+      status varchar(24) NOT NULL DEFAULT 'open' CHECK (status IN ('open','in_progress','waiting_for_user','resolved','closed')),
+      assigned_to_user_id uuid REFERENCES users(id) ON DELETE SET NULL,
+      first_response_at timestamptz,
+      resolved_at timestamptz,
+      closed_at timestamptz,
+      last_message_at timestamptz NOT NULL DEFAULT NOW(),
+      created_at timestamptz NOT NULL DEFAULT NOW(),
+      updated_at timestamptz NOT NULL DEFAULT NOW()
+    )
+  `);
+  await db.query(`
+    ALTER TABLE support_tickets
+      DROP CONSTRAINT IF EXISTS support_tickets_category_check
+  `);
+  await db.query(`
+    ALTER TABLE support_tickets
+      ADD CONSTRAINT support_tickets_category_check
+      CHECK (category IN (
+        'account_access','account_deletion','payments_billing','orders_delivery',
+        'returns_refunds','store_seller','trade_business','affiliate_commissions',
+        'technical_issue','security_report','other'
+      ))
+  `);
+
+  await db.query(`
+    CREATE TABLE IF NOT EXISTS support_messages (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      ticket_id uuid NOT NULL REFERENCES support_tickets(id) ON DELETE RESTRICT,
+      author_user_id uuid REFERENCES users(id) ON DELETE SET NULL,
+      body text NOT NULL CHECK (length(trim(body)) BETWEEN 1 AND 8000),
+      visibility varchar(16) NOT NULL DEFAULT 'public' CHECK (visibility IN ('public','internal')),
+      created_at timestamptz NOT NULL DEFAULT NOW()
+    )
+  `);
+  await db.query(`
+    CREATE TABLE IF NOT EXISTS support_ticket_events (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      ticket_id uuid NOT NULL REFERENCES support_tickets(id) ON DELETE RESTRICT,
+      actor_user_id uuid REFERENCES users(id) ON DELETE SET NULL,
+      event_type varchar(24) NOT NULL CHECK (event_type IN ('created','replied','internal_note','assigned','status_changed','priority_changed','reopened')),
+      from_value varchar(80),
+      to_value varchar(80),
+      note varchar(1000),
+      created_at timestamptz NOT NULL DEFAULT NOW()
+    )
+  `);
+
+  await db.query(`CREATE INDEX IF NOT EXISTS support_tickets_requester_updated_idx ON support_tickets (requester_user_id, updated_at DESC)`);
+  await db.query(`CREATE INDEX IF NOT EXISTS support_tickets_queue_idx ON support_tickets (status, priority, created_at)`);
+  await db.query(`CREATE INDEX IF NOT EXISTS support_tickets_assignee_idx ON support_tickets (assigned_to_user_id, status, updated_at DESC)`);
+  await db.query(`CREATE INDEX IF NOT EXISTS support_messages_ticket_created_idx ON support_messages (ticket_id, created_at)`);
+  await db.query(`CREATE INDEX IF NOT EXISTS support_ticket_events_ticket_created_idx ON support_ticket_events (ticket_id, created_at DESC)`);
+}
+
+export async function ensureAccountOwnerRole(): Promise<void> {
+  const client = await getDatabasePool().connect();
+
+  try {
+    await client.query("BEGIN");
+
+    const roleResult = await client.query<{ id: string }>(
+      `INSERT INTO roles (
+         name,
+         scope_type,
+         description,
+         is_system_role
+       )
+       VALUES (
+         'account_owner',
+         'account',
+         'Owner of a business account',
+         TRUE
+       )
+       ON CONFLICT (scope_type, name)
+       DO UPDATE SET
+         description = EXCLUDED.description,
+         is_system_role = TRUE
+       RETURNING id`,
+    );
+
+    const permissions = [
+      {
+        key: "account.read",
+        description: "View business account details",
+      },
+      {
+        key: "account.member.read",
+        description: "View business account members",
+      },
+      {
+        key: "account.member.invite",
+        description: "Invite members to a business account",
+      },
+    ];
+
+    for (const permission of permissions) {
+      const permissionResult = await client.query<{ id: string }>(
+        `INSERT INTO permissions (
+           permission_key,
+           description,
+           scope_type
+         )
+         VALUES ($1, $2, 'account')
+         ON CONFLICT (permission_key)
+         DO UPDATE SET
+           description = EXCLUDED.description,
+           scope_type = EXCLUDED.scope_type
+         RETURNING id`,
+        [permission.key, permission.description],
+      );
+
+      await client.query(
+        `INSERT INTO role_permissions (
+           role_id,
+           permission_id,
+           scope_type
+         )
+         VALUES ($1, $2, 'account')
+         ON CONFLICT (role_id, permission_id)
+         DO UPDATE SET scope_type = EXCLUDED.scope_type`,
+        [roleResult.rows[0].id, permissionResult.rows[0].id],
+      );
+    }
+
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+/** Persist each signed-in user's appearance choice independently for every WASLA world. */
+export async function ensurePersonalThemesTable(): Promise<void> {
+  const client = await getDatabasePool().connect();
+  try {
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS user_world_themes (
+        user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        world_key varchar(50) NOT NULL,
+        theme_key varchar(32) NOT NULL,
+        updated_at timestamptz NOT NULL DEFAULT NOW(),
+        PRIMARY KEY (user_id, world_key),
+        CONSTRAINT user_world_themes_world_check
+          CHECK (world_key IN ('global', 'store', 'shops', 'business', 'trade', 'messages', 'ai', 'command', 'profile')),
+        CONSTRAINT user_world_themes_theme_check
+          CHECK (theme_key IN ('default', 'midnight', 'ocean', 'gold', 'light', 'graphite'))
+      )
+    `);
+  } finally {
+    client.release();
+  }
+}
+
+
+/** Product catalog foundation for each merchant-owned store. */
+export async function ensureStoreProductsTable(): Promise<void> {
+  const client = await getDatabasePool().connect();
+  try {
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS store_products (
+        id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        store_id uuid NOT NULL REFERENCES stores(id) ON DELETE CASCADE,
+        title varchar(180) NOT NULL,
+        description text,
+        sku varchar(80),
+        price numeric(12,2) NOT NULL CHECK (price >= 0),
+        currency varchar(3) NOT NULL DEFAULT 'USD',
+        stock_quantity integer NOT NULL DEFAULT 0 CHECK (stock_quantity >= 0),
+        image_url text,
+        video_url text,
+        seller_checkout_url text,
+        status varchar(16) NOT NULL DEFAULT 'draft'
+          CHECK (status IN ('draft', 'active', 'archived')),
+        created_at timestamptz NOT NULL DEFAULT NOW(),
+        updated_at timestamptz NOT NULL DEFAULT NOW(),
+        CONSTRAINT store_products_store_sku_unique UNIQUE (store_id, sku)
+      )
+    `);
+);
+    await client.query(`CREATE INDEX IF NOT EXISTS store_products_public_category_idx ON store_products(category_slug,created_at DESC) WHERE status='active' AND stock_quantity>0`);
     await client.query(`
       CREATE INDEX IF NOT EXISTS store_products_store_status_created_idx
       ON store_products (store_id, status, created_at DESC)
