@@ -33,7 +33,7 @@ function respond(response: ServerResponse, status: number, data: Record<string, 
 }
 
 
-/** Public marketplace catalog across active, verified member stores. */
+/** Public marketplace catalog for verified businesses and email-verified personal stores. */
 export async function handlePublicMarketplaceRequest(request: IncomingMessage, response: ServerResponse): Promise<void> {
   if (request.method !== "GET") { respond(response, 405, { success: false, error: "Method not allowed" }); return; }
   const url = new URL(request.url ?? "/api/public/catalog", "http://localhost");
@@ -75,7 +75,7 @@ export async function handlePublicMarketplaceRequest(request: IncomingMessage, r
   }
 }
 
-/** Public, read-only catalog endpoints. Only active, verified stores and published products are exposed. */
+/** Public catalog endpoints expose published products from eligible personal or verified business stores. */
 export async function handlePublicCatalogRequest(
   request: IncomingMessage,
   response: ServerResponse,
