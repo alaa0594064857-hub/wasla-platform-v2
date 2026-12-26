@@ -1,6 +1,42 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { getDatabasePool } from "./database.js";
 
+export const PUBLIC_PRODUCT_CATEGORIES = [
+{slug:"electronics",ar:"الإلكترونيات",en:"Electronics",icon:"⚡"},{slug:"phones",ar:"الجوالات والهواتف",en:"Phones & mobiles",icon:"▣"},{slug:"computers",ar:"الحواسيب والملحقات",en:"Computers & accessories",icon:"⌘"},{slug:"home",ar:"المنزل والمطبخ",en:"Home & kitchen",icon:"⌂"},{slug:"fashion",ar:"الملابس والأزياء",en:"Fashion & clothing",icon:"✦"},{slug:"beauty",ar:"الجمال والعناية",en:"Beauty & care",icon:"✿"},{slug:"sports",ar:"الرياضة والأنشطة",en:"Sports & outdoors",icon:"◎"},{slug:"toys",ar:"الألعاب والأطفال",en:"Toys & kids",icon:"✧"},{slug:"books",ar:"الكتب والتعليم",en:"Books & learning",icon:"▤"},{slug:"software-tools",ar:"البرامج وأدوات الأعمال",en:"Software & business tools",icon:"◇"},{slug:"other",ar:"أقسام أخرى",en:"Other categories",icon:"▦"}
+] as const;
+const publicCategorySlugs = new Set(PUBLIC_PRODUCT_CATEGORIES.map(c=>c.slug));
+/** Public marketplace: personal stores require an active owner with verified email; businesses require verified profiles. */
+export async function handlePublicMarketplaceRequest(request: IncomingMessage,response: ServerResponse): Promise<void> {
+ if(request.method!=="GET"){respond(response,405,{success:false,error:"Method not allowed"});return;}
+ const url=new URL(request.url??"/api/public/catalog","http://localhost");
+ const search=(url.searchParams.get("q")??"").trim().slice(0,100),category=(url.searchParams.get("category")??"").trim().toLowerCase(),sort=(url.searchParams.get("sort")??"newest").trim(),page=Number(url.searchParams.get("page")??"1");
+ if(category&&!publicCategorySlugs.has(category as typeof PUBLIC_PRODUCT_CATEGORIES[number]["slug"])){respond(response,400,{success:false,error:"Invalid product category"});return;}
+ const orders:Record<string,string>={newest:"p.created_at DESC,p.id DESC",price_asc:"p.price ASC,p.created_at DESC",price_desc:"p.price DESC,p.created_at DESC",name_asc:"p.title ASC,p.created_at DESC"};
+ if(!Object.hasOwn(orders,sort)){respond(response,400,{success:false,error:"Invalid sort order"});return;}
+ if(!Number.isSafeInteger(page)||page<1||page>10000){respond(response,400,{success:false,error:"Invalid page number"});return;}
+ const size=24,offset=(page-1)*size;
+ try{
+  const filters=`FROM store_products p
+   INNER JOIN stores s ON s.id=p.store_id AND s.status='active'
+   INNER JOIN accounts a ON a.id=s.account_id
+   LEFT JOIN business_profiles bp ON bp.account_id=a.id
+   WHERE p.status='active' AND p.stock_quantity>0 AND (
+    (a.account_type='individual' AND a.status IN ('pending_verification','active') AND EXISTS(
+     SELECT 1 FROM account_members am
+     INNER JOIN roles owner_role ON owner_role.id=am.role_id AND owner_role.scope_type=am.role_scope
+     INNER JOIN users owner_user ON owner_user.id=am.user_id
+     WHERE am.account_id=a.id AND am.status='active' AND owner_role.name='account_owner' AND owner_role.scope_type='account'
+       AND owner_user.status='active' AND owner_user.email_verified=TRUE))
+    OR (a.account_type<>'individual' AND a.status='active' AND bp.verification_status='verified'))
+   AND ($1='' OR p.title ILIKE '%'||$1||'%' OR COALESCE(p.description,'') ILIKE '%'||$1||'%' OR s.name ILIKE '%'||$1||'%' OR a.display_name ILIKE '%'||$1||'%')
+   AND ($2::text IS NULL OR p.category_slug=$2)`;
+  const db=getDatabasePool(),count=await db.query(`SELECT COUNT(*)::int AS total ${filters}`,[search,category||null]);
+  const result=await db.query(`SELECT p.id,p.title,p.description,p.price::text AS price,p.currency,p.image_url AS "imageUrl",p.category_slug AS "categorySlug",p.created_at AS "createdAt",s.name AS "storeName",s.slug AS "storeSlug",a.display_name AS "businessName" ${filters} ORDER BY ${orders[sort]} LIMIT $3 OFFSET $4`,[search,category||null,size,offset]);
+  const total=Number(count.rows[0]?.total??0);
+  respond(response,200,{success:true,products:result.rows,total,page,pageSize:size,totalPages:Math.ceil(total/size),categories:PUBLIC_PRODUCT_CATEGORIES});
+ }catch(error){console.error("WASLA public marketplace catalog error:",error);respond(response,500,{success:false,error:"Could not load marketplace catalog"});}
+}
+
 function respond(response: ServerResponse, status: number, data: Record<string, unknown>): void {
   response.writeHead(status, {
     "Content-Type": "application/json; charset=utf-8",
