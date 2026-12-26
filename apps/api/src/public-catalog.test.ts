@@ -68,6 +68,8 @@ describe("public catalog privacy and visibility", () => {
     expect(sql).toContain("p.status = 'active'");
     expect(sql).toContain("p.stock_quantity > 0");
     expect(sql).toContain("bp.verification_status = 'verified'");
+    expect(sql).toContain("a.account_type = 'individual'");
+    expect(sql).toContain("owner_user.email_verified = TRUE");
     expect(sql).not.toMatch(/supplier_name|supplier_price|source_product_url|source_offer/i);
   });
 
@@ -107,6 +109,8 @@ describe("public catalog privacy and visibility", () => {
     expect(JSON.stringify(data)).not.toMatch(/supplier|source_offer|supplier_price|supplier_name/i);
     expect(String(mocks.query.mock.calls[0][0])).toContain("s.status = 'active'");
     expect(String(mocks.query.mock.calls[0][0])).toContain("bp.verification_status = 'verified'");
+    expect(String(mocks.query.mock.calls[0][0])).toContain("a.account_type = 'individual'");
+    expect(String(mocks.query.mock.calls[0][0])).toContain("owner_user.email_verified = TRUE");
     expect(String(mocks.query.mock.calls[1][0])).toContain("status = 'active'");
     expect(String(mocks.query.mock.calls[1][0])).toContain("stock_quantity > 0");
     expect(String(mocks.query.mock.calls[1][0])).not.toMatch(/supplier|source_offer/i);
@@ -214,6 +218,8 @@ describe("public unified member marketplace", () => {
     expect(sql).toContain("p.status = 'active'");
     expect(sql).toContain("p.stock_quantity > 0");
     expect(sql).toContain("bp.verification_status = 'verified'");
+    expect(sql).toContain("a.account_type = 'individual'");
+    expect(sql).toContain("owner_user.email_verified = TRUE");
     expect(sql).toContain("p.category_slug = $2");
     expect(sql).not.toMatch(/supplier_name|supplier_price|source_offer|source_product_url/i);
     expect(mocks.query.mock.calls[1][1]).toEqual(["headset","electronics",24,0]);
