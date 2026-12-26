@@ -39,7 +39,7 @@ afterEach(async () => {
 });
 
 describe("public catalog privacy and visibility", () => {
-  it("returns only the explicit public product projection, never supplier source details", async () => {
+  it("returns the public product projection for eligible stores without supplier source details", async () => {
     mocks.query.mockResolvedValueOnce({
       rowCount: 1,
       rows: [{
@@ -88,7 +88,7 @@ describe("public catalog privacy and visibility", () => {
     expect(mocks.query).not.toHaveBeenCalled();
   });
 
-  it("lists only active public store products using a supplier-free projection", async () => {
+  it("lists public store products for eligible stores using a supplier-free projection", async () => {
     mocks.query
       .mockResolvedValueOnce({
         rowCount: 1,
@@ -115,7 +115,7 @@ describe("public catalog privacy and visibility", () => {
     expect(String(mocks.query.mock.calls[1][0])).toContain("stock_quantity > 0");
     expect(String(mocks.query.mock.calls[1][0])).not.toMatch(/supplier|source_offer/i);
   });
-  it("keeps an unverified member store hidden from the public store page", async () => {
+  it("keeps unverified business stores hidden from the public store page", async () => {
     mocks.query.mockResolvedValueOnce({ rowCount: 0, rows: [] });
     const baseUrl = await startServer({ storeSlug: "pending-member-store" });
     const response = await fetch(baseUrl);
