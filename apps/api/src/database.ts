@@ -271,6 +271,8 @@ export async function ensureStoreProductsTable(): Promise<void> {
       )
     `);
     await client.query(`ALTER TABLE store_products ADD COLUMN IF NOT EXISTS seller_checkout_url text`);
+    await client.query(`ALTER TABLE store_products ADD COLUMN IF NOT EXISTS category_slug varchar(64) NOT NULL DEFAULT 'other'`);
+    await client.query(`CREATE INDEX IF NOT EXISTS store_products_public_category_idx ON store_products (category_slug, created_at DESC) WHERE status = 'active' AND stock_quantity > 0`);
     await client.query(`
       CREATE INDEX IF NOT EXISTS store_products_store_status_created_idx
       ON store_products (store_id, status, created_at DESC)

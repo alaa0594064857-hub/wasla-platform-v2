@@ -7,6 +7,7 @@ vi.mock("./database.js", () => ({ getDatabasePool: () => ({ query: mocks.query }
 let handlePublicCatalogRequest: (
   request: IncomingMessage, response: ServerResponse, storeSlug?: string, productId?: string
 ) => Promise<void>;
+let handlePublicMarketplaceRequest: (request: IncomingMessage, response: ServerResponse) => Promise<void>;
 let handlePublicStoresDirectoryRequest: (
   request: IncomingMessage, response: ServerResponse
 ) => Promise<void>;
@@ -26,7 +27,7 @@ async function startServer(route: { storeSlug?: string; productId?: string } = {
 }
 
 beforeEach(async () => {
-  ({ handlePublicCatalogRequest, handlePublicStoresDirectoryRequest } = await import("./public-catalog.mjs"));
+  ({ handlePublicCatalogRequest, handlePublicStoresDirectoryRequest, handlePublicMarketplaceRequest } = await import("./public-catalog.mjs"));
 });
 
 afterEach(async () => {
@@ -192,6 +193,43 @@ describe("public member store directory", () => {
     const baseUrl = await startDirectoryServer();
     const response = await fetch(baseUrl, { method: "POST" });
     expect(response.status).toBe(405);
+    expect(mocks.query).not.toHaveBeenCalled();
+  });
+});
+
+
+describe("public unified marketplace catalog", () => {
+  async function startMarketplaceServer(): Promise<string> {
+    server = createServer((request, response) => { void handlePublicMarketplaceRequest(request, response); });
+    await new Promise<void>((resolve, reject) => { server!.once("error", reject); server!.listen(0, "127.0.0.1", resolve); });
+    const address = server.address();
+    if (!address || typeof address === "string") throw new Error("Test server address unavailable");
+    return `http://127.0.0.1:${address.port}`;
+  }
+
+  it("includes eligible personal stores and verified businesses without exposing supplier data", async () => {
+    mocks.query.mockResolvedValueOnce({ rows: [{ total: 1 }] }).mockResolvedValueOnce({ rows: [{
+      id: "33333333-3333-4333-8333-333333333333", title: "Wireless headset", price: "49.00",
+      currency: "USD", categorySlug: "electronics", storeName: "Personal Shop", storeSlug: "personal-shop"
+    }] });
+    const baseUrl = await startMarketplaceServer();
+    const response = await fetch(`${baseUrl}?q=headset&category=electronics&sort=price_asc`);
+    const data = await response.json() as { success: boolean; products: Array<Record<string, unknown>>; total: number };
+    expect(response.status).toBe(200);
+    expect(data.products[0]).toMatchObject({ title: "Wireless headset", categorySlug: "electronics", storeSlug: "personal-shop" });
+    const sql = String(mocks.query.mock.calls[0][0]);
+    expect(sql).toContain("a.account_type='individual'");
+    expect(sql).toContain("owner_user.email_verified=TRUE");
+    expect(sql).toContain("bp.verification_status='verified'");
+    expect(sql).toContain("LEFT JOIN business_profiles");
+    expect(sql).not.toMatch(/supplier_price|supplier_name|source_offer/i);
+    expect(mocks.query.mock.calls[0][1]).toEqual(["headset", "electronics"]);
+  });
+
+  it("rejects invalid categories and unsupported methods before querying", async () => {
+    const baseUrl = await startMarketplaceServer();
+    expect((await fetch(`${baseUrl}?category=unknown`)).status).toBe(400);
+    expect((await fetch(baseUrl, { method: "POST" })).status).toBe(405);
     expect(mocks.query).not.toHaveBeenCalled();
   });
 });
