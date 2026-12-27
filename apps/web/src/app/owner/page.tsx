@@ -179,6 +179,8 @@ export default function PlatformOwnerPage() {
 
   return <main dir={ar ? "rtl" : "ltr"} lang={locale} style={styles.shell} className="owner-mobile-shell">
     <style>{`
+      .owner-mobile-nav-group { display:flex; flex-direction:column; gap:3px; min-width:0; }
+      .owner-mobile-store-page-link { display:block; margin-inline-start:34px; padding:7px 10px; border-inline-start:2px solid #c6a15b; border-radius:5px; color:#8a6b37; font-size:11px; text-decoration:none; white-space:nowrap; }
       @media (max-width: 760px) {
         .owner-mobile-shell { display:flex !important; flex-direction:column !important; width:100%; overflow-x:hidden; }
         .owner-mobile-sidebar { width:100% !important; min-width:0 !important; min-height:0 !important; height:auto !important; padding:12px 12px 10px !important; }
