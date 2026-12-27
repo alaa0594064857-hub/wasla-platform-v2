@@ -8,12 +8,14 @@ import { useLocale } from "./locale-provider";
 import { authClient } from "@/lib/auth-client";
 
 type Profile = { displayName?: string; avatarReference?: string | null; email?: string };
+type StoreNavItem = { id: string; name: string; slug: string };
 
 export default function WorkspaceHeader({ section = "account" }: { section?: "account" | "shops" | "business" | "network" }) {
   const { locale, setLocale } = useLocale();
   const pathname = usePathname();
   const router = useRouter();
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [ownedStores, setOwnedStores] = useState<StoreNavItem[]>([]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [isPlatformOwner, setIsPlatformOwner] = useState(false);
@@ -65,6 +67,18 @@ export default function WorkspaceHeader({ section = "account" }: { section?: "ac
       window.removeEventListener("wasla:messages-updated", refreshUnreadMessages);
     };
   }, [session?.user?.id, pathname]);
+
+  useEffect(() => {
+    if (!session?.user) { setOwnedStores([]); return; }
+    let active = true;
+    fetch("/api/stores", { credentials: "include", cache: "no-store" })
+      .then(async response => response.ok ? response.json() : null)
+      .then(data => {
+        if (active) setOwnedStores(Array.isArray(data?.stores) ? data.stores.filter((store: unknown): store is StoreNavItem => Boolean(store && typeof store === "object" && typeof (store as StoreNavItem).slug === "string" && typeof (store as StoreNavItem).name === "string")) : []);
+      })
+      .catch(() => { if (active) setOwnedStores([]); });
+    return () => { active = false; };
+  }, [session?.user?.id]);
 
   useEffect(() => {
     if (!session?.user) { setProfile(null); setIsPlatformOwner(false); return; }
@@ -166,7 +180,12 @@ export default function WorkspaceHeader({ section = "account" }: { section?: "ac
       </div>
       <div className="wasla-drawer-label">{ar ? "مساحتك في وصلة" : "YOUR WASLA SPACE"}</div>
       <nav className="wasla-drawer-links">
-        {items.map(item => <Link href={item.href} key={item.href} aria-current={pathname === item.href ? "page" : undefined}><span>{item.icon}</span>{item.label}{item.href === "/notifications" && unreadNotifications > 0 && <small style={{ marginInlineStart: "auto", borderRadius: 99, padding: "2px 7px", background: "#c6a15b", color: "#14243a", fontWeight: 800 }}>{unreadNotifications > 99 ? "99+" : unreadNotifications}</small>}{item.href === "/messages" && unreadMessages > 0 && <small style={{ marginInlineStart: "auto", borderRadius: 99, padding: "2px 7px", background: "#c6a15b", color: "#14243a", fontWeight: 800 }}>{unreadMessages > 99 ? "99+" : unreadMessages}</small>}<b>↗</b></Link>)}
+        {items.map(item => <div key={item.href}>
+          <Link href={item.href} aria-current={pathname === item.href ? "page" : undefined}><span>{item.icon}</span>{item.label}{item.href === "/notifications" && unreadNotifications > 0 && <small style={{ marginInlineStart: "auto", borderRadius: 99, padding: "2px 7px", background: "#c6a15b", color: "#14243a", fontWeight: 800 }}>{unreadNotifications > 99 ? "99+" : unreadNotifications}</small>}{item.href === "/messages" && unreadMessages > 0 && <small style={{ marginInlineStart: "auto", borderRadius: 99, padding: "2px 7px", background: "#c6a15b", color: "#14243a", fontWeight: 800 }}>{unreadMessages > 99 ? "99+" : unreadMessages}</small>}<b>↗</b></Link>
+          {item.href === "/shops" && ownedStores.length > 0 && <div className="wasla-drawer-submenu" style={{ marginInlineStart: 28, paddingInlineStart: 12, borderInlineStart: "1px solid rgba(198,161,91,.35)", display: "grid", gap: 4, paddingBlock: 5 }}>
+            {ownedStores.map(store => <Link key={store.id} href={`/store/${encodeURIComponent(store.slug)}`} aria-current={pathname === `/store/${store.slug}` ? "page" : undefined} style={{ display: "flex", alignItems: "center", gap: 9, padding: "9px 10px", borderRadius: 9, color: "inherit", textDecoration: "none", fontSize: 13, opacity: .9 }}><span aria-hidden="true">↳</span><span>{ownedStores.length === 1 ? (ar ? "صفحة المتجر" : "Store page") : store.name}</span><b style={{ marginInlineStart: "auto" }}>↗</b></Link>)}
+          </div>}
+        </div>)}
         {isPlatformOwner && <Link href="/owner" aria-current={pathname === "/owner" ? "page" : undefined}><span>◆</span>{ar ? "لوحة مالك المنصة" : "Platform owner console"}<b>↗</b></Link>}
       </nav>
       <div className="wasla-drawer-bottom">
