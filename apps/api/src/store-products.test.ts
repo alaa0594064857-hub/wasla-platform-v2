@@ -167,6 +167,7 @@ describe("store product operation permissions", () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ success: true, product: { status: "active" } });
     expect(String(clientQuery.mock.calls[1][0])).toContain("status = $4");
+    expect(String(clientQuery.mock.calls[1][0])).toContain("a.status");
     expect(clientQuery.mock.calls[3][0]).toBe("COMMIT");
     expect(release).toHaveBeenCalledOnce();
   });
@@ -193,6 +194,33 @@ describe("store product operation permissions", () => {
     expect(clientQuery.mock.calls[3][0]).toBe("COMMIT");
     expect(release).toHaveBeenCalledOnce();
   });
+  it("rejects product updates when the parent business account is inactive", async () => {
+    const clientQuery = vi.fn()
+      .mockResolvedValueOnce({ rowCount: null, rows: [] })
+      .mockResolvedValueOnce({ rowCount: 0, rows: [] })
+      .mockResolvedValueOnce({ rowCount: null, rows: [] });
+    const release = vi.fn();
+    mocks.connect.mockResolvedValueOnce({ query: clientQuery, release });
+
+    const baseUrl = await startServer();
+    const response = await fetch(`${baseUrl}/api/stores/sample-store/products/product-1`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title: "Attempted update while account inactive" }),
+    });
+
+    expect(response.status).toBe(404);
+    expect(await response.json()).toEqual({
+      success: false,
+      error: "Product not found or access denied",
+    });
+    const updateSql = String(clientQuery.mock.calls[1][0]);
+    expect(updateSql).toContain("EXISTS (SELECT 1 FROM accounts a");
+    expect(updateSql).toContain("a.status = 'active'");
+    expect(clientQuery.mock.calls[2][0]).toBe("ROLLBACK");
+    expect(release).toHaveBeenCalledOnce();
+  });
+
   it("does not allow a user without product-update permission to modify a store product", async () => {
     const clientQuery = vi.fn()
       .mockResolvedValueOnce({ rowCount: null, rows: [] })
