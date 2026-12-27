@@ -2237,6 +2237,11 @@ html[data-wasla-theme="light"] .wasla-workspace-nav a,html[data-wasla-theme="lig
 .wasla-drawer-links a{display:flex;align-items:center;gap:12px;padding:11px 10px;border:1px solid transparent;border-radius:10px;color:#e8edf2;text-decoration:none;font-size:12px}
 .wasla-drawer-links a>span{width:22px;color:#d7b978;font-size:17px;text-align:center}
 .wasla-drawer-links a>b{margin-inline-start:auto;color:#9ca9b8;font-size:11px}
+.wasla-drawer-submenu{display:grid;gap:4px;margin-inline-start:28px;padding-inline-start:12px;padding-block:5px;border-inline-start:1px solid rgba(198,161,91,.35)}
+.wasla-drawer-links .wasla-drawer-submenu-link{display:flex;align-items:center;gap:9px;min-width:0;padding:9px 10px;border:0;border-radius:9px;font-size:13px;opacity:.9;white-space:nowrap}
+.wasla-drawer-links .wasla-drawer-submenu-link>span:first-child{width:12px;flex:0 0 12px}
+.wasla-drawer-links .wasla-drawer-submenu-link>span:nth-child(2){width:auto;min-width:0;flex:1 1 auto;white-space:nowrap;overflow:visible}
+.wasla-drawer-links .wasla-drawer-submenu-link>b{flex:0 0 auto}
 .wasla-drawer-links a:hover,.wasla-drawer-links a[aria-current=page]{border-color:rgba(207,177,119,.22);background:rgba(207,177,119,.1);color:#f2dba9}
 .wasla-drawer-bottom{display:grid;gap:10px;margin-top:auto;padding-top:15px;border-top:1px solid rgba(255,255,255,.12)}
 .wasla-drawer-language,.wasla-drawer-logout{display:flex;align-items:center;justify-content:space-between;width:100%;padding:12px 13px;border:1px solid rgba(255,255,255,.13);border-radius:10px;background:transparent;color:#dce4ed;text-decoration:none;font:inherit;font-size:11px;cursor:pointer}

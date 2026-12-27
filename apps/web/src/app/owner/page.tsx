@@ -179,6 +179,8 @@ export default function PlatformOwnerPage() {
 
   return <main dir={ar ? "rtl" : "ltr"} lang={locale} style={styles.shell} className="owner-mobile-shell">
     <style>{`
+      .owner-mobile-nav-group { display:flex; flex-direction:column; gap:3px; min-width:0; }
+      .owner-mobile-store-page-link { display:block; margin-inline-start:34px; padding:7px 10px; border-inline-start:2px solid #c6a15b; border-radius:5px; color:#8a6b37; font-size:11px; text-decoration:none; white-space:nowrap; }
       @media (max-width: 760px) {
         .owner-mobile-shell { display:flex !important; flex-direction:column !important; width:100%; overflow-x:hidden; }
         .owner-mobile-sidebar { width:100% !important; min-width:0 !important; min-height:0 !important; height:auto !important; padding:12px 12px 10px !important; }
@@ -186,6 +188,8 @@ export default function PlatformOwnerPage() {
         .owner-mobile-nav-label { display:none !important; }
         .owner-mobile-nav { display:flex !important; flex-direction:row !important; gap:6px !important; overflow-x:auto !important; overflow-y:hidden !important; padding:0 0 7px !important; scrollbar-width:thin; -webkit-overflow-scrolling:touch; }
         .owner-mobile-nav a { flex:0 0 auto; white-space:nowrap; padding:10px 11px !important; font-size:11px !important; }
+        .owner-mobile-nav-group { display:flex; flex:0 0 auto; flex-direction:column; align-items:stretch; gap:3px; }
+        .owner-mobile-store-page-link { display:block; white-space:nowrap; padding:7px 10px; border-inline-start:2px solid #c6a15b; border-radius:5px; color:#e8d6ad; font-size:10px; text-decoration:none; }
         .owner-mobile-sidebar-bottom { display:none !important; }
         .owner-mobile-main { width:100%; min-width:0 !important; }
         .owner-mobile-topbar { min-height:0 !important; padding:12px 14px !important; gap:10px !important; flex-wrap:nowrap !important; }
@@ -226,7 +230,7 @@ export default function PlatformOwnerPage() {
     <aside style={styles.sidebar} className="owner-mobile-sidebar">
       <Link href="/owner" style={styles.brand} className="owner-mobile-brand"><span style={styles.brandMark}>W</span><span><strong>WASLA</strong><small>OWNER OFFICE</small></span></Link>
       <div style={styles.navLabel} className="owner-mobile-nav-label">{ar ? "الإدارة العليا" : "EXECUTIVE"}</div>
-      <nav style={styles.nav} className="owner-mobile-nav">{nav.map((item, index) => <a key={item.id} href={item.href} style={{ ...styles.navItem, ...(index === 0 ? styles.navActive : {}) }}><span style={styles.navIcon}>{item.icon}</span>{item.label}</a>)}</nav>
+      <nav style={styles.nav} className="owner-mobile-nav">{nav.map((item, index) => <div key={item.id} className="owner-mobile-nav-group"><a href={item.href} style={{ ...styles.navItem, ...(index === 0 ? styles.navActive : {}) }}><span style={styles.navIcon}>{item.icon}</span>{item.label}</a>{item.id === "official-store" && <Link href="/official-store" className="owner-mobile-store-page-link">{ar ? "↳ صفحة المتجر" : "↳ Store page"}</Link>}</div>)}</nav>
       <div style={styles.sidebarBottom} className="owner-mobile-sidebar-bottom">
         <div style={styles.sideStatus}><span style={styles.onlineDot}/><span>{copy.verified}</span></div>
         <Link href="/account" style={styles.sideAccount}>{copy.account} ↗</Link>
