@@ -182,7 +182,7 @@ export default function WorkspaceHeader({ section = "account" }: { section?: "ac
       <nav className="wasla-drawer-links">
         {items.map(item => <div key={item.href}>
           <Link href={item.href} aria-current={pathname === item.href ? "page" : undefined}><span>{item.icon}</span>{item.label}{item.href === "/notifications" && unreadNotifications > 0 && <small style={{ marginInlineStart: "auto", borderRadius: 99, padding: "2px 7px", background: "#c6a15b", color: "#14243a", fontWeight: 800 }}>{unreadNotifications > 99 ? "99+" : unreadNotifications}</small>}{item.href === "/messages" && unreadMessages > 0 && <small style={{ marginInlineStart: "auto", borderRadius: 99, padding: "2px 7px", background: "#c6a15b", color: "#14243a", fontWeight: 800 }}>{unreadMessages > 99 ? "99+" : unreadMessages}</small>}<b>↗</b></Link>
-          {item.href === "/shops" && ownedStores.length > 0 && <div className="wasla-drawer-submenu" className="wasla-drawer-submenu">
+          {item.href === "/shops" && ownedStores.length > 0 && <div className="wasla-drawer-submenu">
             {ownedStores.map(store => <Link key={store.id} href={`/store/${encodeURIComponent(store.slug)}`} aria-current={pathname === `/store/${store.slug}` ? "page" : undefined} className="wasla-drawer-submenu-link"><span aria-hidden="true">↳</span><span>{ownedStores.length === 1 ? (ar ? "صفحة المتجر" : "Store page") : store.name}</span><b style={{ marginInlineStart: "auto" }}>↗</b></Link>)}
           </div>}
         </div>)}
