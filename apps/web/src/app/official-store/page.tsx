@@ -302,6 +302,30 @@ export default function OfficialStorePage() {
         </section>
       </div>
 
+      <section className="mx-auto max-w-[1440px] px-4 pt-8 sm:px-6">
+        <Link href="/digital-products/smart-merchant-toolkit" className="group grid overflow-hidden rounded-3xl border border-[#d8c18b] bg-white shadow-[0_14px_40px_rgba(23,35,58,.07)] transition hover:-translate-y-0.5 hover:shadow-xl md:grid-cols-[1.1fr_.9fr]">
+          <div className="flex flex-col justify-center p-6 sm:p-9">
+            <span className="text-[10px] font-black tracking-[.2em] text-[#98732d]">WASLA DIGITAL / BUSINESS TOOLS</span>
+            <h2 className="mt-3 text-2xl font-black leading-tight text-[#17233a] sm:text-3xl">{ar ? "حزمة أدوات التاجر الذكي" : "Smart Merchant Toolkit"}</h2>
+            <p className="mt-3 max-w-2xl text-sm leading-7 text-[#6d6a63]">{ar ? "نظّم فواتيرك ومنتجاتك وطلباتك وتكاليفك في حزمة واحدة قابلة للتعديل، مع دليل استخدام عربي وإنجليزي." : "Organize invoices, products, orders and costs in one editable toolkit, with an Arabic and English user guide."}</p>
+            <span className="mt-5 inline-flex w-fit items-center gap-2 rounded-full bg-[#17233a] px-5 py-3 text-xs font-black text-white">{ar ? "استكشف تفاصيل الحزمة" : "Explore the toolkit"} <span aria-hidden="true">↗</span></span>
+            <span className="mt-3 text-[10px] font-semibold text-[#8b806d]">{ar ? "منتج رقمي — تفاصيل الشراء والتسليم ستتاح بعد تفعيل الدفع الآمن." : "Digital product — purchase and delivery will open after secure checkout is enabled."}</span>
+          </div>
+          <div className="relative flex min-h-[210px] items-center justify-center overflow-hidden bg-[#14233b] p-6 text-white">
+            <div className="absolute -right-12 -top-20 h-64 w-64 rounded-full border border-[#d8bb7a]/25" />
+            <div className="absolute -bottom-20 left-0 h-52 w-52 rounded-full bg-[#b18a3c]/20 blur-3xl" />
+            <div className="relative grid w-full max-w-sm grid-cols-2 gap-3">
+              {[
+                { icon: "▤", ar: "الفواتير", en: "Invoices" },
+                { icon: "▦", ar: "كتالوج المنتجات", en: "Product catalog" },
+                { icon: "↗", ar: "متابعة الطلبات", en: "Order tracker" },
+                { icon: "∑", ar: "حاسبة الأرباح", en: "Profit calculator" },
+              ].map(item => <div key={item.en} className="rounded-xl border border-[#d8bb7a]/30 bg-white/[.07] p-4 backdrop-blur"><span className="text-2xl text-[#e4c987]">{item.icon}</span><span className="mt-2 block text-xs font-bold">{ar ? item.ar : item.en}</span></div>)}
+            </div>
+          </div>
+        </Link>
+      </section>
+
       <section className="mx-auto max-w-[1480px] px-4 pt-10 sm:px-6">
         <div className="grid gap-5 lg:grid-cols-2">
           {[
