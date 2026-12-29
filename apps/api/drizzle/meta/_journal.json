@@ -92,6 +92,13 @@
       "when": 1796515200000,
       "tag": "0012_individual_personal_stores",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798502400000,
+      "tag": "0013_digital_product_delivery",
+      "breakpoints": true
     }
   ]
 }
