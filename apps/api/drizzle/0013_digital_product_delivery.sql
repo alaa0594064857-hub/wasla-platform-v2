@@ -56,7 +56,11 @@ CREATE TABLE digital_orders (
   provider_order_reference varchar(255),
   created_at timestamptz NOT NULL DEFAULT now(),
   paid_at timestamptz,
-  updated_at timestamptz NOT NULL DEFAULT now()
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (id, customer_user_id, product_id, product_version_id),
+  CONSTRAINT digital_orders_product_version_product_fk
+    FOREIGN KEY (product_version_id, product_id)
+    REFERENCES digital_product_versions(id, product_id) ON DELETE RESTRICT
 );
 
 CREATE UNIQUE INDEX digital_orders_provider_reference_unique
@@ -95,7 +99,11 @@ CREATE TABLE digital_download_entitlements (
   revoke_reason varchar(255),
   download_limit integer CHECK (download_limit IS NULL OR download_limit > 0),
   download_count integer NOT NULL DEFAULT 0 CHECK (download_count >= 0),
-  created_at timestamptz NOT NULL DEFAULT now()
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT digital_download_entitlements_order_identity_fk
+    FOREIGN KEY (order_id, customer_user_id, product_id, product_version_id)
+    REFERENCES digital_orders(id, customer_user_id, product_id, product_version_id)
+    ON DELETE RESTRICT
 );
 
 CREATE INDEX digital_download_entitlements_customer_idx
