@@ -534,6 +534,9 @@ export const digitalProductVersions = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     verifiedAt: timestamp("verified_at", { withTimezone: true }),
   },
+  (table) => [
+    uniqueIndex("digital_product_versions_id_product_unique").on(table.id, table.productId),
+  ],
 );
 
 export const digitalOrders = pgTable(
@@ -552,6 +555,16 @@ export const digitalOrders = pgTable(
     paidAt: timestamp("paid_at", { withTimezone: true }),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   },
+  (table) => [
+    uniqueIndex("digital_orders_entitlement_identity_unique").on(
+      table.id, table.customerUserId, table.productId, table.productVersionId,
+    ),
+    foreignKey({
+      name: "digital_orders_product_version_product_fk",
+      columns: [table.productVersionId, table.productId],
+      foreignColumns: [digitalProductVersions.id, digitalProductVersions.productId],
+    }).onDelete("restrict"),
+  ],
 );
 
 export const digitalPaymentEvents = pgTable(
@@ -587,6 +600,13 @@ export const digitalDownloadEntitlements = pgTable(
     downloadCount: integer("download_count").notNull().default(0),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
+  (table) => [
+    foreignKey({
+      name: "digital_download_entitlements_order_identity_fk",
+      columns: [table.orderId, table.customerUserId, table.productId, table.productVersionId],
+      foreignColumns: [digitalOrders.id, digitalOrders.customerUserId, digitalOrders.productId, digitalOrders.productVersionId],
+    }).onDelete("restrict"),
+  ],
 );
 
 export const digitalDownloadEvents = pgTable(
