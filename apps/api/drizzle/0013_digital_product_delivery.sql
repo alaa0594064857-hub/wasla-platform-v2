@@ -33,9 +33,11 @@ CREATE TABLE digital_product_versions (
     CHECK (scan_status IN ('pending', 'clean', 'blocked', 'unavailable')),
   created_at timestamptz NOT NULL DEFAULT now(),
   verified_at timestamptz,
-  UNIQUE (product_id, version_number),
-  UNIQUE (id, product_id)
+  UNIQUE (product_id, version_number)
 );
+
+CREATE UNIQUE INDEX digital_product_versions_id_product_unique
+  ON digital_product_versions(id, product_id);
 
 ALTER TABLE digital_products
   ADD CONSTRAINT digital_products_current_version_fk
@@ -57,12 +59,13 @@ CREATE TABLE digital_orders (
   created_at timestamptz NOT NULL DEFAULT now(),
   paid_at timestamptz,
   updated_at timestamptz NOT NULL DEFAULT now(),
-  UNIQUE (id, customer_user_id, product_id, product_version_id),
   CONSTRAINT digital_orders_product_version_product_fk
     FOREIGN KEY (product_version_id, product_id)
     REFERENCES digital_product_versions(id, product_id) ON DELETE RESTRICT
 );
 
+CREATE UNIQUE INDEX digital_orders_entitlement_identity_unique
+  ON digital_orders(id, customer_user_id, product_id, product_version_id);
 CREATE UNIQUE INDEX digital_orders_provider_reference_unique
   ON digital_orders(provider, provider_order_reference)
   WHERE provider IS NOT NULL AND provider_order_reference IS NOT NULL;
