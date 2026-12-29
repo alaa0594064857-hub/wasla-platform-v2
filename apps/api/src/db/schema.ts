@@ -495,3 +495,106 @@ export const auditLogs = pgTable(
     index("audit_logs_created_at_idx").on(table.createdAt),
   ],
 );
+
+
+// WASLA-owned digital products. These tables are separate from subscriptions
+// and physical-store orders; payment confirmation must be verified server-side.
+export const digitalProducts = pgTable(
+  "digital_products",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    slug: varchar("slug", { length: 180 }).notNull().unique(),
+    titleAr: varchar("title_ar", { length: 255 }).notNull(),
+    titleEn: varchar("title_en", { length: 255 }).notNull(),
+    descriptionAr: text("description_ar").notNull().default(""),
+    descriptionEn: text("description_en").notNull().default(""),
+    priceMinor: text("price_minor").notNull(),
+    currency: varchar("currency", { length: 3 }).notNull(),
+    publicationStatus: varchar("publication_status", { length: 20 }).notNull().default("draft"),
+    currentVersionId: uuid("current_version_id"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+);
+
+export const digitalProductVersions = pgTable(
+  "digital_product_versions",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    productId: uuid("product_id").notNull().references(() => digitalProducts.id, { onDelete: "restrict" }),
+    versionNumber: text("version_number").notNull(),
+    objectKey: text("object_key").notNull().unique(),
+    originalFilename: varchar("original_filename", { length: 255 }).notNull(),
+    contentType: varchar("content_type", { length: 127 }).notNull(),
+    byteSize: text("byte_size").notNull(),
+    sha256Hex: varchar("sha256_hex", { length: 64 }).notNull(),
+    scanStatus: varchar("scan_status", { length: 20 }).notNull().default("pending"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    verifiedAt: timestamp("verified_at", { withTimezone: true }),
+  },
+);
+
+export const digitalOrders = pgTable(
+  "digital_orders",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    customerUserId: uuid("customer_user_id").notNull().references(() => users.id, { onDelete: "restrict" }),
+    productId: uuid("product_id").notNull().references(() => digitalProducts.id, { onDelete: "restrict" }),
+    productVersionId: uuid("product_version_id").notNull().references(() => digitalProductVersions.id, { onDelete: "restrict" }),
+    amountMinor: text("amount_minor").notNull(),
+    currency: varchar("currency", { length: 3 }).notNull(),
+    status: varchar("status", { length: 24 }).notNull().default("pending"),
+    provider: varchar("provider", { length: 80 }),
+    providerOrderReference: varchar("provider_order_reference", { length: 255 }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    paidAt: timestamp("paid_at", { withTimezone: true }),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+);
+
+export const digitalPaymentEvents = pgTable(
+  "digital_payment_events",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    provider: varchar("provider", { length: 80 }).notNull(),
+    providerEventId: varchar("provider_event_id", { length: 255 }).notNull(),
+    orderId: uuid("order_id").references(() => digitalOrders.id, { onDelete: "restrict" }),
+    eventType: varchar("event_type", { length: 120 }).notNull(),
+    amountMinor: text("amount_minor"),
+    currency: varchar("currency", { length: 3 }),
+    signatureVerified: boolean("signature_verified").notNull().default(false),
+    processingStatus: varchar("processing_status", { length: 20 }).notNull().default("received"),
+    receivedAt: timestamp("received_at", { withTimezone: true }).defaultNow().notNull(),
+    processedAt: timestamp("processed_at", { withTimezone: true }),
+    metadata: jsonb("metadata").$type<Record<string, unknown>>().notNull().default({}),
+  },
+);
+
+export const digitalDownloadEntitlements = pgTable(
+  "digital_download_entitlements",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    orderId: uuid("order_id").notNull().unique().references(() => digitalOrders.id, { onDelete: "restrict" }),
+    customerUserId: uuid("customer_user_id").notNull().references(() => users.id, { onDelete: "restrict" }),
+    productId: uuid("product_id").notNull().references(() => digitalProducts.id, { onDelete: "restrict" }),
+    productVersionId: uuid("product_version_id").notNull().references(() => digitalProductVersions.id, { onDelete: "restrict" }),
+    grantedAt: timestamp("granted_at", { withTimezone: true }).defaultNow().notNull(),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    revokeReason: varchar("revoke_reason", { length: 255 }),
+    downloadLimit: text("download_limit"),
+    downloadCount: text("download_count").notNull().default("0"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+);
+
+export const digitalDownloadEvents = pgTable(
+  "digital_download_events",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    entitlementId: uuid("entitlement_id").notNull().references(() => digitalDownloadEntitlements.id, { onDelete: "restrict" }),
+    customerUserId: uuid("customer_user_id").notNull().references(() => users.id, { onDelete: "restrict" }),
+    outcome: varchar("outcome", { length: 20 }).notNull(),
+    reasonCode: varchar("reason_code", { length: 80 }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+);
