@@ -30,6 +30,9 @@ export function createDigitalProductObjectKey(
   if (!isUuid(productId) || !isUuid(versionId)) {
     throw new Error("Valid product and version IDs are required");
   }
+  if (!Object.hasOwn(DIGITAL_PRODUCT_CONTENT_TYPES, contentType)) {
+    throw new Error("Unsupported digital product content type");
+  }
   const extension = DIGITAL_PRODUCT_CONTENT_TYPES[contentType];
   if (!extension) throw new Error("Unsupported digital product content type");
   return `digital-products/${productId}/${versionId}/${randomUUID()}.${extension}`;
@@ -67,7 +70,7 @@ export function verifyDigitalProductPackage(input: {
   expectedSha256Hex?: string;
 }): VerifiedDigitalProductPackage | null {
   const { bytes, contentType } = input;
-  if (!(contentType in DIGITAL_PRODUCT_CONTENT_TYPES)) return null;
+  if (!Object.hasOwn(DIGITAL_PRODUCT_CONTENT_TYPES, contentType)) return null;
   if (
     !(bytes instanceof Uint8Array) ||
     bytes.byteLength === 0 ||
