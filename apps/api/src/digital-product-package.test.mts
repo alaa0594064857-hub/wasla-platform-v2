@@ -8,7 +8,65 @@ import {
 
 const productId = "123e4567-e89b-42d3-a456-426614174000";
 const versionId = "123e4567-e89b-42d3-a456-426614174001";
-const zipHeader = Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00]);
+function makeZip(entries: string[]): Buffer {
+  const localRecords: Buffer[] = [];
+  const centralRecords: Buffer[] = [];
+  let localOffset = 0;
+
+  for (const name of entries) {
+    const filename = Buffer.from(name, "utf8");
+    const local = Buffer.alloc(30 + filename.length);
+    local.writeUInt32LE(0x04034b50, 0);
+    local.writeUInt16LE(20, 4);
+    local.writeUInt16LE(0, 6);
+    local.writeUInt16LE(0, 8);
+    local.writeUInt16LE(0, 10);
+    local.writeUInt16LE(0, 12);
+    local.writeUInt32LE(0, 14);
+    local.writeUInt32LE(0, 18);
+    local.writeUInt32LE(0, 22);
+    local.writeUInt16LE(filename.length, 26);
+    local.writeUInt16LE(0, 28);
+    filename.copy(local, 30);
+    localRecords.push(local);
+
+    const central = Buffer.alloc(46 + filename.length);
+    central.writeUInt32LE(0x02014b50, 0);
+    central.writeUInt16LE(20, 4);
+    central.writeUInt16LE(20, 6);
+    central.writeUInt16LE(0, 8);
+    central.writeUInt16LE(0, 10);
+    central.writeUInt16LE(0, 12);
+    central.writeUInt16LE(0, 14);
+    central.writeUInt32LE(0, 16);
+    central.writeUInt32LE(0, 20);
+    central.writeUInt32LE(0, 24);
+    central.writeUInt16LE(filename.length, 28);
+    central.writeUInt16LE(0, 30);
+    central.writeUInt16LE(0, 32);
+    central.writeUInt16LE(0, 34);
+    central.writeUInt16LE(0, 36);
+    central.writeUInt32LE(0, 38);
+    central.writeUInt32LE(localOffset, 42);
+    filename.copy(central, 46);
+    centralRecords.push(central);
+    localOffset += local.length;
+  }
+
+  const centralDirectory = Buffer.concat(centralRecords);
+  const eocd = Buffer.alloc(22);
+  eocd.writeUInt32LE(0x06054b50, 0);
+  eocd.writeUInt16LE(0, 4);
+  eocd.writeUInt16LE(0, 6);
+  eocd.writeUInt16LE(entries.length, 8);
+  eocd.writeUInt16LE(entries.length, 10);
+  eocd.writeUInt32LE(centralDirectory.length, 12);
+  eocd.writeUInt32LE(localOffset, 16);
+  eocd.writeUInt16LE(0, 20);
+  return Buffer.concat([...localRecords, centralDirectory, eocd]);
+}
+
+const zipHeader = makeZip(["readme.txt"]);
 
 describe("digital product package validation", () => {
   it("creates opaque server-owned keys scoped to product and version", () => {
@@ -67,6 +125,24 @@ describe("digital product package validation", () => {
       bytes: Buffer.from("not a zip"),
       contentType: "application/zip",
       originalFilename: "package.zip",
+    })).toBeNull();
+  });
+
+  it("requires the expected internal workbook and document entries", () => {
+    expect(verifyDigitalProductPackage({
+      bytes: makeZip(["[Content_Types].xml", "xl/workbook.xml"]),
+      contentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      originalFilename: "merchant-toolkit.xlsx",
+    })).not.toBeNull();
+    expect(verifyDigitalProductPackage({
+      bytes: makeZip(["[Content_Types].xml", "word/document.xml"]),
+      contentType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      originalFilename: "merchant-guide.docx",
+    })).not.toBeNull();
+    expect(verifyDigitalProductPackage({
+      bytes: makeZip(["readme.txt"]),
+      contentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      originalFilename: "fake.xlsx",
     })).toBeNull();
   });
 
