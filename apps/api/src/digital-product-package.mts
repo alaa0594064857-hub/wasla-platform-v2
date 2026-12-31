@@ -80,13 +80,61 @@ export function verifyDigitalProductPackage(input: {
   const originalFilename = validateDigitalProductFilename(input.originalFilename, contentType);
   if (!originalFilename) return null;
 
-  // ZIP, XLSX, and DOCX all use the ZIP local-file-header signature.
+  // ZIP, XLSX, and DOCX are ZIP containers. Validate the end-of-central-
+  // directory record and central-directory entries, not just the file prefix.
+  const archive = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  if (archive.length < 22 || archive.readUInt32LE(0) !== 0x04034b50) return null;
+
+  const minimumEocdOffset = Math.max(0, archive.length - 22 - 0xffff);
+  let eocdOffset = -1;
+  for (let offset = archive.length - 22; offset >= minimumEocdOffset; offset--) {
+    if (
+      archive.readUInt32LE(offset) === 0x06054b50 &&
+      offset + 22 + archive.readUInt16LE(offset + 20) === archive.length
+    ) {
+      eocdOffset = offset;
+      break;
+    }
+  }
+  if (eocdOffset < 0) return null;
+
+  const diskNumber = archive.readUInt16LE(eocdOffset + 4);
+  const centralDirectoryDisk = archive.readUInt16LE(eocdOffset + 6);
+  const entriesOnDisk = archive.readUInt16LE(eocdOffset + 8);
+  const totalEntries = archive.readUInt16LE(eocdOffset + 10);
+  const centralDirectorySize = archive.readUInt32LE(eocdOffset + 12);
+  const centralDirectoryOffset = archive.readUInt32LE(eocdOffset + 16);
   if (
-    bytes.byteLength < 4 ||
-    bytes[0] !== 0x50 ||
-    bytes[1] !== 0x4b ||
-    bytes[2] !== 0x03 ||
-    bytes[3] !== 0x04
+    diskNumber !== 0 ||
+    centralDirectoryDisk !== 0 ||
+    entriesOnDisk !== totalEntries ||
+    totalEntries === 0 ||
+    centralDirectoryOffset + centralDirectorySize !== eocdOffset
+  ) return null;
+
+  const entryNames = new Set<string>();
+  let cursor = centralDirectoryOffset;
+  for (let index = 0; index < totalEntries; index++) {
+    if (cursor + 46 > eocdOffset || archive.readUInt32LE(cursor) !== 0x02014b50) return null;
+    const filenameLength = archive.readUInt16LE(cursor + 28);
+    const extraLength = archive.readUInt16LE(cursor + 30);
+    const commentLength = archive.readUInt16LE(cursor + 32);
+    const recordLength = 46 + filenameLength + extraLength + commentLength;
+    if (cursor + recordLength > eocdOffset) return null;
+    const filename = archive.toString("utf8", cursor + 46, cursor + 46 + filenameLength);
+    if (!filename || filename.includes("\\") || filename.startsWith("/")) return null;
+    entryNames.add(filename);
+    cursor += recordLength;
+  }
+  if (cursor !== eocdOffset) return null;
+
+  if (
+    contentType === "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" &&
+    (!entryNames.has("[Content_Types].xml") || !entryNames.has("xl/workbook.xml"))
+  ) return null;
+  if (
+    contentType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" &&
+    (!entryNames.has("[Content_Types].xml") || !entryNames.has("word/document.xml"))
   ) return null;
 
   const sha256Hex = createHash("sha256").update(bytes).digest("hex");
