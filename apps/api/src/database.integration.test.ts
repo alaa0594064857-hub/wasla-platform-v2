@@ -206,3 +206,100 @@ describe("WASLA member-store order lifecycle schema", () => {
     expect(columns.has("member_store_return_requests:items")).toBe(true);
   });
 });
+
+
+describe("WASLA digital product delivery relational integrity", () => {
+  it("rejects orders whose version belongs to another product", async () => {
+    const customerId = randomUUID();
+    const productA = randomUUID();
+    const productB = randomUUID();
+    const versionA = randomUUID();
+    const versionB = randomUUID();
+    try {
+      await pool.query(
+        "INSERT INTO users (id, name, email) VALUES ($1, $2, $3)",
+        [customerId, "Digital test customer", `digital-test-${customerId}@example.test`],
+      );
+      await pool.query(
+        `INSERT INTO digital_products (id, slug, title_ar, title_en, price_minor, currency)
+         VALUES ($1, $2, 'منتج أ', 'Product A', 1000, 'USD'),
+                ($3, $4, 'منتج ب', 'Product B', 1000, 'USD')`,
+        [productA, `digital-a-${productA}`, productB, `digital-b-${productB}`],
+      );
+      await pool.query(
+        `INSERT INTO digital_product_versions
+          (id, product_id, version_number, object_key, original_filename, content_type, byte_size, sha256_hex, scan_status)
+         VALUES ($1, $2, 1, $3, 'a.zip', 'application/zip', 10, repeat('a', 64), 'clean'),
+                ($4, $5, 1, $6, 'b.zip', 'application/zip', 10, repeat('b', 64), 'clean')`,
+        [versionA, productA, `private/${versionA}`, versionB, productB, `private/${versionB}`],
+      );
+      await expect(
+        pool.query(
+          `INSERT INTO digital_orders
+            (customer_user_id, product_id, product_version_id, amount_minor, currency)
+           VALUES ($1, $2, $3, 1000, 'USD')`,
+          [customerId, productA, versionB],
+        ),
+      ).rejects.toThrow();
+    } finally {
+      await pool.query("DELETE FROM digital_product_versions WHERE id = ANY($1::uuid[])", [[versionA, versionB]]);
+      await pool.query("DELETE FROM digital_products WHERE id = ANY($1::uuid[])", [[productA, productB]]);
+      await pool.query("DELETE FROM users WHERE id = $1", [customerId]);
+    }
+  });
+
+  it("rejects an entitlement whose customer or product/version differs from its order", async () => {
+    const customerA = randomUUID();
+    const customerB = randomUUID();
+    const productA = randomUUID();
+    const productB = randomUUID();
+    const versionA = randomUUID();
+    const versionB = randomUUID();
+    const orderId = randomUUID();
+    try {
+      await pool.query(
+        "INSERT INTO users (id, name, email) VALUES ($1, 'Customer A', $2), ($3, 'Customer B', $4)",
+        [customerA, `digital-a-${customerA}@example.test`, customerB, `digital-b-${customerB}@example.test`],
+      );
+      await pool.query(
+        `INSERT INTO digital_products (id, slug, title_ar, title_en, price_minor, currency)
+         VALUES ($1, $2, 'منتج أ', 'Product A', 1000, 'USD'),
+                ($3, $4, 'منتج ب', 'Product B', 1000, 'USD')`,
+        [productA, `digital-ent-a-${productA}`, productB, `digital-ent-b-${productB}`],
+      );
+      await pool.query(
+        `INSERT INTO digital_product_versions
+          (id, product_id, version_number, object_key, original_filename, content_type, byte_size, sha256_hex, scan_status)
+         VALUES ($1, $2, 1, $3, 'a.zip', 'application/zip', 10, repeat('a', 64), 'clean'),
+                ($4, $5, 1, $6, 'b.zip', 'application/zip', 10, repeat('b', 64), 'clean')`,
+        [versionA, productA, `private/${versionA}`, versionB, productB, `private/${versionB}`],
+      );
+      await pool.query(
+        `INSERT INTO digital_orders (id, customer_user_id, product_id, product_version_id, amount_minor, currency)
+         VALUES ($1, $2, $3, $4, 1000, 'USD')`,
+        [orderId, customerA, productA, versionA],
+      );
+      await expect(
+        pool.query(
+          `INSERT INTO digital_download_entitlements
+            (order_id, customer_user_id, product_id, product_version_id)
+           VALUES ($1, $2, $3, $4)`,
+          [orderId, customerB, productA, versionA],
+        ),
+      ).rejects.toThrow();
+      await expect(
+        pool.query(
+          `INSERT INTO digital_download_entitlements
+            (order_id, customer_user_id, product_id, product_version_id)
+           VALUES ($1, $2, $3, $4)`,
+          [orderId, customerA, productB, versionB],
+        ),
+      ).rejects.toThrow();
+    } finally {
+      await pool.query("DELETE FROM digital_orders WHERE id = $1", [orderId]);
+      await pool.query("DELETE FROM digital_product_versions WHERE id = ANY($1::uuid[])", [[versionA, versionB]]);
+      await pool.query("DELETE FROM digital_products WHERE id = ANY($1::uuid[])", [[productA, productB]]);
+      await pool.query("DELETE FROM users WHERE id = ANY($1::uuid[])", [[customerA, customerB]]);
+    }
+  });
+});
