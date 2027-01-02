@@ -40,8 +40,8 @@ describe("Cloudflare R2 private digital product storage", () => {
       bucketName: "private-products",
     });
     expect(client.config.endpoint).toBeDefined();
-    expect(client.config.region()).resolves.toBe("auto");
-    expect(client.config.forcePathStyle).resolves.toBe(true);
+    await expect(client.config.region()).resolves.toBe("auto");
+    expect(client.config.forcePathStyle).toBe(true);
     client.destroy();
   });
 
