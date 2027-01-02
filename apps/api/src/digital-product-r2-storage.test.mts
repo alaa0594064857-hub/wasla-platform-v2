@@ -32,7 +32,7 @@ describe("Cloudflare R2 private digital product storage", () => {
     })).toThrow(/credentials/);
   });
 
-  it("builds the Cloudflare S3 endpoint with region auto", () => {
+  it("builds the Cloudflare S3 endpoint with region auto", async () => {
     const client = createCloudflareR2Client({
       accountId: "abc123",
       accessKeyId: "access",
