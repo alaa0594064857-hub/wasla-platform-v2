@@ -67,10 +67,15 @@ function readMetadata(input: {
   contentType?: string;
   contentLength?: number;
   metadata?: Record<string, string>;
+  ContentType?: string;
+  ContentLength?: number;
+  Metadata?: Record<string, string>;
 }): PrivateDigitalProductObjectMetadata | null {
-  const contentType = input.contentType;
-  const contentLength = input.contentLength;
-  const sha256Hex = input.metadata?.sha256;
+  // AWS SDK S3 responses use capitalized field names; accept normalized
+  // names too so the adapter contract stays provider-independent.
+  const contentType = input.contentType ?? input.ContentType;
+  const contentLength = input.contentLength ?? input.ContentLength;
+  const sha256Hex = (input.metadata ?? input.Metadata)?.sha256;
   if (
     !contentType ||
     !Number.isSafeInteger(contentLength) ||
